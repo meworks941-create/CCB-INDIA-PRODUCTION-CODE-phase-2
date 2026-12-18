@@ -1,0 +1,7 @@
+{
+  "checks": [
+    "Independent reciprocal writers serialized, failed writer rolled back, no automatic acceptance or durable fixture",
+    "Send and block serialize consistently; both fixtures rolled back",
+    "Send serialized with a membership revocation attempt and succeeded only after the revocation rolled back"
+  ]
+}

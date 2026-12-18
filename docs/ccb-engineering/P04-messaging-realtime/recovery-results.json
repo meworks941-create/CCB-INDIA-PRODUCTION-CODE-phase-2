@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "Supabase stream blocked, bounded refresh delivered the message, and reconnect restored the live subscription"
+  ],
+  "interactionToReceiveMs": [
+    10228
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  "concurrent profile checkout blocked",
+  "restricted owner checkout abandoned and rolled back",
+  "canonical obligation row lock",
+  "duplicate journal effect interlock",
+  "partial write rollback",
+  "expired feature grant denies checkout while owner history survives, grant hash restored",
+  "failed checkout closed",
+  "retry and suspension",
+  "revoked financial queue denials: 6"
+]

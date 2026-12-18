@@ -1,0 +1,320 @@
+{
+  "environment": "win32 x64 Node v24.12.0",
+  "rounds": 9,
+  "fixture": "30 typed owners, 10 per role, four rotating categories, a 50% immediate due rate. Isolated in-memory histories, never written to browser storage.",
+  "warmUnits": "per 1,000 reads (unread, pagination, category, pending count), per 100 updates/claims/inspections where available, otherwise one full pass",
+  "sizes": {
+    "100": {
+      "eventIndex": {
+        "medianMs": 0.0104,
+        "p95Ms": 0.0308
+      },
+      "schemaValidation": {
+        "medianMs": 0.0403,
+        "p95Ms": 0.1514
+      },
+      "duplicateLookup": {
+        "medianMs": 0.0051,
+        "p95Ms": 0.0133
+      },
+      "recipientResolution": {
+        "medianMs": 0.0207,
+        "p95Ms": 0.0548
+      },
+      "notificationCreate": {
+        "medianMs": 0.2572,
+        "p95Ms": 0.6168
+      },
+      "duplicateReplay": {
+        "medianMs": 0.1351,
+        "p95Ms": 0.2292
+      },
+      "inboxIndex": {
+        "medianMs": 0.1061,
+        "p95Ms": 1.2603
+      },
+      "warmUnread_x1000": {
+        "medianMs": 0.0226,
+        "p95Ms": 0.0774
+      },
+      "pagination_x1000": {
+        "medianMs": 0.0425,
+        "p95Ms": 0.1728
+      },
+      "category_x1000": {
+        "medianMs": 0.0759,
+        "p95Ms": 1.1261
+      },
+      "individualRead_x100": {
+        "medianMs": 0.079,
+        "p95Ms": 0.7921
+      },
+      "bulkRead_250cap": {
+        "medianMs": 0.0053,
+        "p95Ms": 0.0091
+      },
+      "jobPreparation": {
+        "medianMs": 0.2932,
+        "p95Ms": 0.3617
+      },
+      "pendingCount_x1000": {
+        "medianMs": 0.0189,
+        "p95Ms": 0.0467
+      },
+      "claim_upTo100": {
+        "medianMs": 0.0346,
+        "p95Ms": 0.1043
+      },
+      "retry_upTo100": {
+        "medianMs": 0.0336,
+        "p95Ms": 0.0707
+      },
+      "failedInspection_x100": {
+        "medianMs": 0.0147,
+        "p95Ms": 0.0922
+      },
+      "reminderDue_upTo100": {
+        "medianMs": 0.0857,
+        "p95Ms": 0.1521
+      },
+      "boundedEventBatch_upTo160": {
+        "medianMs": 0.5308,
+        "p95Ms": 0.9803
+      }
+    },
+    "1000": {
+      "eventIndex": {
+        "medianMs": 0.0644,
+        "p95Ms": 0.0996
+      },
+      "schemaValidation": {
+        "medianMs": 0.2537,
+        "p95Ms": 0.9527
+      },
+      "duplicateLookup": {
+        "medianMs": 0.0297,
+        "p95Ms": 0.0752
+      },
+      "recipientResolution": {
+        "medianMs": 0.1584,
+        "p95Ms": 0.2273
+      },
+      "notificationCreate": {
+        "medianMs": 2.116,
+        "p95Ms": 2.3235
+      },
+      "duplicateReplay": {
+        "medianMs": 1.2843,
+        "p95Ms": 1.6096
+      },
+      "inboxIndex": {
+        "medianMs": 0.5977,
+        "p95Ms": 0.9303
+      },
+      "warmUnread_x1000": {
+        "medianMs": 0.0105,
+        "p95Ms": 0.0581
+      },
+      "pagination_x1000": {
+        "medianMs": 0.0318,
+        "p95Ms": 0.0806
+      },
+      "category_x1000": {
+        "medianMs": 0.0357,
+        "p95Ms": 0.0964
+      },
+      "individualRead_x100": {
+        "medianMs": 0.0586,
+        "p95Ms": 0.1215
+      },
+      "bulkRead_250cap": {
+        "medianMs": 0.0196,
+        "p95Ms": 0.0377
+      },
+      "jobPreparation": {
+        "medianMs": 1.9075,
+        "p95Ms": 2.3478
+      },
+      "pendingCount_x1000": {
+        "medianMs": 0.0091,
+        "p95Ms": 0.0322
+      },
+      "claim_upTo100": {
+        "medianMs": 0.0568,
+        "p95Ms": 0.1174
+      },
+      "retry_upTo100": {
+        "medianMs": 0.0457,
+        "p95Ms": 0.0644
+      },
+      "failedInspection_x100": {
+        "medianMs": 0.0117,
+        "p95Ms": 0.0262
+      },
+      "reminderDue_upTo100": {
+        "medianMs": 0.0715,
+        "p95Ms": 0.1327
+      },
+      "boundedEventBatch_upTo160": {
+        "medianMs": 0.4971,
+        "p95Ms": 0.6133
+      }
+    },
+    "10000": {
+      "eventIndex": {
+        "medianMs": 0.9544,
+        "p95Ms": 7.0683
+      },
+      "schemaValidation": {
+        "medianMs": 2.7356,
+        "p95Ms": 3.3705
+      },
+      "duplicateLookup": {
+        "medianMs": 1.0078,
+        "p95Ms": 1.2664
+      },
+      "recipientResolution": {
+        "medianMs": 2.1332,
+        "p95Ms": 2.3357
+      },
+      "notificationCreate": {
+        "medianMs": 21.1672,
+        "p95Ms": 22.0689
+      },
+      "duplicateReplay": {
+        "medianMs": 13.8474,
+        "p95Ms": 20.292
+      },
+      "inboxIndex": {
+        "medianMs": 6.6681,
+        "p95Ms": 14.317
+      },
+      "warmUnread_x1000": {
+        "medianMs": 0.0124,
+        "p95Ms": 0.0569
+      },
+      "pagination_x1000": {
+        "medianMs": 0.0425,
+        "p95Ms": 0.0889
+      },
+      "category_x1000": {
+        "medianMs": 0.0392,
+        "p95Ms": 0.0941
+      },
+      "individualRead_x100": {
+        "medianMs": 0.0783,
+        "p95Ms": 0.1217
+      },
+      "bulkRead_250cap": {
+        "medianMs": 0.1787,
+        "p95Ms": 0.2608
+      },
+      "jobPreparation": {
+        "medianMs": 20.2553,
+        "p95Ms": 28.9448
+      },
+      "pendingCount_x1000": {
+        "medianMs": 0.0113,
+        "p95Ms": 0.1045
+      },
+      "claim_upTo100": {
+        "medianMs": 0.0755,
+        "p95Ms": 0.1097
+      },
+      "retry_upTo100": {
+        "medianMs": 0.0754,
+        "p95Ms": 0.1185
+      },
+      "failedInspection_x100": {
+        "medianMs": 0.0146,
+        "p95Ms": 0.0605
+      },
+      "reminderDue_upTo100": {
+        "medianMs": 0.0964,
+        "p95Ms": 0.1575
+      },
+      "boundedEventBatch_upTo160": {
+        "medianMs": 0.5412,
+        "p95Ms": 0.8306
+      }
+    },
+    "100000": {
+      "eventIndex": {
+        "medianMs": 71.8348,
+        "p95Ms": 95.4962
+      },
+      "schemaValidation": {
+        "medianMs": 110.0881,
+        "p95Ms": 133.9636
+      },
+      "duplicateLookup": {
+        "medianMs": 35.2718,
+        "p95Ms": 45.6511
+      },
+      "recipientResolution": {
+        "medianMs": 65.948,
+        "p95Ms": 81.6241
+      },
+      "notificationCreate": {
+        "medianMs": 840.3567,
+        "p95Ms": 1122.1064
+      },
+      "duplicateReplay": {
+        "medianMs": 521.3998,
+        "p95Ms": 691.6299
+      },
+      "inboxIndex": {
+        "medianMs": 177.0989,
+        "p95Ms": 239.6528
+      },
+      "warmUnread_x1000": {
+        "medianMs": 0.0879,
+        "p95Ms": 0.1757
+      },
+      "pagination_x1000": {
+        "medianMs": 0.1639,
+        "p95Ms": 4.3151
+      },
+      "category_x1000": {
+        "medianMs": 0.1663,
+        "p95Ms": 0.2623
+      },
+      "individualRead_x100": {
+        "medianMs": 0.2473,
+        "p95Ms": 1.4694
+      },
+      "bulkRead_250cap": {
+        "medianMs": 1.2031,
+        "p95Ms": 4.7666
+      },
+      "jobPreparation": {
+        "medianMs": 735.8868,
+        "p95Ms": 973.0871
+      },
+      "pendingCount_x1000": {
+        "medianMs": 0.0507,
+        "p95Ms": 0.1384
+      },
+      "claim_upTo100": {
+        "medianMs": 0.2212,
+        "p95Ms": 0.3896
+      },
+      "retry_upTo100": {
+        "medianMs": 0.1657,
+        "p95Ms": 0.61
+      },
+      "failedInspection_x100": {
+        "medianMs": 0.0318,
+        "p95Ms": 0.0943
+      },
+      "reminderDue_upTo100": {
+        "medianMs": 0.2733,
+        "p95Ms": 0.3727
+      },
+      "boundedEventBatch_upTo160": {
+        "medianMs": 1.5005,
+        "p95Ms": 5.8611
+      }
+    }
+  }
+}

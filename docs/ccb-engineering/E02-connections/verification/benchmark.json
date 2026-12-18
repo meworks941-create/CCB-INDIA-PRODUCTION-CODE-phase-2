@@ -1,0 +1,114 @@
+{
+  "trials": 7,
+  "warmup": 2,
+  "results": [
+    {
+      "n": 100,
+      "density": "sparse",
+      "participantPairs": 5,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 0.4377,
+        "pair": 0.000198,
+        "ownBlock": 0.000199,
+        "reverseBlock": 0.000172,
+        "receivedPage": 0.0057,
+        "permission": 0.000265,
+        "discovery": 0.0015,
+        "cards": 0.0032,
+        "validateAndApply": 0.002228,
+        "bulk": 0.0018
+      }
+    },
+    {
+      "n": 100,
+      "density": "dense",
+      "participantPairs": 80,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 0.5171,
+        "pair": 0.000167,
+        "ownBlock": 0.000281,
+        "reverseBlock": 0.000178,
+        "receivedPage": 0.0427,
+        "permission": 0.000291,
+        "discovery": 0.0191,
+        "cards": 0.0383,
+        "validateAndApply": 0.002061,
+        "bulk": 0.0223
+      }
+    },
+    {
+      "n": 1000,
+      "density": "sparse",
+      "participantPairs": 50,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 3.7847,
+        "pair": 0.000172,
+        "ownBlock": 0.000191,
+        "reverseBlock": 0.000186,
+        "receivedPage": 0.0136,
+        "permission": 0.000252,
+        "discovery": 0.0131,
+        "cards": 0.0157,
+        "validateAndApply": 0.002103,
+        "bulk": 0.0126
+      }
+    },
+    {
+      "n": 1000,
+      "density": "dense",
+      "participantPairs": 800,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 3.3046,
+        "pair": 0.000165,
+        "ownBlock": 0.000192,
+        "reverseBlock": 0.000197,
+        "receivedPage": 0.3628,
+        "permission": 0.000307,
+        "discovery": 0.2433,
+        "cards": 0.2925,
+        "validateAndApply": 0.002058,
+        "bulk": 0.2151
+      }
+    },
+    {
+      "n": 10000,
+      "density": "sparse",
+      "participantPairs": 500,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 44.1717,
+        "pair": 0.0002,
+        "ownBlock": 0.000187,
+        "reverseBlock": 0.000194,
+        "receivedPage": 0.1324,
+        "permission": 0.000259,
+        "discovery": 0.1266,
+        "cards": 0.1576,
+        "validateAndApply": 0.001924,
+        "bulk": 0.1365
+      }
+    },
+    {
+      "n": 10000,
+      "density": "dense",
+      "participantPairs": 8000,
+      "unit": "milliseconds",
+      "median": {
+        "prepare": 40.0439,
+        "pair": 0.000231,
+        "ownBlock": 0.000189,
+        "reverseBlock": 0.00018,
+        "receivedPage": 2.9157,
+        "permission": 0.000249,
+        "discovery": 1.9579,
+        "cards": 2.3956,
+        "validateAndApply": 0.002344,
+        "bulk": 2.2354
+      }
+    }
+  ]
+}

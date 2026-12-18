@@ -1,0 +1,123 @@
+{
+  "verifiedAt": "2026-12-12T10:25:22.139Z",
+  "complete": true,
+  "checks": [
+    "private schema exposure",
+    "verified identities",
+    "restricted pool and rollback isolation",
+    "rollback-only canonical fixtures",
+    "separate Creator owners, cross-account denial, role escalation denial, ineligible Brand denial",
+    "independent Agent eligibility and ownership, Brand role rejected",
+    "eligible organization switching, foreign membership denial, current-session revocation",
+    "authenticated and anonymous function privileges",
+    "canonical fixtures rolled back"
+  ],
+  "latency": {
+    "coldReaderConnect": {
+      "n": 6,
+      "medianMs": 337.50289999999995,
+      "p95Ms": 443.7002000000002
+    },
+    "warmPoolAcquire": {
+      "n": 6,
+      "medianMs": 0.07550000000037471,
+      "p95Ms": 0.27289999999993597
+    },
+    "account": {
+      "n": 10,
+      "medianMs": 49.83779999999933,
+      "p95Ms": 65.46780000000035
+    },
+    "participant": {
+      "n": 10,
+      "medianMs": 60.11769999999888,
+      "p95Ms": 61.73729999999887
+    },
+    "membership": {
+      "n": 10,
+      "medianMs": 60.98869999999988,
+      "p95Ms": 70.05899999999929
+    },
+    "entitlement": {
+      "n": 10,
+      "medianMs": 78.5052999999989,
+      "p95Ms": 87.48559999999998
+    },
+    "workspaces": {
+      "n": 10,
+      "medianMs": 68.82589999999982,
+      "p95Ms": 70.93890000000101
+    },
+    "resolveContext": {
+      "n": 10,
+      "medianMs": 280.52549999999974,
+      "p95Ms": 293.1694000000007
+    }
+  },
+  "plans": {
+    "account": {
+      "executionMs": 0.675,
+      "planningMs": 0.411,
+      "nodes": [
+        {
+          "node": "Result",
+          "rows": 1
+        },
+        {
+          "node": "Result",
+          "rows": 1
+        },
+        {
+          "node": "Index Only Scan",
+          "index": "app_accounts_pkey",
+          "rows": 1
+        }
+      ]
+    },
+    "participant": {
+      "executionMs": 0.79,
+      "planningMs": 0.082,
+      "nodes": [
+        {
+          "node": "Index Only Scan",
+          "index": "participants_id_kind_key",
+          "rows": 1
+        }
+      ]
+    },
+    "membership": {
+      "executionMs": 0.731,
+      "planningMs": 0.021,
+      "nodes": [
+        {
+          "node": "Result",
+          "rows": 1
+        }
+      ]
+    },
+    "entitlement": {
+      "executionMs": 10.721,
+      "planningMs": 0.03,
+      "nodes": [
+        {
+          "node": "Function Scan",
+          "rows": 1
+        }
+      ]
+    },
+    "workspaces": {
+      "executionMs": 7.832,
+      "planningMs": 0.042,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 1
+        },
+        {
+          "node": "Function Scan",
+          "rows": 1
+        }
+      ]
+    }
+  }
+}

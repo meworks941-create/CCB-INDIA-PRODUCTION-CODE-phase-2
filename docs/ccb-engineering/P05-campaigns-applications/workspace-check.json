@@ -1,0 +1,238 @@
+[
+  {
+    "index": 8,
+    "verified": [
+      {
+        "page": "Applications",
+        "elapsed": 1391.1798
+      },
+      {
+        "page": "Saved Creators",
+        "elapsed": 770.0029000000004
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 713.1361999999999
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "verified": [
+      {
+        "page": "Capacity",
+        "elapsed": 1372.9431999999997
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 734.3600999999999
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "verified": [
+      {
+        "page": "Capacity",
+        "elapsed": 1260.5388999999996
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 761.1915000000008
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 1,
+    "verified": [
+      {
+        "page": "Reviews",
+        "elapsed": 1302.5040000000008
+      },
+      {
+        "page": "Collaborations",
+        "elapsed": 1278.4379000000008
+      },
+      {
+        "page": "My Applications",
+        "elapsed": 1601.3270000000011
+      },
+      {
+        "page": "Brand Opportunities",
+        "elapsed": 822.6624999999985
+      },
+      {
+        "page": "Capacity",
+        "elapsed": 1234.2119999999995
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 722.1707999999999
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "verified": [
+      {
+        "page": "Reviews",
+        "elapsed": 1281.7318999999989
+      },
+      {
+        "page": "Collaborations",
+        "elapsed": 1217.2098000000005
+      },
+      {
+        "page": "Campaigns",
+        "elapsed": 1383.749899999999
+      },
+      {
+        "page": "Applications",
+        "elapsed": 1396.4610999999968
+      },
+      {
+        "page": "Saved Creators",
+        "elapsed": 833.1641000000018
+      },
+      {
+        "page": "Budget optimizer",
+        "elapsed": 1868.063900000001
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 755.3319000000047
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 7,
+    "verified": [
+      {
+        "page": "Reviews",
+        "elapsed": 1206.6519999999946
+      },
+      {
+        "page": "Collaborations",
+        "elapsed": 1261.662400000001
+      },
+      {
+        "page": "Campaigns",
+        "elapsed": 1524.028600000005
+      },
+      {
+        "page": "Applications",
+        "elapsed": 1374.8681999999972
+      },
+      {
+        "page": "Saved Creators",
+        "elapsed": 794.2378000000026
+      },
+      {
+        "page": "Budget optimizer",
+        "elapsed": 1932.7918999999965
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 763.7583999999988
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 0,
+    "verified": [
+      {
+        "page": "Reviews",
+        "elapsed": 1237.0922000000064
+      },
+      {
+        "page": "Collaborations",
+        "elapsed": 1275.796699999999
+      },
+      {
+        "page": "My Applications",
+        "elapsed": 1585.3691000000035
+      },
+      {
+        "page": "Brand Opportunities",
+        "elapsed": 758.3381000000008
+      },
+      {
+        "page": "Capacity",
+        "elapsed": 1248.6284000000014
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 786.1146000000008
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "verified": [
+      {
+        "page": "Saved Creators",
+        "elapsed": 748.7364999999991
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 742.8931000000011
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "verified": [
+      {
+        "page": "Saved Creators",
+        "elapsed": 1070.061600000001
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 712.5819000000047
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "verified": [
+      {
+        "page": "Saved Creators",
+        "elapsed": 1106.2943999999989
+      },
+      {
+        "page": "Safety reports",
+        "elapsed": 764.8312000000005
+      },
+      {
+        "page": "Admin denied"
+      }
+    ]
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "page": "Overview",
+    "ms": 1570,
+    "controls": 43,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Notifications",
+    "ms": 3783,
+    "controls": 64,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Messages",
+    "ms": 1648,
+    "controls": 35,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Settings",
+    "ms": 1679,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  }
+]

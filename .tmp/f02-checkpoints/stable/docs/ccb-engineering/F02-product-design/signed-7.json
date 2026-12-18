@@ -1,0 +1,1945 @@
+[
+  {
+    "page": "Copilot",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1055,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1685
+  },
+  {
+    "page": "Content Studio",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2736,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2645,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2601,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2578,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2487,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1890,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1858,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1875,
+        "audit": []
+      }
+    },
+    "ms": 3632
+  },
+  {
+    "page": "Drafts",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 941,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1984
+  },
+  {
+    "page": "Content Calendar",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 941,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1819
+  },
+  {
+    "page": "Overview",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 4448,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 4204,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 3669,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 3594,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 3468,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2669,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2659,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1930,
+        "audit": []
+      }
+    },
+    "ms": 6555
+  },
+  {
+    "page": "Recommended Creators",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1083,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4928
+  },
+  {
+    "page": "Creator matching",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1040,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 3203
+  },
+  {
+    "page": "Creator Comparison",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1010,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1010,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 987,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 987,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 944,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 7,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 8030
+  },
+  {
+    "page": "Saved Creators",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 2,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 2,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1892
+  },
+  {
+    "page": "Creator Evaluation",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1281,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1372
+  },
+  {
+    "page": "Campaigns",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 905,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 863,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 8,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4817
+  },
+  {
+    "page": "Campaign Planner",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 11,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1476
+  },
+  {
+    "page": "Budget optimizer",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1531,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1456,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1456,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1456,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1336,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 23,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 23,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 23,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4659
+  },
+  {
+    "page": "Forecasts",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 11,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1503
+  },
+  {
+    "page": "Health monitor",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1945,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1499
+  },
+  {
+    "page": "Campaign Analytics",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1533
+  },
+  {
+    "page": "Relationships",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 908,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1898
+  },
+  {
+    "page": "Creator CRM",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 908,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1459
+  },
+  {
+    "page": "Conflicts",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 931,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1425
+  },
+  {
+    "page": "Campaign reporting",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 13,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1419,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 13,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1344,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 13,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1344,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 13,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1322,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 13,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1299,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 21,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 21,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 21,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 5089
+  },
+  {
+    "page": "Affiliate & Attribution",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1033,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1734
+  },
+  {
+    "page": "Intelligence feed",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 908,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1795
+  },
+  {
+    "page": "Rate intelligence",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 10,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 908,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 18,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1501
+  },
+  {
+    "page": "Settings",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1264,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1148,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1148,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1148,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1096,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 3336
+  },
+  {
+    "page": "Notifications",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2365,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2305,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2282,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2173,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2039,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1918,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1921,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 26,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1909,
+        "audit": []
+      }
+    },
+    "ms": 3885
+  },
+  {
+    "page": "Access requests",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1669
+  },
+  {
+    "page": "Connections",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1436
+  },
+  {
+    "page": "Messages",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 5,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 871,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 5,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 871,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 6,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 871,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 5,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 871,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 5,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 871,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 6,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 6,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1054,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 5,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1063,
+        "audit": []
+      }
+    },
+    "ms": 4030
+  },
+  {
+    "page": "Reviews",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1961
+  },
+  {
+    "page": "Safety reports",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4848
+  },
+  {
+    "page": "Subscription",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2538,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2495,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2495,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2495,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2495,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2320,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2324,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 3,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2433,
+        "audit": []
+      }
+    },
+    "ms": 6474
+  },
+  {
+    "page": "Collaborations",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 6329,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 6000,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 5889,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 5777,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 5490,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 4415,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 4325,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 15,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 3994,
+        "audit": []
+      }
+    },
+    "ms": 8641
+  },
+  {
+    "page": "Deals & availability",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1860,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1402,
+        "audit": []
+      }
+    },
+    "ms": 1443
+  },
+  {
+    "page": "Content Approvals",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2061,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1970,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1903,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1903,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1810,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1434,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1403,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1424,
+        "audit": []
+      }
+    },
+    "ms": 3286
+  },
+  {
+    "page": "Campaign Payments",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1321,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1185,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1150,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1106,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 999,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4704
+  },
+  {
+    "page": "Reports & Finance",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1564
+  },
+  {
+    "page": "Campaign finance",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 1,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1329
+  },
+  {
+    "page": "Deliverable reviews",
+    "errors": [],
+    "screens": {
+      "375": {
+        "overflow": 0,
+        "controls": 9,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1860,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 0,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 1264
+  },
+  {
+    "page": "Discover Brands",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1409,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1409,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1256,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1256,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1234,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1203,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1207,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 12,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 5093
+  },
+  {
+    "page": "Applications",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 856,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 844,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 4,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1050,
+        "audit": []
+      }
+    },
+    "ms": 4639
+  },
+  {
+    "page": "Discover Creators",
+    "errors": [],
+    "screens": {
+      "320": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2564,
+        "audit": []
+      },
+      "360": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2360,
+        "audit": []
+      },
+      "375": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2360,
+        "audit": []
+      },
+      "390": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2360,
+        "audit": []
+      },
+      "430": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 2134,
+        "audit": []
+      },
+      "768": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1826,
+        "audit": []
+      },
+      "1024": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1793,
+        "audit": []
+      },
+      "1440": {
+        "overflow": 0,
+        "controls": 30,
+        "small": 0,
+        "unnamed": 0,
+        "heading": true,
+        "height": 1091,
+        "audit": []
+      }
+    },
+    "ms": 7214
+  }
+]

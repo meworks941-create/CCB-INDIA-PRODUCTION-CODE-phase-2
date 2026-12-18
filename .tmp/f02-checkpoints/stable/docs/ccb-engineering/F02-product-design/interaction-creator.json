@@ -1,0 +1,14 @@
+{
+  "participant": "creator",
+  "appearanceTwoFramesMs": [
+    39,
+    29,
+    34,
+    23
+  ],
+  "persist": true,
+  "system": true,
+  "reduced": true,
+  "keyboard": true,
+  "touch": true
+}

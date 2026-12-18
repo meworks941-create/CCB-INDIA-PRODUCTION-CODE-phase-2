@@ -1,0 +1,102 @@
+{
+  "checks": [
+    "brand shortlist revision, membership deduplication, scoped plan save/restore, isolation and removal",
+    "brand invitation, exact replay, unrelated response denied, accepted without agreement, declined and withdrawn",
+    "brand external scope and dependency checks, private interval promotion, no double booking",
+    "brand private weekly hours, exceptions, stale save denial, external scheduling replay, external review and foreign calendar denial",
+    "brand application withdrawal, rejection, real offer expiry, proposer withdrawal, replay and terminal decline",
+    "brand counteroffer, superseded offer denial, both exact acceptances, replay, 2 deliverable units and INR 26.00 unpaid obligation",
+    "brand dependency cycle rejected and cancellation preserves unpaid obligation",
+    "brand explicit start, premature finish denial, duplicate revision, stale review denial, exact approvals, external references, unique-unit completion, double-blind and isolated feedback",
+    "brand atomic bulk rollback, application shortlist, stale decision denial, explicit selection, no agreement on selection",
+    "brand campaign publish, exact replay, scoped read, private budget, save, apply, duplicate denial, dependency freeze, presentation revision, foreign actor denial and outbox",
+    "agent shortlist revision, membership deduplication, scoped plan save/restore, isolation and removal",
+    "agent invitation, exact replay, unrelated response denied, accepted without agreement, declined and withdrawn",
+    "agent external scope and dependency checks, private interval promotion, no double booking",
+    "agent private weekly hours, exceptions, stale save denial, external scheduling replay, external review and foreign calendar denial",
+    "agent application withdrawal, rejection, real offer expiry, proposer withdrawal, replay and terminal decline",
+    "agent counteroffer, superseded offer denial, both exact acceptances, replay, 2 deliverable units and INR 26.00 unpaid obligation",
+    "agent dependency cycle rejected and cancellation preserves unpaid obligation",
+    "agent explicit start, premature finish denial, duplicate revision, stale review denial, exact approvals, external references, unique-unit completion, double-blind and isolated feedback",
+    "agent atomic bulk rollback, application shortlist, stale decision denial, explicit selection, no agreement on selection",
+    "agent campaign publish, exact replay, scoped read, private budget, save, apply, duplicate denial, dependency freeze, presentation revision, foreign actor denial and outbox",
+    "brand shortlist revision, membership deduplication, scoped plan save/restore, isolation and removal",
+    "brand invitation, exact replay, unrelated response denied, accepted without agreement, declined and withdrawn",
+    "brand external scope and dependency checks, private interval promotion, no double booking",
+    "brand private weekly hours, exceptions, stale save denial, external scheduling replay, external review and foreign calendar denial",
+    "brand application withdrawal, rejection, real offer expiry, proposer withdrawal, replay and terminal decline",
+    "brand counteroffer, superseded offer denial, both exact acceptances, replay, 2 deliverable units and INR 26.00 unpaid obligation",
+    "brand dependency cycle rejected and cancellation preserves unpaid obligation",
+    "brand explicit start, premature finish denial, duplicate revision, stale review denial, exact approvals, external references, unique-unit completion, double-blind and isolated feedback",
+    "brand atomic bulk rollback, application shortlist, stale decision denial, explicit selection, no agreement on selection",
+    "brand campaign publish, exact replay, scoped read, private budget, save, apply, duplicate denial, dependency freeze, presentation revision, foreign actor denial and outbox",
+    "agent shortlist revision, membership deduplication, scoped plan save/restore, isolation and removal",
+    "agent invitation, exact replay, unrelated response denied, accepted without agreement, declined and withdrawn",
+    "agent external scope and dependency checks, private interval promotion, no double booking",
+    "agent private weekly hours, exceptions, stale save denial, external scheduling replay, external review and foreign calendar denial",
+    "agent application withdrawal, rejection, real offer expiry, proposer withdrawal, replay and terminal decline",
+    "agent counteroffer, superseded offer denial, both exact acceptances, replay, 2 deliverable units and INR 26.00 unpaid obligation",
+    "agent dependency cycle rejected and cancellation preserves unpaid obligation",
+    "agent explicit start, premature finish denial, duplicate revision, stale review denial, exact approvals, external references, unique-unit completion, double-blind and isolated feedback",
+    "agent atomic bulk rollback, application shortlist, stale decision denial, explicit selection, no agreement on selection",
+    "agent campaign publish, exact replay, scoped read, private budget, save, apply, duplicate denial, dependency freeze, presentation revision, foreign actor denial and outbox"
+  ],
+  "measures": {
+    "ownerCampaigns": {
+      "samples": 24,
+      "medianMs": 70.91200000000003,
+      "p95Ms": 80.55550000000221
+    },
+    "shortlist": {
+      "samples": 20,
+      "medianMs": 76.18095000000017,
+      "p95Ms": 86.5467000000026
+    },
+    "planning": {
+      "samples": 20,
+      "medianMs": 74.57540000000154,
+      "p95Ms": 82.05019999999786
+    },
+    "opportunity": {
+      "samples": 24,
+      "medianMs": 71.39945000000444,
+      "p95Ms": 88.45240000000194
+    },
+    "opportunitySearch": {
+      "samples": 12,
+      "medianMs": 75.95045000000027,
+      "p95Ms": 89.33010000000104
+    },
+    "creatorCalendar": {
+      "samples": 20,
+      "medianMs": 73.76789999999892,
+      "p95Ms": 114.09309999999823
+    },
+    "agreementWithClaim": {
+      "samples": 4,
+      "medianMs": 149.61840000000302,
+      "p95Ms": 162.97790000000168
+    },
+    "applications": {
+      "samples": 20,
+      "medianMs": 68.91659999999865,
+      "p95Ms": 93.20889999999781
+    },
+    "execution": {
+      "samples": 20,
+      "medianMs": 71.6923999999999,
+      "p95Ms": 85.15490000000136
+    },
+    "history": {
+      "samples": 20,
+      "medianMs": 99.85224999999627,
+      "p95Ms": 112.99740000000747
+    },
+    "reviews": {
+      "samples": 20,
+      "medianMs": 67.41050000000178,
+      "p95Ms": 77.05980000000272
+    }
+  },
+  "conditions": "Warm internal session pooler, four scenarios, transaction rolled back"
+}

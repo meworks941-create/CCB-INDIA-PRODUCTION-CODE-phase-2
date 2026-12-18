@@ -1,0 +1,108 @@
+{
+  "checks": [
+    "brand internal completion, exact unpaid payer, block preserves protected history, unrelated Creator/Brand/Agent denied",
+    "agent internal completion, exact unpaid payer, block preserves protected history, unrelated Creator/Brand/Agent denied",
+    "No direct write privileges on sampled tables, no direct evidence read, RLS filters agreements, obligations and submissions for three unrelated actors"
+  ],
+  "files": 122,
+  "reviewerPrincipalsWithGrantRecords": 0,
+  "dashboard": {
+    "samples": 12,
+    "medianMs": 78.69215000000031,
+    "p95Ms": 90.16270000000009
+  },
+  "plans": {
+    "campaigns": {
+      "executionMs": 0.043,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 1
+        },
+        {
+          "node": "Sort",
+          "rows": 1
+        },
+        {
+          "node": "Seq Scan",
+          "rows": 1
+        }
+      ]
+    },
+    "applications": {
+      "executionMs": 0.048,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 2
+        },
+        {
+          "node": "Sort",
+          "rows": 2
+        },
+        {
+          "node": "Seq Scan",
+          "rows": 2
+        }
+      ]
+    },
+    "calendar": {
+      "executionMs": 0.092,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 0
+        },
+        {
+          "node": "Bitmap Heap Scan",
+          "rows": 0
+        },
+        {
+          "node": "Bitmap Index Scan",
+          "index": "creator_unavailable_intervals_q1",
+          "rows": 14
+        }
+      ]
+    },
+    "saved": {
+      "executionMs": 0.031,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 0
+        },
+        {
+          "node": "Sort",
+          "rows": 0
+        },
+        {
+          "node": "Bitmap Heap Scan",
+          "rows": 0
+        },
+        {
+          "node": "Bitmap Index Scan",
+          "index": "saved_creator_refs_pkey",
+          "rows": 0
+        }
+      ]
+    },
+    "moderation": {
+      "executionMs": 0.044,
+      "nodes": [
+        {
+          "node": "Limit",
+          "rows": 1
+        },
+        {
+          "node": "Sort",
+          "rows": 1
+        },
+        {
+          "node": "Index Scan",
+          "index": "ccb_fk_5bbbe5baeeb3959ddf508b8e",
+          "rows": 1
+        }
+      ]
+    }
+  }
+}

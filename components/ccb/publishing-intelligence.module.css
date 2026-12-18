@@ -1,0 +1,112 @@
+/* Posting intelligence (C05) module visuals. Shared layout comes from the ix-* kit in app/globals.css. */
+
+/* Context strip under the headline: timezone, goal meaning, measurement age and the analytical-only line. */
+.context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; padding: 14px 20px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--page) 60%, var(--white)); }
+.context p { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--navy) 85%, transparent); min-width: 0; }
+.context p svg { flex: 0 0 auto; margin-top: 2px; color: var(--primary); }
+.context p.quiet { color: var(--muted-foreground); }
+.context strong { font-weight: 700; color: var(--navy); }
+.caution { color: color-mix(in srgb, var(--warning) 70%, var(--navy)); }
+
+/* Chart tooltip and legend */
+.tip { display: grid; gap: 2px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); box-shadow: 0 6px 18px color-mix(in srgb, var(--navy) 10%, transparent); font-size: 12.5px; }
+.tip strong { font-size: 13px; }
+.tip span { color: var(--muted-foreground); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; color: var(--muted-foreground); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; background: var(--purple); }
+.legend i.soft { background: color-mix(in srgb, var(--purple) 32%, var(--white)); }
+.legend i.none { background: repeating-linear-gradient(45deg, var(--page) 0 3px, color-mix(in srgb, var(--navy) 16%, transparent) 3px 5px); border: 1px solid var(--border); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; }
+.pills > span:first-child { color: var(--muted-foreground); font-weight: 600; }
+
+/* Posting windows list */
+.windows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.win { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--white); min-width: 0; }
+.win.best { border-color: color-mix(in srgb, var(--purple) 32%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--purple) 6%, var(--white)), var(--white)); }
+.winHead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.winHead span:last-child { color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.winTime { font-size: 24px; line-height: 1.1; font-weight: 760; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.win p { font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--navy) 80%, transparent); }
+.winFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 2px 0 0; }
+.winFacts div { padding: 8px 10px; border-radius: 10px; background: var(--page); min-width: 0; }
+.winFacts dt { color: var(--muted-foreground); font-size: 11.5px; }
+.winFacts dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tradeoff { margin-top: 12px !important; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--warning) 7%, var(--white)); font-size: 13px; line-height: 1.55; }
+.tradeoff strong { display: block; margin-bottom: 2px; color: color-mix(in srgb, var(--warning) 70%, var(--navy)); font-size: 12.5px; }
+
+/* Weekday × hour heatmap */
+.heat { display: grid; gap: 3px; min-width: 0; }
+.heatRow { display: grid; grid-template-columns: 40px repeat(24, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.heatDay { color: var(--muted-foreground); font-size: 12px; font-weight: 650; }
+.heatHour { position: relative; height: 16px; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; overflow: visible; }
+.heatCell { height: 24px; border-radius: 4px; background: color-mix(in srgb, var(--purple) var(--heat), var(--page)); }
+.heatCell.missing { background: repeating-linear-gradient(45deg, var(--page) 0 3px, color-mix(in srgb, var(--navy) 14%, transparent) 3px 5px); }
+.heatScale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; color: var(--muted-foreground); font-size: 12px; }
+.heatScale span { display: inline-flex; align-items: center; gap: 6px; }
+.heatScale b { display: inline-block; width: 72px; height: 10px; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--purple) 8%, var(--page)), var(--purple)); }
+
+/* Diverging bars: centre line is your usual result; right = better than usual. */
+.div { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.div li { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(120px, 2.6fr) minmax(150px, 1.1fr); gap: 14px; align-items: center; }
+.divLabel { white-space: nowrap; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; min-width: 0; }
+.div li.busy .divLabel { color: var(--primary); }
+.divTrack { position: relative; height: 12px; border-radius: 99px; background: var(--page); }
+.divTrack::after { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: color-mix(in srgb, var(--navy) 28%, transparent); }
+.divTrack b { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--purple) 70%, var(--blue)), var(--purple)); }
+.divTrack b.below { background: color-mix(in srgb, var(--warning) 75%, var(--white)); }
+.div li.muted .divTrack b { background: var(--chart-5); }
+.div li.muted .divLabel { color: var(--muted-foreground); }
+.divValue { display: grid; justify-items: end; text-align: right; min-width: 0; }
+.divValue strong { font-size: 13.5px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.divValue small { color: var(--muted-foreground); font-size: 12px; line-height: 1.4; }
+.divScale { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(120px, 2.6fr) minmax(150px, 1.1fr); gap: 14px; margin-bottom: 8px; color: var(--muted-foreground); font-size: 12px; }
+.divScale span:nth-child(2) { display: flex; justify-content: space-between; }
+.combos { margin-top: 18px; }
+.combos h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+
+/* Frequency */
+.weekChart { height: 200px; min-width: 0; margin-top: 14px; }
+
+/* Preferences form and weekly plan */
+.prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.prefs :global(.ix-select), .prefs input { width: 100%; }
+.num { padding-right: 12px !important; }
+.days { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.days > span { margin-right: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 650; }
+.dayChip { position: relative; display: inline-flex; }
+.dayChip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.dayChip span { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 99px; background: var(--white); color: var(--muted-foreground); font-size: 13px; font-weight: 650; }
+.dayChip input:checked + span { border-color: color-mix(in srgb, var(--purple) 45%, transparent); background: var(--accent); color: var(--primary); }
+.dayChip input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 1px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+.weekDay { display: grid; align-content: start; gap: 8px; min-height: 108px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); min-width: 0; }
+.weekDay > span { color: var(--muted-foreground); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.weekDay.off { background: color-mix(in srgb, var(--page) 70%, var(--white)); border-style: dashed; }
+.weekDay small { color: var(--muted-foreground); font-size: 12px; }
+.chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--accent); color: var(--primary); min-width: 0; }
+.chip strong { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.chip em { color: color-mix(in srgb, var(--primary) 75%, var(--navy)); font-size: 11.5px; font-style: normal; font-weight: 600; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 16px !important; font-size: 13.5px; line-height: 1.55; }
+
+@media (max-width: 1100px) { .week { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .div li, .divScale { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .div li .divTrack { grid-column: 1 / -1; grid-row: 2; }
+  .divScale span:first-child, .divScale span:last-child { display: none; }
+  .divScale span:nth-child(2) { grid-column: 1 / -1; }
+  .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .weekDay { min-height: 0; }
+  .heatRow { grid-template-columns: 30px repeat(24, minmax(0, 1fr)); gap: 2px; }
+  .heat { gap: 2px; }
+  .heatCell { height: 16px; border-radius: 3px; }
+  .heatDay { font-size: 11px; }
+  .context { padding: 12px 14px; }
+  .winFacts { grid-template-columns: minmax(0, 1fr); }
+}
+.hatch { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--border); background: repeating-linear-gradient(45deg, var(--page) 0 3px, color-mix(in srgb, var(--navy) 16%, transparent) 3px 5px); }
+.tall { height: 320px; }
+.freq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px 32px; align-items: start; }
+.freq .weekChart { margin-top: 0; height: 240px; }
+.chip strong { white-space: nowrap; }
+@media (max-width: 900px) { .freq { grid-template-columns: minmax(0, 1fr); } .tall { height: 260px; } }

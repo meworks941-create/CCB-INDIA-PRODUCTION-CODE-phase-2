@@ -1,0 +1,12 @@
+.ig-signals select{max-width:100%;min-width:0;min-height:40px;border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
+.ig-signals :is(.ig-controls,.ig-head){margin-bottom:12px}
+.ig-signals details{margin-block:14px}
+.ig-signals summary{font-weight:600;cursor:pointer;font-size:14px}
+.ig-signals p{overflow-wrap:anywhere;line-height:1.6}
+.ig-signals .table-wrap{overflow:auto;max-width:100%}
+.ig-signals .ig-bars{max-height:370px;overflow:auto}
+.ig-heat{display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.ig-heat>div{display:grid;padding:10px 2px;gap:5px;text-align:center;border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere;font-size:13px;font-variant-numeric:tabular-nums}
+.ig-heat small{font-size:12px}
+@media(max-width:1100px){.ig-heat{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:540px){.ig-heat{grid-template-columns:repeat(4,minmax(0,1fr))}.ig-signals .ig-head select{width:100%}}

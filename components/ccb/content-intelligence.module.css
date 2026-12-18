@@ -1,0 +1,53 @@
+/* Content module visuals. Shared layout and type come from the ix-* kit in app/globals.css. */
+.toolbar { display: grid; gap: 12px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--white); box-shadow: 0 3px 12px color-mix(in srgb, var(--navy) 3%, transparent); }
+.toolbarTop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.toolbarLabel { color: var(--muted-foreground); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.goals { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.goal { min-height: 34px; padding: 6px 13px; border: 1px solid var(--border); border-radius: 99px; background: var(--white); color: color-mix(in srgb, var(--navy) 82%, transparent); font-size: 13px; font-weight: 600; cursor: pointer; }
+.goal:hover { border-color: color-mix(in srgb, var(--purple) 40%, transparent); }
+.goal:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.goal[aria-pressed='true'] { border-color: var(--purple); background: color-mix(in srgb, var(--purple) 10%, var(--white)); color: var(--primary); }
+.meaning { color: color-mix(in srgb, var(--navy) 78%, transparent); font-size: 13px; line-height: 1.5; }
+.meaning strong { color: var(--navy); }
+.post { display: grid; gap: 2px; min-width: 180px; }
+.post strong { font-size: 13.5px; font-weight: 680; }
+.post a { color: var(--primary); text-decoration: none; }
+.post a:hover { text-decoration: underline; }
+.post small { color: var(--muted-foreground); font-size: 12px; }
+.rank { color: var(--muted-foreground); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dim { color: var(--muted-foreground); font-size: 12px; }
+.times { display: inline-block; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--purple) 9%, var(--white)); color: var(--primary); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.times.low { background: color-mix(in srgb, var(--warning) 12%, var(--white)); color: color-mix(in srgb, var(--warning) 70%, var(--navy)); }
+.selected td { background: color-mix(in srgb, var(--purple) 5%, var(--white)); }
+.compare { min-height: 30px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--primary); font-size: 12.5px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.compare:hover { border-color: var(--purple); }
+.compare[aria-pressed='true'] { background: var(--accent); border-color: color-mix(in srgb, var(--purple) 40%, transparent); }
+.more { margin-top: 12px; padding: 0; border: 0; background: none; color: var(--primary); font-size: 13px; font-weight: 650; cursor: pointer; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+.sub { margin: 4px 0 10px; font-size: 14.5px; font-weight: 720; letter-spacing: -.01em; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; margin: 0; }
+.summary div { min-width: 0; padding: 12px 14px; border-radius: 12px; background: var(--page); }
+.summary dt { color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.summary dd { margin: 4px 0 0; font-size: 20px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.summary dd small { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.pickers { display: flex; flex-wrap: wrap; gap: 10px; }
+.pickers :global(.ix-field) { flex: 1 1 160px; }
+.pickers :global(.ix-select) { width: 100%; }
+.pill { flex: 0 0 auto; }
+.listRow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tip { padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); box-shadow: 0 6px 18px color-mix(in srgb, var(--navy) 10%, transparent); font-size: 12.5px; line-height: 1.5; }
+.tip strong { display: block; font-size: 13px; }
+.details { margin-top: 14px; }
+.details > summary { color: var(--primary); font-size: 13px; font-weight: 650; cursor: pointer; }
+.details[open] > summary { margin-bottom: 10px; }
+@media (max-width: 760px) {
+  .toolbar { padding: 14px 16px; }
+  .goal { flex: 1 1 auto; }
+  .post { min-width: 150px; }
+}
+/* Keeps visually hidden captions and labels inside the scroll area so narrow screens never scroll sideways. */
+.wrap { position: relative; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.filters :global(.ix-field) { width: 180px; max-width: 100%; }
+.filters :global(.ix-select) { width: 100%; }
+@media (max-width: 760px) { .filters { width: 100%; } .filters :global(.ix-field) { flex: 1 1 140px; width: auto; } }

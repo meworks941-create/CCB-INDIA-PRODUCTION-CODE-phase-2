@@ -1,0 +1,322 @@
+[
+  {
+    "page": "Copilot",
+    "ms": 1731,
+    "controls": 39,
+    "unavailable": true,
+    "issues": []
+  },
+  {
+    "page": "Content Studio",
+    "ms": 1897,
+    "controls": 44,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Drafts",
+    "ms": 3680,
+    "controls": 45,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Content Calendar",
+    "ms": 1765,
+    "controls": 44,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Overview",
+    "ms": 9791,
+    "controls": 50,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Discover Creators",
+    "ms": 9426,
+    "controls": 44,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Recommended Creators",
+    "ms": 3658,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Creator matching",
+    "ms": 4164,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Creator Comparison",
+    "retries": 0,
+    "ms": 2031,
+    "controls": 41,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Saved Creators",
+    "retries": 0,
+    "ms": 1532,
+    "controls": 43,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Creator Evaluation",
+    "retries": 0,
+    "ms": 1718,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaigns",
+    "retries": 0,
+    "ms": 1604,
+    "controls": 41,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Applications",
+    "retries": 0,
+    "ms": 1788,
+    "controls": 40,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign Planner",
+    "retries": 0,
+    "ms": 1828,
+    "controls": 50,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Budget optimizer",
+    "retries": 0,
+    "ms": 1798,
+    "controls": 50,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Forecasts",
+    "retries": 0,
+    "ms": 2418,
+    "controls": 50,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Health monitor",
+    "retries": 0,
+    "ms": 1827,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign Analytics",
+    "retries": 0,
+    "ms": 1659,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Relationships",
+    "retries": 0,
+    "ms": 1887,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Creator CRM",
+    "retries": 0,
+    "ms": 2669,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Conflicts",
+    "retries": 0,
+    "ms": 2954,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign reporting",
+    "retries": 0,
+    "ms": 9343,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Affiliate & Attribution",
+    "retries": 0,
+    "ms": 2442,
+    "controls": 46,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Intelligence feed",
+    "retries": 0,
+    "ms": 1704,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Rate intelligence",
+    "retries": 0,
+    "ms": 4045,
+    "controls": 55,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Settings",
+    "retries": 0,
+    "ms": 4608,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Notifications",
+    "retries": 0,
+    "ms": 8326,
+    "controls": 71,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Access requests",
+    "retries": 0,
+    "ms": 6029,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Connections",
+    "retries": 0,
+    "ms": 8348,
+    "controls": 46,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Messages",
+    "retries": 0,
+    "ms": 13575,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Reviews",
+    "retries": 0,
+    "ms": 6657,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Safety reports",
+    "retries": 0,
+    "ms": 3058,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Subscription",
+    "retries": 0,
+    "ms": 3253,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Collaborations",
+    "retries": 0,
+    "ms": 1956,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Deals & availability",
+    "retries": 0,
+    "ms": 6521,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Content Approvals",
+    "retries": 0,
+    "ms": 4693,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign Payments",
+    "retries": 0,
+    "ms": 7591,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Reports & Finance",
+    "retries": 0,
+    "ms": 4465,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign finance",
+    "retries": 0,
+    "ms": 1649,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Deliverable reviews",
+    "retries": 0,
+    "ms": 1867,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Discover Brands",
+    "retries": 0,
+    "ms": 1834,
+    "controls": 40,
+    "unavailable": false,
+    "issues": []
+  }
+]

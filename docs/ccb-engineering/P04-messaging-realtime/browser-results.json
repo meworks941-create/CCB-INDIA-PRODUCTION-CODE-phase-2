@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "Existing canonical history and live channels survived process replacement for 0-4",
+    "Creator peers connected without messaging",
+    "Existing canonical history and live channels survived process replacement for 7-0",
+    "Existing canonical history and live channels survived process replacement for 8-5",
+    "Withdrawn fixture absent from both pending lists"
+  ],
+  "used": 10,
+  "interactionToReceiveMs": []
+}

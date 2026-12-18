@@ -1,0 +1,539 @@
+{
+  "scanned": 158,
+  "scope": {
+    "free": 10,
+    "offers": 6,
+    "subscriptions": 0,
+    "settlements": 0,
+    "vendors": 0,
+    "splits": 0,
+    "intents": 0,
+    "collections": 0,
+    "refunds": 0,
+    "postings": 0,
+    "grants": 0,
+    "revoked": 12,
+    "disabled": 6,
+    "unpaid": [
+      52500,
+      52500,
+      60000
+    ]
+  },
+  "tables": [
+    {
+      "relname": "campaign_allocation_heads",
+      "relrowsecurity": true,
+      "bytes": 40960,
+      "writer": false
+    },
+    {
+      "relname": "campaign_checkout_links",
+      "relrowsecurity": true,
+      "bytes": 40960,
+      "writer": false
+    },
+    {
+      "relname": "campaign_financial_components",
+      "relrowsecurity": true,
+      "bytes": 24576,
+      "writer": false
+    },
+    {
+      "relname": "campaign_financial_terms",
+      "relrowsecurity": true,
+      "bytes": 49152,
+      "writer": false
+    },
+    {
+      "relname": "campaign_payment_obligations",
+      "relrowsecurity": true,
+      "bytes": 147456,
+      "writer": false
+    },
+    {
+      "relname": "campaign_payment_requests",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "collection_applications",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "creator_vendor_bindings",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "finance_journal_entries",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "finance_journal_transactions",
+      "relrowsecurity": true,
+      "bytes": 196608,
+      "writer": false
+    },
+    {
+      "relname": "finance_ledger_accounts",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "financial_adjustments",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "financial_audit_events",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "financial_case_actions",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "financial_dispute_actions",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "financial_disputes",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "financial_effect_receipts",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "financial_export_requests",
+      "relrowsecurity": true,
+      "bytes": 32768,
+      "writer": false
+    },
+    {
+      "relname": "financial_history_items",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "financial_party_summaries",
+      "relrowsecurity": true,
+      "bytes": 49152,
+      "writer": false
+    },
+    {
+      "relname": "financial_period_summaries",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "financial_reconciliation_cases",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "financial_reversal_observations",
+      "relrowsecurity": true,
+      "bytes": 40960,
+      "writer": false
+    },
+    {
+      "relname": "payment_attempt_observations",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "payment_attempts",
+      "relrowsecurity": true,
+      "bytes": 131072,
+      "writer": false
+    },
+    {
+      "relname": "payment_orders",
+      "relrowsecurity": true,
+      "bytes": 131072,
+      "writer": false
+    },
+    {
+      "relname": "payment_refund_heads",
+      "relrowsecurity": true,
+      "bytes": 24576,
+      "writer": false
+    },
+    {
+      "relname": "provider_evidence",
+      "relrowsecurity": true,
+      "bytes": 180224,
+      "writer": false
+    },
+    {
+      "relname": "provider_merchant_scopes",
+      "relrowsecurity": true,
+      "bytes": 49152,
+      "writer": false
+    },
+    {
+      "relname": "provider_metric_mappings",
+      "relrowsecurity": true,
+      "bytes": 90112,
+      "writer": false
+    },
+    {
+      "relname": "provider_operation_attempts",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "provider_operations",
+      "relrowsecurity": true,
+      "bytes": 114688,
+      "writer": false
+    },
+    {
+      "relname": "provider_refund_intents",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "refund_decisions",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "refund_observations",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "refund_requests",
+      "relrowsecurity": true,
+      "bytes": 163840,
+      "writer": false
+    },
+    {
+      "relname": "refund_reservations",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "settlement_allocations",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "settlement_observations",
+      "relrowsecurity": true,
+      "bytes": 131072,
+      "writer": false
+    },
+    {
+      "relname": "split_instructions",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "split_observations",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "subscription_checkout_attempts",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "subscription_coverage_adjustments",
+      "relrowsecurity": true,
+      "bytes": 49152,
+      "writer": false
+    },
+    {
+      "relname": "subscription_entitlement_heads",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "subscription_funded_cycles",
+      "relrowsecurity": true,
+      "bytes": 122880,
+      "writer": false
+    },
+    {
+      "relname": "subscription_mandate_observations",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "subscription_offer_availability",
+      "relrowsecurity": true,
+      "bytes": 24576,
+      "writer": false
+    },
+    {
+      "relname": "subscription_offer_versions",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "subscription_payment_links",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "subscription_purchase_terms",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "subscription_transitions",
+      "relrowsecurity": true,
+      "bytes": 98304,
+      "writer": false
+    },
+    {
+      "relname": "subscriptions",
+      "relrowsecurity": true,
+      "bytes": 163840,
+      "writer": false
+    },
+    {
+      "relname": "vendor_status_observations",
+      "relrowsecurity": true,
+      "bytes": 32768,
+      "writer": false
+    },
+    {
+      "relname": "verified_collections",
+      "relrowsecurity": true,
+      "bytes": 163840,
+      "writer": false
+    },
+    {
+      "relname": "verified_email_evidence",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "verified_media_associations",
+      "relrowsecurity": true,
+      "bytes": 147456,
+      "writer": false
+    },
+    {
+      "relname": "verified_refunds",
+      "relrowsecurity": true,
+      "bytes": 147456,
+      "writer": false
+    }
+  ],
+  "constraints": {
+    "foreign_keys": 150,
+    "unique_or_primary": 123,
+    "unvalidated": 0
+  },
+  "worker": {
+    "executable": [
+      "p14_claim",
+      "p14_evidence",
+      "p14_finish"
+    ],
+    "direct": 0
+  },
+  "scans": [
+    {
+      "table": "subscription_entitlement_heads",
+      "nodes": [
+        [
+          "Seq Scan",
+          null,
+          1
+        ]
+      ],
+      "ms": 0.043
+    },
+    {
+      "table": "campaign_payment_obligations",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          1
+        ],
+        [
+          "Sort",
+          null,
+          1
+        ],
+        [
+          "Seq Scan",
+          null,
+          1
+        ]
+      ],
+      "ms": 0.068
+    },
+    {
+      "table": "financial_history_items",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Sort",
+          null,
+          0
+        ],
+        [
+          "Bitmap Heap Scan",
+          null,
+          0
+        ],
+        [
+          "Bitmap Index Scan",
+          "ccb_finance_history_page_idx",
+          19
+        ]
+      ],
+      "ms": 1.351
+    },
+    {
+      "table": "subscriptions",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Index Scan",
+          "p13_history",
+          0
+        ]
+      ],
+      "ms": 0.063
+    },
+    {
+      "table": "refund_requests",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Sort",
+          null,
+          0
+        ],
+        [
+          "Index Scan",
+          "ccb_fk_3fb906ea8c3f7b396cb7b8ab",
+          0
+        ]
+      ],
+      "ms": 0.055
+    }
+  ],
+  "results": [
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    }
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "routes": [
+    "app/account-recovery/page.tsx",
+    "app/agent-access/page.tsx",
+    "app/brand-access/page.tsx",
+    "app/brand-verification/page.tsx",
+    "app/demo-admin/finance/page.tsx",
+    "app/demo-admin/moderation/page.tsx",
+    "app/demo-admin/operations/page.tsx",
+    "app/demo-admin/page.tsx",
+    "app/instagram/callback/route.ts",
+    "app/login/page.tsx",
+    "app/media-kit/[handle]/page.tsx",
+    "app/page.tsx",
+    "app/portfolio/[handle]/page.tsx",
+    "app/professional-network/page.tsx",
+    "app/register/page.tsx",
+    "app/social/live/route.ts",
+    "app/zadmin/trust-access/page.tsx"
+  ],
+  "coverage": [
+    "P09",
+    "C01 / CR02 / FUN-002",
+    "C02 / CR03 / FUN-003",
+    "C03 / CR04",
+    "C04 / CR05 / FUN-004",
+    "C05 / CR06 / FUN-005",
+    "C06 / CR07",
+    "C07 / CR08",
+    "C08 / CR09 / CR10 / FUN-006",
+    "C09 / CR11 / FUN-007",
+    "C10 / CR12",
+    "C11 / CR13 / FUN-008",
+    "C11 direct publishing",
+    "C12 / CR14–CR16 / FUN-009 / FUN-010",
+    "C13 / CR17 / CR18 / FUN-049 / FUN-050",
+    "C14 / CR29–CR31 / FUN-016 / FUN-018 / FUN-044 / FUN-045 / FUN-051",
+    "C15 / CR32 / FUN-017",
+    "C16 / CR34 / CR36 / FUN-019 / FUN-040",
+    "C17 / CR-NEW01",
+    "C18 / CR-NEW02",
+    "B01",
+    "B02 / FUN-021",
+    "B03 / FUN-022 / FUN-024",
+    "B04 / FUN-023 / FUN-024",
+    "B05",
+    "B06 / FUN-023",
+    "B07 / FUN-025",
+    "B08 / FUN-027 / FUN-028",
+    "B09 / FUN-026",
+    "B10 / FUN-026 / FUN-049",
+    "B11 / FUN-038 / FUN-029",
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E11 operations",
+    "E12",
+    "FUN-011 / FUN-012 / FUN-014 / FUN-015 / FUN-020",
+    "FUN-030 / FUN-031 / FUN-035 / FUN-036 / FUN-037",
+    "FUN-033 / FUN-034",
+    "FUN-046 / SH-COPILOT"
+  ],
+  "starts": [
+    "components/ccb/verified-workspace.tsx",
+    "app/brand-verification/page.tsx",
+    "app/demo-admin/finance/page.tsx",
+    "app/demo-admin/moderation/page.tsx",
+    "app/demo-admin/operations/page.tsx",
+    "app/social/live/route.ts"
+  ],
+  "sourceFiles": 401,
+  "reachable": 334,
+  "direct": [
+    {
+      "file": "components/ccb/agent-access-fixture.tsx",
+      "lines": [
+        16
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "components/ccb/areas-to-improve.tsx",
+      "lines": [
+        116,
+        127,
+        128,
+        129,
+        146,
+        276
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/audience-intelligence.tsx",
+      "lines": [
+        158,
+        164
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/campaign-planning.tsx",
+      "lines": [
+        68,
+        78
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/campaign-reports.tsx",
+      "lines": [
+        60,
+        63,
+        86,
+        91,
+        95,
+        125
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/ccb-app.tsx",
+      "lines": [
+        201,
+        266,
+        271,
+        274,
+        275,
+        280,
+        281,
+        293,
+        304,
+        305,
+        314,
+        316,
+        324,
+        326,
+        336,
+        354,
+        355,
+        453,
+        601,
+        627,
+        638,
+        1304,
+        1307
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "components/ccb/connections.tsx",
+      "lines": [
+        119
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/creator-portfolio.tsx",
+      "lines": [
+        282,
+        298
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/growth-planner.tsx",
+      "lines": [
+        87
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/market-finder.tsx",
+      "lines": [
+        86,
+        95,
+        115
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/public-creator-portfolio.tsx",
+      "lines": [
+        21,
+        96,
+        97
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "components/ccb/publishing-intelligence.tsx",
+      "lines": [
+        318,
+        327,
+        328
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/ccb/workspace-pages.tsx",
+      "lines": [
+        355,
+        360,
+        365
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "components/trust-access/applicant.tsx",
+      "lines": [
+        43,
+        97
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "lib/billing/browser.ts",
+      "lines": [
+        19,
+        27,
+        29,
+        39,
+        42
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/campaign-payments/local.ts",
+      "lines": [
+        19,
+        39,
+        61,
+        70
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/connections/local.ts",
+      "lines": [
+        35,
+        64,
+        76,
+        79
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/entitlements/local.ts",
+      "lines": [
+        29,
+        31,
+        48,
+        69,
+        74,
+        75
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/financial-admin/local.ts",
+      "lines": [
+        29,
+        35,
+        36,
+        39,
+        55,
+        167
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/messaging/local.ts",
+      "lines": [
+        57,
+        67,
+        137
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/moderation/local.ts",
+      "lines": [
+        60
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/moderation/storage.ts",
+      "lines": [
+        14,
+        23,
+        29
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/notifications/local-sources.ts",
+      "lines": [
+        69,
+        74,
+        103,
+        104,
+        119,
+        138,
+        147,
+        149,
+        193
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "lib/notifications/local.ts",
+      "lines": [
+        27,
+        37,
+        148,
+        149
+      ],
+      "sharedImport": false
+    },
+    {
+      "file": "lib/reputation/local.ts",
+      "lines": [
+        42,
+        66,
+        101,
+        189,
+        198
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/trust-access/admin-browser.ts",
+      "lines": [
+        13,
+        18,
+        24,
+        30,
+        34,
+        41,
+        47
+      ],
+      "sharedImport": true
+    },
+    {
+      "file": "lib/trust-access/browser.ts",
+      "lines": [
+        14,
+        15,
+        17,
+        18,
+        49
+      ],
+      "sharedImport": true
+    }
+  ],
+  "staticFiles": 59,
+  "staticBytes": 3952699
+}

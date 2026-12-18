@@ -1,0 +1,65 @@
+[
+  {
+    "page": "Overview",
+    "ms": 2235,
+    "controls": 51,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Copilot",
+    "ms": 1606,
+    "controls": 49,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Discover Creators",
+    "ms": 1491,
+    "controls": 47,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Creator Comparison",
+    "ms": 1503,
+    "controls": 40,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaign reporting",
+    "ms": 6724,
+    "controls": 65,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Affiliate & Attribution",
+    "ms": 19401,
+    "controls": 56,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Settings",
+    "ms": 2965,
+    "controls": 51,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Messages",
+    "ms": 1735,
+    "controls": 45,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Notifications",
+    "ms": 4782,
+    "controls": 70,
+    "unavailable": false,
+    "issues": []
+  }
+]

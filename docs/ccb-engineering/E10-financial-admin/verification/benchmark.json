@@ -1,0 +1,400 @@
+{
+  "runtime": "v24.12.0",
+  "recordMix": "Brand campaign, Agent campaign and Creator subscription in round robin",
+  "units": "microseconds per operation",
+  "warmups": 3,
+  "report": [
+    {
+      "size": 100,
+      "refundHistory": 100,
+      "journalBytes": 75470,
+      "measurements": [
+        {
+          "operation": "financial index preparation",
+          "iterations": 1,
+          "repetitions": 9,
+          "medianUs": 84.29999999998472,
+          "p95Us": 285.7999999999947
+        },
+        {
+          "operation": "journal restore",
+          "iterations": 1,
+          "repetitions": 7,
+          "medianUs": 2094.3000000000325,
+          "p95Us": 3333.500000000015
+        },
+        {
+          "operation": "direct transaction lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.09497070312500244,
+          "p95Us": 0.15903320312501967
+        },
+        {
+          "operation": "transaction pagination",
+          "iterations": 128,
+          "repetitions": 15,
+          "medianUs": 0.322656250000275,
+          "p95Us": 1.1148437499999275
+        },
+        {
+          "operation": "remaining refundable",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.0538085937500099,
+          "p95Us": 0.2954101562500089
+        },
+        {
+          "operation": "refund reservation validation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 24.267187500000453,
+          "p95Us": 33.757812500000206
+        },
+        {
+          "operation": "journal adjustment",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.7127929687499868,
+          "p95Us": 2.930517578124986
+        },
+        {
+          "operation": "warm financial summary",
+          "iterations": 512,
+          "repetitions": 15,
+          "medianUs": 5.267773437499956,
+          "p95Us": 12.243164062499922
+        },
+        {
+          "operation": "settlement lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.07954101562498983,
+          "p95Us": 0.08847656249999503
+        },
+        {
+          "operation": "reconciliation case lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.02607421875000515,
+          "p95Us": 0.05703125000000586
+        },
+        {
+          "operation": "filtered admin queue",
+          "iterations": 3,
+          "repetitions": 15,
+          "medianUs": 17.533333333328,
+          "p95Us": 64.16666666666515
+        },
+        {
+          "operation": "bounded reconciliation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 23.2562500000002,
+          "p95Us": 253.55937500000005
+        },
+        {
+          "operation": "CSV generation (100 rows)",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 458.3750000000002,
+          "p95Us": 737.895312500001
+        }
+      ]
+    },
+    {
+      "size": 1000,
+      "refundHistory": 1000,
+      "journalBytes": 752270,
+      "measurements": [
+        {
+          "operation": "financial index preparation",
+          "iterations": 1,
+          "repetitions": 9,
+          "medianUs": 2077.399999999898,
+          "p95Us": 30566.499999999905
+        },
+        {
+          "operation": "journal restore",
+          "iterations": 1,
+          "repetitions": 7,
+          "medianUs": 61732.99999999995,
+          "p95Us": 67975.99999999988
+        },
+        {
+          "operation": "direct transaction lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.10122070312501563,
+          "p95Us": 0.2943359375000565
+        },
+        {
+          "operation": "transaction pagination",
+          "iterations": 128,
+          "repetitions": 15,
+          "medianUs": 0.2835937499998664,
+          "p95Us": 0.5539062500012903
+        },
+        {
+          "operation": "remaining refundable",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.058056640625081535,
+          "p95Us": 0.12636718750003162
+        },
+        {
+          "operation": "refund reservation validation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 34.20468750000083,
+          "p95Us": 173.965625000001
+        },
+        {
+          "operation": "journal adjustment",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.7007812500000599,
+          "p95Us": 1.4067871093750295
+        },
+        {
+          "operation": "warm financial summary",
+          "iterations": 512,
+          "repetitions": 15,
+          "medianUs": 5.378710937499864,
+          "p95Us": 20.652343750000135
+        },
+        {
+          "operation": "settlement lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.05703124999989484,
+          "p95Us": 0.09194335937512399
+        },
+        {
+          "operation": "reconciliation case lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.028564453125046185,
+          "p95Us": 2.1753417968750632
+        },
+        {
+          "operation": "filtered admin queue",
+          "iterations": 3,
+          "repetitions": 15,
+          "medianUs": 140.7000000000759,
+          "p95Us": 5497.066666666645
+        },
+        {
+          "operation": "bounded reconciliation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 18.9312500000014,
+          "p95Us": 38.79531249999957
+        },
+        {
+          "operation": "CSV generation (100 rows)",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 511.06093749999815,
+          "p95Us": 721.8562500000019
+        }
+      ]
+    },
+    {
+      "size": 10000,
+      "refundHistory": 5000,
+      "journalBytes": 3772290,
+      "measurements": [
+        {
+          "operation": "financial index preparation",
+          "iterations": 1,
+          "repetitions": 9,
+          "medianUs": 20227.200000000266,
+          "p95Us": 26010.699999999815
+        },
+        {
+          "operation": "journal restore",
+          "iterations": 1,
+          "repetitions": 7,
+          "medianUs": 180703.30000000013,
+          "p95Us": 221046.99999999956
+        },
+        {
+          "operation": "direct transaction lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.08022460937473497,
+          "p95Us": 0.9041503906250803
+        },
+        {
+          "operation": "transaction pagination",
+          "iterations": 128,
+          "repetitions": 15,
+          "medianUs": 0.12812500000336513,
+          "p95Us": 1.2562499999972943
+        },
+        {
+          "operation": "remaining refundable",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.026660156250191136,
+          "p95Us": 0.110546874999784
+        },
+        {
+          "operation": "refund reservation validation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 23.760937500000523,
+          "p95Us": 35.129687500003115
+        },
+        {
+          "operation": "journal adjustment",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.5684082031249815,
+          "p95Us": 0.6696777343750959
+        },
+        {
+          "operation": "warm financial summary",
+          "iterations": 512,
+          "repetitions": 15,
+          "medianUs": 5.38378906250081,
+          "p95Us": 17.395898437499113
+        },
+        {
+          "operation": "settlement lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.02426757812523661,
+          "p95Us": 0.05483398437489129
+        },
+        {
+          "operation": "reconciliation case lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.028369140624651124,
+          "p95Us": 0.02983398437494955
+        },
+        {
+          "operation": "filtered admin queue",
+          "iterations": 3,
+          "repetitions": 15,
+          "medianUs": 1019.7666666666313,
+          "p95Us": 1865.0666666665832
+        },
+        {
+          "operation": "bounded reconciliation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 17.06249999999443,
+          "p95Us": 24.97187500000564
+        },
+        {
+          "operation": "CSV generation (100 rows)",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 454.52812499999595,
+          "p95Us": 1075.776562499996
+        }
+      ]
+    },
+    {
+      "size": 100000,
+      "refundHistory": 5000,
+      "journalBytes": 3772290,
+      "measurements": [
+        {
+          "operation": "financial index preparation",
+          "iterations": 1,
+          "repetitions": 5,
+          "medianUs": 205446.69999999952,
+          "p95Us": 235078.50000000052
+        },
+        {
+          "operation": "journal restore",
+          "iterations": 1,
+          "repetitions": 7,
+          "medianUs": 169058.1999999995,
+          "p95Us": 203822.40000000093
+        },
+        {
+          "operation": "direct transaction lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.09453124999936335,
+          "p95Us": 0.1339355468745751
+        },
+        {
+          "operation": "transaction pagination",
+          "iterations": 128,
+          "repetitions": 15,
+          "medianUs": 0.15546874999472493,
+          "p95Us": 1.3289062499950433
+        },
+        {
+          "operation": "remaining refundable",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.050048828125426326,
+          "p95Us": 0.21474609375005116
+        },
+        {
+          "operation": "refund reservation validation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 21.353124999990314,
+          "p95Us": 33.03593749998868
+        },
+        {
+          "operation": "journal adjustment",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.29252929687473284,
+          "p95Us": 0.6230957031254647
+        },
+        {
+          "operation": "warm financial summary",
+          "iterations": 512,
+          "repetitions": 15,
+          "medianUs": 5.373046875000398,
+          "p95Us": 6.500000000002615
+        },
+        {
+          "operation": "settlement lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.015966796875765965,
+          "p95Us": 0.06782226562496163
+        },
+        {
+          "operation": "reconciliation case lookup",
+          "iterations": 2048,
+          "repetitions": 15,
+          "medianUs": 0.033398437500054,
+          "p95Us": 0.05717773437474705
+        },
+        {
+          "operation": "filtered admin queue",
+          "iterations": 3,
+          "repetitions": 15,
+          "medianUs": 12377.966666666907,
+          "p95Us": 19780.83333333355
+        },
+        {
+          "operation": "bounded reconciliation",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 13.548437500020327,
+          "p95Us": 20.215625000020054
+        },
+        {
+          "operation": "CSV generation (100 rows)",
+          "iterations": 64,
+          "repetitions": 15,
+          "medianUs": 273.9812499999914,
+          "p95Us": 430.6265625000094
+        }
+      ]
+    }
+  ]
+}

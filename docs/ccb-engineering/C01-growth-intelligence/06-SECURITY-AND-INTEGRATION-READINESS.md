@@ -1,0 +1,7 @@
+# Security and integration readiness
+
+The pure engine validates a single account, source, reporting zone, scope, version and provenance before aggregation. It accepts at most 4,096 raw observations, bounds day iteration to the configured window, and records diagnostic counts without logging private values. Input order does not determine which conflicting balance wins. React renders text and the growth module uses no private browser persistence or API credentials.
+
+Future ingestion needs authorized account ownership, server-enforced access policies, server-side token storage, validated metric semantics and reproducible completed-day cutoffs. Support for additional reporting zones requires daylight-saving-aware boundary handling. Retain 60 completed days of detail with the opening balance necessary for the first difference. Handle retention in scheduled storage jobs and keep approved compact summaries separate. The calculation engine performs window selection in memory. Production deletion, access enforcement and synchronization require the future backend.
+
+Statistical limitations include sparse series, sample-dependent variability and descriptive association between follows and visits. No real daily Wealthcrafter history or ground-truth individual acquisition attribution was available. Independent review should examine these limitations and the velocity deadband before formal acceptance.

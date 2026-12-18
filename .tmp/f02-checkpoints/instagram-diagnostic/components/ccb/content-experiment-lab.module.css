@@ -1,0 +1,25 @@
+.root { margin-top: 18px; }
+.list { display: grid; gap: 14px; }
+.form { display: grid; gap: 14px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--page); }
+.fields, .variants { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.variants { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.variant { min-width: 0; display: grid; gap: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); padding: 12px; }
+.variant legend { padding-inline: 5px; font-weight: 650; font-size: 14px; }
+.ranges { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.card { gap: 11px; }
+.cardHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cardHeader p { font-size: 13px; color: var(--muted-foreground); margin-top: 4px; }
+.results :global(.ix-metric:first-child) { border-top: 3px solid var(--blue); }
+.results :global(.ix-metric:nth-child(2)) { border-top: 3px solid var(--purple); }
+.assign { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.assign label:first-child { flex: 1 1 230px; }
+.assign label:nth-child(2) { flex: 0 1 180px; }
+.declare { flex: 1 0 100%; font-size: 13px; }
+.assigned { display: grid; gap: 8px; padding: 0; list-style: none; }
+.assigned li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.assigned small { display: block; color: var(--muted-foreground); font-size: 12px; }
+.root .example { font-size: 13px; color: var(--muted-foreground); margin-bottom: 10px; }
+.root :global(.ix-field) :is(input, select, textarea) { width: 100%; min-width: 0; }
+.root :global(.ix-section-actions) { align-items: end; }
+.root .primaryButton { color: var(--primary-foreground); min-height: 34px; }

@@ -1,0 +1,57 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import { verifyBrandBrowser } from './brand-browser-harness.mjs'
+
+await verifyBrandBrowser('B01-brand-overview', async ({ base, js, send, wait, check, click, noOverflow, capture, width, brandButton }) => {
+  const metricValue = label => `(()=>{const card=[...document.querySelectorAll('.b01-metric')].find(x=>x.querySelector('.b01-metric-label')?.innerText===${JSON.stringify(label)});return card?.querySelector('strong')?.innerText})()`
+
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable')
+  await width(1440)
+  await send('Page.navigate', { url: base })
+  await wait('document.querySelector("main h1")?.textContent')
+  await js('document.querySelector(".account-menu summary")?.click()')
+  await wait(brandButton('FinEdge India') + '!==undefined')
+  await js(brandButton('FinEdge India') + '?.click()')
+  await wait('document.querySelector(".b01-metric-grid")!==null')
+  await check('document.querySelector("main h1")?.innerText==="FinEdge India"')
+  await check(`${metricValue('Active campaigns')}==="2"`)
+  await check(`${metricValue('Shortlisted creators')}==="2"`)
+  await check(`${metricValue('Applications received')}==="3"`)
+  await check(`${metricValue('Applications awaiting decision')}==="2"`)
+  await check('document.querySelectorAll(".b01-campaign-row").length===3')
+  await check('document.querySelectorAll(".b01-action").length===4')
+  await noOverflow()
+  await click('.b01-campaign-main', 'Money habits that stick')
+  await check('document.querySelector("main h1")?.innerText==="Campaigns"')
+  await click('.sidebar button', 'Overview')
+  await wait('document.querySelector(".b01-metric-grid")!==null')
+  await click('.b01-action', 'Review creator application')
+  await check('document.querySelector("main h1")?.innerText==="Applications"')
+  await click('.sidebar button', 'Overview')
+  await wait('document.querySelector(".b01-metric-grid")!==null')
+  await delay(3400)
+  await capture('b01-brand-desktop-1440.png')
+
+  await js('document.querySelector(".account-menu summary")?.click()')
+  await wait(brandButton('UrbanLeaf Studio') + '!==undefined')
+  await js(brandButton('UrbanLeaf Studio') + '?.click()')
+  await check('document.querySelector("main h1")?.innerText==="UrbanLeaf Studio"')
+  await check(`${metricValue('Applications received')}==="1"`)
+  await check(`${metricValue('Shortlisted creators')}==="1"`)
+  await delay(3400)
+
+  await width(375)
+  await wait('document.documentElement.clientWidth===375')
+  await noOverflow()
+  await capture('b01-brand-mobile-375.png')
+
+  await js(`(()=>{const k='ccb-india-demo-v1';const state=JSON.parse(localStorage.getItem(k)||'{}');state.role='brand';state.brandName='Empty Test Brand';state.campaigns=[];state.applications=[];state.savedCreatorsByBrand={'Empty Test Brand':[]};localStorage.setItem(k,JSON.stringify(state));return true})()`)
+  await send('Page.navigate', { url: base })
+  await wait('document.querySelector(".b01-empty-banner")!==null')
+  await check('document.querySelector(".b01-empty-banner strong")?.innerText==="Your Brand workspace is ready"')
+  await check(`${metricValue('Active campaigns')}==="0"`)
+  await check(`${metricValue('Applications received')}==="0"`)
+  await check('document.querySelectorAll(".b01-activity-list li").length===0')
+  await noOverflow()
+  await capture('b01-brand-empty-375.png')
+
+})

@@ -1,0 +1,72 @@
+[
+  {
+    "page": "Overview",
+    "ms": 1635,
+    "controls": 44,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Copilot",
+    "ms": 1487,
+    "controls": 43,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Portfolio activity",
+    "ms": 3150,
+    "controls": 38,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Brand Opportunities",
+    "ms": 3775,
+    "controls": 46,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Campaigns",
+    "ms": 10492,
+    "controls": 39,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Opportunities",
+    "ms": 12304,
+    "controls": 46,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Settings",
+    "ms": 2402,
+    "controls": 47,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Sharing",
+    "ms": 2226,
+    "controls": 112,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Messages",
+    "ms": 3131,
+    "controls": 35,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Notifications",
+    "ms": 5564,
+    "controls": 67,
+    "unavailable": false,
+    "issues": []
+  }
+]

@@ -1,0 +1,93 @@
+.ig-head,.ig-controls,.ig-sub label,.ig-scrub{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.ig-head{justify-content:space-between}
+.ig-title h1{font-size:clamp(24px,2.2vw,34px);font-weight:650;letter-spacing:-.04em}
+.ig-compact,.ig-live,.ig-grid,.ig-title,.ig-kpis{margin-bottom:var(--space,16px);min-width:0}
+.ig-compact{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 18px;font-size:13px;color:var(--muted-foreground)}
+.ig-compact strong{color:var(--success)}
+.ig-compact summary{cursor:pointer;width:fit-content;padding:4px 0}
+.ig-compact p{margin:8px 0}
+.ig-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space,16px)}
+.ig-grid>.panel.ig-live{margin:0}
+.ig-live .ig-controls{margin:10px 0}
+.ig-live select{max-width:100%;min-width:0;padding:8px 12px;border:1px solid var(--border);background:var(--card);border-radius:10px;color:var(--foreground);min-height:40px;font-weight:550;font-size:14px}
+.ig-live h3{font-size:14px;font-weight:620;margin:16px 0 8px}
+.ig-live p,.ig-sub,.ig-scrub{font-size:13px;line-height:1.6;color:var(--muted-foreground);margin:8px 0}
+.ig-live .ig-sub i{display:inline-block;width:16px;border-top:3px solid var(--primary);vertical-align:middle;margin-right:5px}
+.ig-live .ig-sub i.ig-prior{border-top:2px dashed var(--blue)}
+.ig-live input{accent-color:var(--primary)}
+.ig-scrub input{flex:1 0 120px;min-width:0;height:28px}
+.ig-scrub output,.ig-live strong,.ig-live td{font-variant-numeric:tabular-nums}
+.ig-trend{height:245px;width:100%;min-width:0}
+.ig-tip{border:1px solid var(--border);padding:10px 14px;background:var(--card);color:var(--foreground);border-radius:10px;box-shadow:0 6px 20px #17103218;font-size:13px}
+.ig-bars{display:grid;gap:12px;margin:15px 0}
+.ig-bars>div{display:grid;grid-template-columns:minmax(74px,1fr) minmax(40px,1.7fr) max-content;align-items:center;gap:10px;font-size:13px}
+.ig-bars span{overflow-wrap:anywhere}
+.ig-bars>div>div{height:9px;background:var(--muted);border-radius:6px}
+.ig-bars b{display:block;background:var(--primary);border-radius:6px;height:100%}
+.ig-hours{display:grid;gap:4px;grid-template-columns:repeat(24,1fr);margin:14px 0}
+.ig-hours button{font-size:12px;border-radius:6px;height:40px;min-width:0}
+.ig-hours button[aria-pressed=true]{outline:2px solid var(--foreground);outline-offset:1px}
+.ig-live th button{min-height:36px;color:inherit;font:inherit}
+.ig-live th:not(:first-child),.ig-live td:not(:first-child){text-align:right}
+.ig-live td,.ig-live th{white-space:nowrap}
+.ig-live td a{display:inline-flex;align-items:center;min-height:36px;color:var(--primary);text-decoration:underline}
+.ig-live .table-wrap{max-width:100%;overflow:auto}
+.ig-live .donut-wrap{height:155px}
+@media(max-width:1050px){.ig-hours{grid-template-columns:repeat(12,1fr)}.ig-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+ .ig-trend{height:194px}.ig-hours{grid-template-columns:repeat(6,1fr)}
+ .ig-title .ig-controls{display:none}
+ .ig-compact{padding:10px 12px}.ig-compact .ig-head{gap:2px}
+ .ig-live select{padding:6px;font-size:13px}
+ .ig-bars>div{font-size:12px;gap:6px}
+ .page-wrap .kpi-grid.ig-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .page-wrap .ig-kpis .kpi-card{padding:10px;gap:4px;min-width:0}
+ .ig-kpis .kpi-top .kpi-icon{display:none}
+ .ig-kpis .kpi-value{font-size:22px}
+ .ig-kpis .metric-comparison-label{font-size:11px;white-space:normal}
+}
+.ig-comparison{margin-bottom:var(--space,16px);padding:0 16px;min-width:0}
+.ig-comparison summary{padding:14px 0;font-weight:600;cursor:pointer;font-size:14px}
+.ig-comparison .table-wrap{max-width:100%;overflow:auto}
+.ig-comparison td,.ig-comparison th{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ig-comparison th:first-child{text-align:start}
+.ig-comparison p{color:var(--muted-foreground);font-size:13px;line-height:1.55;margin:12px 0}
+@media(max-width:620px){
+ .ig-comparison .data-table,.ig-comparison tbody{display:block;min-width:0}
+ .ig-comparison thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .ig-comparison tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app-shell .ig-comparison .data-table tbody th{grid-column:1/-1;padding:7px 8px}
+ .app-shell .ig-comparison .data-table td{padding:7px 4px;text-align:center;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+ .ig-comparison td::before{display:block;font-size:12px;color:var(--muted-foreground)}
+ .ig-comparison td:nth-child(2)::before{content:"Previous"}
+ .ig-comparison td:nth-child(3)::before{content:"Latest"}
+ .ig-comparison td:nth-child(4)::before{content:"Change"}
+}
+.ig-comparison button{min-height:40px;margin-bottom:8px}
+.page-wrap .ig-kpis .kpi-card{container-type:inline-size}
+.page-wrap .ig-kpis .kpi-value{margin:4px 0 0;font-size:clamp(18px,20cqi,31px);font-variant-numeric:tabular-nums;line-height:1.22}
+@media(min-width:621px) and (max-width:1340px){
+ .page-wrap .kpi-grid.ig-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.ig-compact summary,.ig-compact button,.ig-live .text-action{min-height:32px}
+.ig-compact summary{padding:8px 0}
+.ig-controls{max-width:100%}
+.ig-live .ig-sub label{min-height:36px;cursor:pointer}
+.ig-privacy{border-block:1px solid var(--border);padding:18px 0;margin:18px 0}
+.ig-privacy p{color:var(--muted-foreground);margin:10px 0;font-size:14px}
+.consent-card fieldset{min-width:0;margin:0;padding:0;border:0}
+.consent-card legend{font-size:.875rem;font-weight:600;margin:12px 0 4px}
+.ig-permissions label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.ig-permissions input[role=switch]{appearance:none;width:38px;min-width:38px;height:22px;background:var(--muted-foreground);border-radius:20px;padding:3px;cursor:pointer}
+.ig-permissions input[role=switch]::before{display:block;content:'';background:var(--card);height:16px;width:16px;border-radius:50%}
+.ig-permissions input[role=switch]:checked{background:var(--primary)}
+.ig-permissions input[role=switch]:checked::before{transform:translateX(16px)}
+.ig-permissions input:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.ig-agreement{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,1fr) auto;align-items:center;gap:12px;font-size:14px;padding:10px 0;overflow-wrap:anywhere}
+.ig-agreement progress{width:100%;accent-color:var(--primary)}
+.ig-agreement:hover span,.ig-agreement:focus-visible span{text-decoration:underline}
+article[id^=agreement-]{scroll-margin-top:100px}
+article[id^=agreement-]:target{outline:2px solid var(--primary);outline-offset:4px}
+[data-workspace-page="Notifications"] label:has(input[name="group"]){
+ display:inline-flex;align-items:center;min-height:40px;gap:8px;padding-inline:6px;cursor:pointer
+}

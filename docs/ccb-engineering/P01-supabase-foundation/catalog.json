@@ -1,0 +1,104 @@
+{
+  "checkedAt": "2026-12-12T10:27:17.071Z",
+  "project": "xwywyiinrwjelzcwwgyb",
+  "tables": 186,
+  "summary": {
+    "columns": 1834,
+    "relations": 903,
+    "constraints": 1139,
+    "policies": 673,
+    "indexes": 717,
+    "functions": 87
+  },
+  "constraintTypes": [
+    {
+      "type": "c",
+      "count": 358
+    },
+    {
+      "type": "f",
+      "count": 417
+    },
+    {
+      "type": "p",
+      "count": 186
+    },
+    {
+      "type": "t",
+      "count": 11
+    },
+    {
+      "type": "u",
+      "count": 167
+    }
+  ],
+  "catalogSha256": "c0b10c2c4f7c3cf06d41955461f75bb865f8e43c7af6019bb58f9d2939386367",
+  "roles": [
+    {
+      "rolname": "ccb_analytics_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_commercial_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_event_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_finance_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_identity_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_moderation_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    },
+    {
+      "rolname": "ccb_workspace_runtime",
+      "rolcanlogin": false,
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false
+    }
+  ],
+  "state": [
+    {
+      "environment_key": "internal_test",
+      "external_payments_enabled": false,
+      "external_delivery_enabled": false,
+      "instagram_publishing_enabled": false,
+      "advertising_enabled": false
+    }
+  ],
+  "cliHistory": []
+}

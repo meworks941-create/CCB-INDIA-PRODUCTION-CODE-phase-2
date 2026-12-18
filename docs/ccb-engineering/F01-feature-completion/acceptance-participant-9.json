@@ -1,0 +1,34 @@
+[
+  {
+    "page": "Overview",
+    "retries": 0,
+    "ms": 3496,
+    "controls": 49,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Notifications",
+    "retries": 0,
+    "ms": 5785,
+    "controls": 46,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Messages",
+    "retries": 0,
+    "ms": 3715,
+    "controls": 42,
+    "unavailable": false,
+    "issues": []
+  },
+  {
+    "page": "Settings",
+    "retries": 0,
+    "ms": 2495,
+    "controls": 48,
+    "unavailable": false,
+    "issues": []
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-12-12T10:25:26.026Z",
+  "checks": [
+    "provider settings",
+    "invalid credentials",
+    "email/password sign-in",
+    "server-verified cookie session",
+    "refresh",
+    "sign-out and anonymous session",
+    "invalidated refresh token cannot renew the session",
+    "invalid credentials",
+    "email/password sign-in",
+    "server-verified cookie session",
+    "refresh",
+    "sign-out and anonymous session",
+    "invalidated refresh token cannot renew the session",
+    "temporary Auth user removed",
+    "temporary Auth user removed"
+  ],
+  "complete": true,
+  "lookupSamples": 12,
+  "providerGetUserMedianMs": 101.2211000000002,
+  "providerGetUserP95Ms": 175.49430000000007
+}

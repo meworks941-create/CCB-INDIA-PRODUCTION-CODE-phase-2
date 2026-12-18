@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "unconfirmed login denied, unbound identity denied, current domain proof restricted to exact organization and membership, revocation effective",
+    "individual approval, scoped grant and revocation under controlled reviewer",
+    "expired eligibility and revoked membership rejected",
+    "empty commercial histories, legacy and reader profile writes denied"
+  ],
+  "fixtureRemoved": true
+}

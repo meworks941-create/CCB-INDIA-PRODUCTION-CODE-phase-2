@@ -1,0 +1,225 @@
+{
+  "clock": "performance.now",
+  "unit": "milliseconds per batch",
+  "node": "v24.12.0",
+  "warmups": 3,
+  "checksum": 4188828,
+  "rows": [
+    {
+      "label": "prepare owner index",
+      "owners": 100,
+      "operations": 100,
+      "medianMs": 0.12219999999996389,
+      "p95Ms": 0.499499999999955,
+      "repetitions": 25
+    },
+    {
+      "label": "initialize and validate policy",
+      "owners": 100,
+      "operations": 1,
+      "medianMs": 0.059700000000020736,
+      "p95Ms": 0.2937000000000012,
+      "repetitions": 25
+    },
+    {
+      "label": "route feature lookup",
+      "owners": 100,
+      "operations": 10000,
+      "medianMs": 0.23039999999997463,
+      "p95Ms": 0.5384000000000242,
+      "repetitions": 25
+    },
+    {
+      "label": "effective plan",
+      "owners": 100,
+      "operations": 10000,
+      "medianMs": 2.3682999999999765,
+      "p95Ms": 5.031400000000076,
+      "repetitions": 25
+    },
+    {
+      "label": "single feature decision",
+      "owners": 100,
+      "operations": 10000,
+      "medianMs": 4.8337999999999965,
+      "p95Ms": 16.385899999999992,
+      "repetitions": 25
+    },
+    {
+      "label": "workspace projection",
+      "owners": 100,
+      "operations": 100,
+      "medianMs": 2.370800000000031,
+      "p95Ms": 4.594600000000014,
+      "repetitions": 25
+    },
+    {
+      "label": "repeated guarded operations",
+      "owners": 100,
+      "operations": 10000,
+      "medianMs": 5.191100000000006,
+      "p95Ms": 7.555600000000027,
+      "repetitions": 25
+    },
+    {
+      "label": "candidate authorization",
+      "owners": 100,
+      "operations": 100,
+      "medianMs": 0.14069999999992433,
+      "p95Ms": 0.2297999999999547,
+      "repetitions": 25
+    },
+    {
+      "label": "committed transition and invalidation events",
+      "owners": 100,
+      "operations": 100,
+      "medianMs": 1.161200000000008,
+      "p95Ms": 1.7536999999999807,
+      "repetitions": 25
+    },
+    {
+      "label": "prepare owner index",
+      "owners": 1000,
+      "operations": 1000,
+      "medianMs": 0.4415000000001328,
+      "p95Ms": 0.9580000000000837,
+      "repetitions": 25
+    },
+    {
+      "label": "initialize and validate policy",
+      "owners": 1000,
+      "operations": 1,
+      "medianMs": 0.0283999999999196,
+      "p95Ms": 0.19539999999983593,
+      "repetitions": 25
+    },
+    {
+      "label": "route feature lookup",
+      "owners": 1000,
+      "operations": 10000,
+      "medianMs": 0.3204000000000633,
+      "p95Ms": 0.5293000000001484,
+      "repetitions": 25
+    },
+    {
+      "label": "effective plan",
+      "owners": 1000,
+      "operations": 10000,
+      "medianMs": 2.857400000000098,
+      "p95Ms": 7.188000000000102,
+      "repetitions": 25
+    },
+    {
+      "label": "single feature decision",
+      "owners": 1000,
+      "operations": 10000,
+      "medianMs": 5.727999999999838,
+      "p95Ms": 9.390699999999924,
+      "repetitions": 25
+    },
+    {
+      "label": "workspace projection",
+      "owners": 1000,
+      "operations": 100,
+      "medianMs": 3.111799999999903,
+      "p95Ms": 9.081700000000183,
+      "repetitions": 25
+    },
+    {
+      "label": "repeated guarded operations",
+      "owners": 1000,
+      "operations": 10000,
+      "medianMs": 6.513400000000047,
+      "p95Ms": 9.400400000000218,
+      "repetitions": 25
+    },
+    {
+      "label": "candidate authorization",
+      "owners": 1000,
+      "operations": 1000,
+      "medianMs": 0.9611999999999625,
+      "p95Ms": 1.8401000000001204,
+      "repetitions": 25
+    },
+    {
+      "label": "committed transition and invalidation events",
+      "owners": 1000,
+      "operations": 100,
+      "medianMs": 1.0729000000001179,
+      "p95Ms": 1.6807999999998628,
+      "repetitions": 25
+    },
+    {
+      "label": "prepare owner index",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 6.163499999999885,
+      "p95Ms": 11.46140000000014,
+      "repetitions": 25
+    },
+    {
+      "label": "initialize and validate policy",
+      "owners": 10000,
+      "operations": 1,
+      "medianMs": 0.024400000000014188,
+      "p95Ms": 0.031799999999975626,
+      "repetitions": 25
+    },
+    {
+      "label": "route feature lookup",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 0.26340000000004693,
+      "p95Ms": 0.29749999999989996,
+      "repetitions": 25
+    },
+    {
+      "label": "effective plan",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 3.204200000000128,
+      "p95Ms": 7.739599999999882,
+      "repetitions": 25
+    },
+    {
+      "label": "single feature decision",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 5.668299999999817,
+      "p95Ms": 9.572499999999764,
+      "repetitions": 25
+    },
+    {
+      "label": "workspace projection",
+      "owners": 10000,
+      "operations": 100,
+      "medianMs": 2.7891999999997097,
+      "p95Ms": 4.078299999999672,
+      "repetitions": 25
+    },
+    {
+      "label": "repeated guarded operations",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 6.878400000000056,
+      "p95Ms": 9.846399999999903,
+      "repetitions": 25
+    },
+    {
+      "label": "candidate authorization",
+      "owners": 10000,
+      "operations": 10000,
+      "medianMs": 9.231300000000374,
+      "p95Ms": 18.70109999999977,
+      "repetitions": 25
+    },
+    {
+      "label": "committed transition and invalidation events",
+      "owners": 10000,
+      "operations": 100,
+      "medianMs": 1.2338999999997213,
+      "p95Ms": 3.3478000000000065,
+      "repetitions": 25
+    }
+  ]
+}

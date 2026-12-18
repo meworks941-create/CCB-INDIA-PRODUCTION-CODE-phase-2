@@ -1,0 +1,14 @@
+{
+  "participant": "agent",
+  "appearanceTwoFramesMs": [
+    31,
+    30,
+    28,
+    30
+  ],
+  "persist": true,
+  "system": true,
+  "reduced": true,
+  "keyboard": true,
+  "touch": true
+}

@@ -1,0 +1,429 @@
+{
+  "environment": {
+    "node": "v24.12.0",
+    "os": "win32",
+    "arch": "x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz"
+  },
+  "unit": "ms",
+  "warmup": 2,
+  "samples": 7,
+  "results": [
+    {
+      "count": 100,
+      "layout": "many-profiles",
+      "people": 25,
+      "serializedBytes": 35672,
+      "latency": {
+        "prepare": {
+          "median": 0.4492,
+          "p95": 0.6195
+        },
+        "eligibility": {
+          "median": 0.0151575,
+          "p95": 0.0176152
+        },
+        "duplicate": {
+          "median": 0.0006907,
+          "p95": 0.0009574
+        },
+        "submit": {
+          "median": 0.004461,
+          "p95": 0.005195
+        },
+        "aggregate": {
+          "median": 0.0431,
+          "p95": 0.0588
+        },
+        "bulk": {
+          "median": 0.0066,
+          "p95": 0.1444
+        },
+        "page": {
+          "median": 0.0006307,
+          "p95": 0.000736
+        },
+        "pending": {
+          "median": 0.041,
+          "p95": 0.0418
+        },
+        "recalculate": {
+          "median": 0.0295,
+          "p95": 0.0495
+        },
+        "parse": {
+          "median": 0.172,
+          "p95": 0.587
+        },
+        "serialize": {
+          "median": 0.0777,
+          "p95": 0.3525
+        }
+      }
+    },
+    {
+      "count": 100,
+      "layout": "few-profiles",
+      "people": 5,
+      "serializedBytes": 35612,
+      "latency": {
+        "prepare": {
+          "median": 0.1996,
+          "p95": 0.2106
+        },
+        "eligibility": {
+          "median": 0.0129738,
+          "p95": 0.0162889
+        },
+        "duplicate": {
+          "median": 0.000582,
+          "p95": 0.0006441
+        },
+        "submit": {
+          "median": 0.003197,
+          "p95": 0.004594
+        },
+        "aggregate": {
+          "median": 0.0275,
+          "p95": 0.0283
+        },
+        "bulk": {
+          "median": 0.0012,
+          "p95": 0.0013
+        },
+        "page": {
+          "median": 0.000734,
+          "p95": 0.0009067
+        },
+        "pending": {
+          "median": 0.0327,
+          "p95": 0.0359
+        },
+        "recalculate": {
+          "median": 0.0275,
+          "p95": 0.0286
+        },
+        "parse": {
+          "median": 0.0943,
+          "p95": 0.103
+        },
+        "serialize": {
+          "median": 0.0548,
+          "p95": 0.0558
+        }
+      }
+    },
+    {
+      "count": 1000,
+      "layout": "many-profiles",
+      "people": 250,
+      "serializedBytes": 360452,
+      "latency": {
+        "prepare": {
+          "median": 2.4595,
+          "p95": 4.1368
+        },
+        "eligibility": {
+          "median": 0.0134064,
+          "p95": 0.0157759
+        },
+        "duplicate": {
+          "median": 0.0005336,
+          "p95": 0.0006404
+        },
+        "submit": {
+          "median": 0.0034951,
+          "p95": 0.0048171
+        },
+        "aggregate": {
+          "median": 0.2028,
+          "p95": 0.2101
+        },
+        "bulk": {
+          "median": 0.0604,
+          "p95": 0.0716
+        },
+        "page": {
+          "median": 0.001552,
+          "p95": 0.0018853
+        },
+        "pending": {
+          "median": 0.3553,
+          "p95": 0.715
+        },
+        "recalculate": {
+          "median": 0.2126,
+          "p95": 0.2222
+        },
+        "parse": {
+          "median": 0.9679,
+          "p95": 1.0759
+        },
+        "serialize": {
+          "median": 0.7109,
+          "p95": 0.9962
+        }
+      }
+    },
+    {
+      "count": 1000,
+      "layout": "few-profiles",
+      "people": 5,
+      "serializedBytes": 358892,
+      "latency": {
+        "prepare": {
+          "median": 1.9956,
+          "p95": 2.9506
+        },
+        "eligibility": {
+          "median": 0.0137397,
+          "p95": 0.0180203
+        },
+        "duplicate": {
+          "median": 0.0005308,
+          "p95": 0.0008333
+        },
+        "submit": {
+          "median": 0.0032347,
+          "p95": 0.0037941
+        },
+        "aggregate": {
+          "median": 0.1964,
+          "p95": 0.2158
+        },
+        "bulk": {
+          "median": 0.0009,
+          "p95": 0.001
+        },
+        "page": {
+          "median": 0.0021767,
+          "p95": 0.0024353
+        },
+        "pending": {
+          "median": 0.3447,
+          "p95": 0.4581
+        },
+        "recalculate": {
+          "median": 0.1994,
+          "p95": 0.2764
+        },
+        "parse": {
+          "median": 1.0049,
+          "p95": 1.0179
+        },
+        "serialize": {
+          "median": 0.8016,
+          "p95": 1.1251
+        }
+      }
+    },
+    {
+      "count": 10000,
+      "layout": "many-profiles",
+      "people": 2500,
+      "serializedBytes": 3644252,
+      "latency": {
+        "prepare": {
+          "median": 24.2908,
+          "p95": 29.6244
+        },
+        "eligibility": {
+          "median": 0.01464,
+          "p95": 0.0148075
+        },
+        "duplicate": {
+          "median": 0.0005147,
+          "p95": 0.0005882
+        },
+        "submit": {
+          "median": 0.0032161,
+          "p95": 0.003385
+        },
+        "aggregate": {
+          "median": 2.1404,
+          "p95": 3.278
+        },
+        "bulk": {
+          "median": 0.5195,
+          "p95": 0.5609
+        },
+        "page": {
+          "median": 0.0007147,
+          "p95": 0.0010813
+        },
+        "pending": {
+          "median": 4.6535,
+          "p95": 11.2
+        },
+        "recalculate": {
+          "median": 2.2987,
+          "p95": 6.1616
+        },
+        "parse": {
+          "median": 9.7235,
+          "p95": 10.5201
+        },
+        "serialize": {
+          "median": 8.3291,
+          "p95": 8.8372
+        }
+      }
+    },
+    {
+      "count": 10000,
+      "layout": "few-profiles",
+      "people": 5,
+      "serializedBytes": 3618692,
+      "latency": {
+        "prepare": {
+          "median": 22.5271,
+          "p95": 29.934
+        },
+        "eligibility": {
+          "median": 0.013067,
+          "p95": 0.013352
+        },
+        "duplicate": {
+          "median": 0.0005807,
+          "p95": 0.0006883
+        },
+        "submit": {
+          "median": 0.0035488,
+          "p95": 0.004068
+        },
+        "aggregate": {
+          "median": 1.96,
+          "p95": 2.0639
+        },
+        "bulk": {
+          "median": 0.0009,
+          "p95": 0.001
+        },
+        "page": {
+          "median": 0.0205547,
+          "p95": 0.024492
+        },
+        "pending": {
+          "median": 5.0001,
+          "p95": 5.5193
+        },
+        "recalculate": {
+          "median": 2.0661,
+          "p95": 2.6256
+        },
+        "parse": {
+          "median": 10.7709,
+          "p95": 15.1551
+        },
+        "serialize": {
+          "median": 7.3896,
+          "p95": 8.3534
+        }
+      }
+    },
+    {
+      "count": 100000,
+      "layout": "many-profiles",
+      "people": 25000,
+      "serializedBytes": 36842252,
+      "latency": {
+        "prepare": {
+          "median": 585.086,
+          "p95": 870.5916
+        },
+        "eligibility": {
+          "median": 0.0313554,
+          "p95": 0.0343372
+        },
+        "duplicate": {
+          "median": 0.0014399,
+          "p95": 0.001507
+        },
+        "submit": {
+          "median": 0.008165,
+          "p95": 0.0092555
+        },
+        "aggregate": {
+          "median": 91.9084,
+          "p95": 102.1834
+        },
+        "bulk": {
+          "median": 8.9226,
+          "p95": 11.0519
+        },
+        "page": {
+          "median": 0.0008253,
+          "p95": 0.0011133
+        },
+        "pending": {
+          "median": 109.3966,
+          "p95": 197.7677
+        },
+        "recalculate": {
+          "median": 53.1299,
+          "p95": 63.8375
+        },
+        "parse": {
+          "median": 116.136,
+          "p95": 165.5851
+        },
+        "serialize": {
+          "median": 132.6691,
+          "p95": 170.0669
+        }
+      }
+    },
+    {
+      "count": 100000,
+      "layout": "few-profiles",
+      "people": 5,
+      "serializedBytes": 36486692,
+      "latency": {
+        "prepare": {
+          "median": 398.5406,
+          "p95": 555.0817
+        },
+        "eligibility": {
+          "median": 0.0154852,
+          "p95": 0.0178213
+        },
+        "duplicate": {
+          "median": 0.0006371,
+          "p95": 0.0008581
+        },
+        "submit": {
+          "median": 0.004119,
+          "p95": 0.0049143
+        },
+        "aggregate": {
+          "median": 45.5588,
+          "p95": 49.5058
+        },
+        "bulk": {
+          "median": 0.0011,
+          "p95": 0.0013
+        },
+        "page": {
+          "median": 0.2909233,
+          "p95": 0.3099207
+        },
+        "pending": {
+          "median": 103.8375,
+          "p95": 148.0849
+        },
+        "recalculate": {
+          "median": 49.2988,
+          "p95": 54.4801
+        },
+        "parse": {
+          "median": 134.6597,
+          "p95": 162.0116
+        },
+        "serialize": {
+          "median": 99.3236,
+          "p95": 130.1504
+        }
+      }
+    }
+  ]
+}

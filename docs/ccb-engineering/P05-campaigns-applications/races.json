@@ -1,0 +1,55 @@
+[
+  {
+    "label": "duplicate publish",
+    "successfulCalls": 2,
+    "denials": []
+  },
+  {
+    "label": "parallel initial offers 0",
+    "successfulCalls": 1,
+    "denials": [
+      "P0001"
+    ]
+  },
+  {
+    "label": "parallel initial offers 1",
+    "successfulCalls": 1,
+    "denials": [
+      "P0001"
+    ]
+  },
+  {
+    "label": "competing INR 600 commitments against INR 1000",
+    "successfulCalls": 1,
+    "denials": [
+      "P0001"
+    ]
+  },
+  {
+    "label": "duplicate exact acceptance",
+    "successfulCalls": 2,
+    "denials": []
+  },
+  {
+    "label": "parallel applications",
+    "successfulCalls": 1,
+    "denials": [
+      "23505"
+    ]
+  },
+  {
+    "label": "invitation versus application",
+    "successfulCalls": 1,
+    "denials": [
+      "23505"
+    ]
+  },
+  {
+    "label": "two invitation acceptances for one slot",
+    "successfulCalls": 1,
+    "denials": [
+      "P0001"
+    ]
+  },
+  "one agreement, one unit, one unpaid obligation, exact contractual balance and three clean pooled sessions"
+]

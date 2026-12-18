@@ -1,0 +1,80 @@
+{
+  "entitlement": {
+    "n": 6,
+    "median": 74.293,
+    "p95": 87.946,
+    "bytes": 237
+  },
+  "subscription reservation": {
+    "n": 1,
+    "median": 87.413,
+    "p95": 87.413,
+    "bytes": 38
+  },
+  "billing history": {
+    "n": 6,
+    "median": 78.341,
+    "p95": 92.15,
+    "bytes": 1729
+  },
+  "brand journal + summaries": {
+    "n": 1,
+    "median": 182.246,
+    "p95": 182.246,
+    "bytes": 9
+  },
+  "brand obligations": {
+    "n": 6,
+    "median": 79.304,
+    "p95": 88.323,
+    "bytes": 1284
+  },
+  "creator earnings brand": {
+    "n": 6,
+    "median": 78.133,
+    "p95": 81.034,
+    "bytes": 2003
+  },
+  "admin queue": {
+    "n": 6,
+    "median": 84.231,
+    "p95": 427.911,
+    "bytes": 5661
+  },
+  "refund reservation brand": {
+    "n": 1,
+    "median": 74.781,
+    "p95": 74.781,
+    "bytes": 38
+  },
+  "reconciliation": {
+    "n": 6,
+    "median": 115.679,
+    "p95": 211.743,
+    "bytes": 5654
+  },
+  "agent journal + summaries": {
+    "n": 1,
+    "median": 177.599,
+    "p95": 177.599,
+    "bytes": 9
+  },
+  "agent obligations": {
+    "n": 6,
+    "median": 85.418,
+    "p95": 147.598,
+    "bytes": 1283
+  },
+  "creator earnings agent": {
+    "n": 6,
+    "median": 81.413,
+    "p95": 458.629,
+    "bytes": 1239
+  },
+  "refund reservation agent": {
+    "n": 1,
+    "median": 54.947,
+    "p95": 54.947,
+    "bytes": 38
+  }
+}

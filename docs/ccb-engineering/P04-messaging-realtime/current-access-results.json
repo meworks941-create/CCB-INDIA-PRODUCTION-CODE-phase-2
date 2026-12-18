@@ -1,0 +1,6 @@
+{
+  "checks": [
+    "Expired workspace grant denies fresh history and send with the same Auth subject",
+    "Revoked organization membership denies fresh history and send without changing the Auth subject"
+  ]
+}

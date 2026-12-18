@@ -1,0 +1,352 @@
+[
+  {
+    "index": 0,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1567.6724000000004,
+        "documentBytes": 8222,
+        "ttfb": 852.6999999992549
+      },
+      {
+        "page": "Growth Analytics",
+        "elapsed": 1447.3813999999993,
+        "documentBytes": 7366,
+        "ttfb": 817.6000000014901
+      },
+      {
+        "page": "Weekly plan",
+        "elapsed": 1409.4110999999994,
+        "documentBytes": 7508,
+        "ttfb": 751.1000000014901
+      },
+      {
+        "page": "Growth & experiments",
+        "elapsed": 1785.425000000001,
+        "documentBytes": 7517,
+        "ttfb": 1136.0999999977648
+      },
+      {
+        "page": "Content Calendar",
+        "elapsed": 1899.2517000000007,
+        "documentBytes": 7360,
+        "ttfb": 914.6000000014901
+      },
+      {
+        "page": "Settings",
+        "elapsed": 1995.4251000000004,
+        "documentBytes": 7776,
+        "ttfb": 1110.1000000014901
+      },
+      {
+        "page": "Growth Forecast",
+        "elapsed": 2119.9794,
+        "documentBytes": 7366,
+        "ttfb": 855.2999999970198
+      },
+      {
+        "page": "Audience Intelligence",
+        "elapsed": 1561.015800000001,
+        "documentBytes": 7377,
+        "ttfb": 876.8000000007451
+      },
+      {
+        "page": "Audience Quality",
+        "elapsed": 1998.2736000000004,
+        "documentBytes": 7368,
+        "ttfb": 1037.5999999977648
+      },
+      {
+        "page": "Engagement Analytics",
+        "elapsed": 2100.4066999999995,
+        "documentBytes": 7372,
+        "ttfb": 1301.5
+      },
+      {
+        "page": "Content Analytics",
+        "elapsed": 1340.0476999999992,
+        "documentBytes": 7364,
+        "ttfb": 678.9000000022352
+      },
+      {
+        "page": "Posting Intelligence",
+        "elapsed": 1775.0816000000013,
+        "documentBytes": 7369,
+        "ttfb": 1090.8999999985099
+      },
+      {
+        "page": "Areas to Improve",
+        "elapsed": 1622.6800000000003,
+        "documentBytes": 7374,
+        "ttfb": 1029.4000000022352
+      },
+      {
+        "page": "Potential Market Finder",
+        "elapsed": 1314.4105999999992,
+        "documentBytes": 7381,
+        "ttfb": 605.1999999992549
+      },
+      {
+        "page": "Experiment lab",
+        "elapsed": 2050.636699999999,
+        "documentBytes": 7507,
+        "ttfb": 1202.3999999985099
+      },
+      {
+        "page": "Goal planner",
+        "elapsed": 1444.991200000004,
+        "documentBytes": 7505,
+        "ttfb": 675
+      },
+      {
+        "page": "Drafts",
+        "elapsed": 1682.4774000000034,
+        "documentBytes": 7343,
+        "ttfb": 717.6999999992549
+      },
+      {
+        "page": "Reports",
+        "elapsed": 1414.2125000000015,
+        "documentBytes": 7485,
+        "ttfb": 767.6000000014901
+      },
+      {
+        "page": "Notifications",
+        "elapsed": 1386.5180000000037,
+        "documentBytes": 7349,
+        "ttfb": 782.5
+      },
+      {
+        "page": "Content Studio",
+        "elapsed": 1691.7157999999981,
+        "documentBytes": 7384,
+        "ttfb": 899.5
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 2209.9958000000042,
+        "documentBytes": 8610,
+        "ttfb": 792.8000000007451
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 748.952400000002,
+        "documentBytes": 7976,
+        "ttfb": 716.8000000007451
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 822.0535999999993,
+        "documentBytes": 7858,
+        "ttfb": 793.6999999992549
+      },
+      {
+        "page": "Creator Evaluation",
+        "elapsed": 1119.2039000000004,
+        "documentBytes": 7919,
+        "ttfb": 1048.3999999985099
+      },
+      {
+        "page": "Discover Creators",
+        "elapsed": 819.8195000000051,
+        "documentBytes": 7811,
+        "ttfb": 772.5
+      },
+      {
+        "page": "Budget optimizer",
+        "elapsed": 2405.8385999999955,
+        "documentBytes": 7808,
+        "ttfb": 775.1999999992549
+      }
+    ]
+  },
+  {
+    "index": 7,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1694.2218999999968,
+        "documentBytes": 8667,
+        "ttfb": 683.2000000029802
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 738.7796000000017,
+        "documentBytes": 7866,
+        "ttfb": 701.9000000022352
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 690.1742999999988,
+        "documentBytes": 7747,
+        "ttfb": 651
+      },
+      {
+        "page": "Creator Evaluation",
+        "elapsed": 708.8475999999937,
+        "documentBytes": 7808,
+        "ttfb": 677.4000000022352
+      },
+      {
+        "page": "Discover Creators",
+        "elapsed": 774.7286999999924,
+        "documentBytes": 7700,
+        "ttfb": 742.9000000022352
+      },
+      {
+        "page": "Budget optimizer",
+        "elapsed": 2118.6063999999897,
+        "documentBytes": 7700,
+        "ttfb": 807.6999999992549
+      }
+    ]
+  },
+  {
+    "index": 1,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1663.5627999999997,
+        "documentBytes": 8220,
+        "ttfb": 910.5
+      },
+      {
+        "page": "Growth Analytics",
+        "elapsed": 1309.9211000000068,
+        "documentBytes": 7365,
+        "ttfb": 730.8999999985099
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1949.5420000000013,
+        "documentBytes": 8220,
+        "ttfb": 641.1999999992549
+      },
+      {
+        "page": "Growth Analytics",
+        "elapsed": 1801.618300000002,
+        "documentBytes": 7365,
+        "ttfb": 1046.7000000029802
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1481.229999999996,
+        "documentBytes": 8221,
+        "ttfb": 732.3000000007451
+      },
+      {
+        "page": "Growth Analytics",
+        "elapsed": 2064.1268999999884,
+        "documentBytes": 7365,
+        "ttfb": 1430.5
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1555.7118000000046,
+        "documentBytes": 8609,
+        "ttfb": 721
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 990.3757999999943,
+        "documentBytes": 7975,
+        "ttfb": 953.5999999977648
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 669.6848000000027,
+        "documentBytes": 7858,
+        "ttfb": 633
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1849.7268999999942,
+        "documentBytes": 8608,
+        "ttfb": 971.1000000014901
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 838.3292999999976,
+        "documentBytes": 7975,
+        "ttfb": 779.6000000014901
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 876.9331999999995,
+        "documentBytes": 7857,
+        "ttfb": 844.5
+      }
+    ]
+  },
+  {
+    "index": 8,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1649.9437000000034,
+        "documentBytes": 8666,
+        "ttfb": 887.4000000022352
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 772.7601999999897,
+        "documentBytes": 7864,
+        "ttfb": 735.1999999992549
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 783.6696999999986,
+        "documentBytes": 7746,
+        "ttfb": 738.1999999992549
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "verified": [
+      {
+        "page": "Overview",
+        "elapsed": 1603.18250000001,
+        "documentBytes": 8666,
+        "ttfb": 878.5
+      },
+      {
+        "page": "Recommended Creators",
+        "elapsed": 929.0412999999971,
+        "documentBytes": 7866,
+        "ttfb": 896.5
+      },
+      {
+        "page": "Creator Comparison",
+        "elapsed": 764.4367999999959,
+        "documentBytes": 7746,
+        "ttfb": 733.6999999992549
+      }
+    ]
+  }
+]

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>CCB India · F03 visual review</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#191a29;background:#f5f6fb;color-scheme:light dark}
+body{max-width:1880px;margin:auto;padding:2rem 3vw}h1{letter-spacing:-.04em;margin-bottom:.3rem}
+p{max-width:72ch;margin-top:0}nav{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+label{display:grid;gap:6px}select{font:inherit;background:Canvas;color:CanvasText;padding:10px;border:1px solid #82869c;border-radius:9px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}figure{margin:0}figcaption{font-weight:600;margin-bottom:12px}
+img{display:block;max-width:100%;border:1px solid #878ca355;border-radius:10px}
+@media(max-width:750px){main{grid-template-columns:1fr}}
+@media(prefers-color-scheme:dark){:root{background:#10131c;color:#f9f9fc}}
+</style>
+<h1>CCB India · Design review</h1>
+<p>Private internal captures. Open an image for its actual size. Samples show the same tasks at different times. Account observations and notification counts may differ.</p>
+<nav><label>Workflow<select id="screen"></select></label><label>Viewport<select id="size"><option value="1440">Desktop · 1440</option><option value="375">Mobile · 375</option></select></label></nav>
+<main aria-live="polite"></main>
+<script>
+const revised=[
+ ['Sharing','1-Sharing'],['Overview','1-Overview'],['Settings','1-Settings'],
+ ['Content Studio','1-Content-Studio'],['Creator discovery','4-Discover-Creators'],
+ ['Connections','4-Connections'],['Brand discovery','7-Discover-Brands'],
+ ['Inbox','1-Messages'],['Campaign reporting','4-Campaign-reporting']
+].map(([title,file])=>['Simplified / '+title,file,file,true])
+const pairs=[...revised,
+ ['Audience comparison','0-Audience-Intelligence-comparison','0-Audience-Intelligence-comparison'],
+ ['Performance overview','1-Overview','1-Overview'],
+ ['Creator drafts','1-Drafts','1-Drafts'],
+ ['Brand drafts','4-Drafts','4-Drafts'],
+ ['Agent Content Studio','7-Content-Studio','7-Content-Studio'],
+ ['Workspace guide','1-Copilot','1-Copilot'],
+ ['Sharing controls','0-Sharing','0-Sharing'],
+ ['Creator discovery','4-Discover-Creators','4-Discover-Creators'],
+ ['Campaigns','4-Campaigns','4-Campaigns'],
+ ['Creator comparison','4-Creator-Comparison','4-Creator-Comparison'],
+ ['Brand discovery','7-Discover-Brands','7-Discover-Brands']
+]
+const task=document.querySelector('#screen'),size=document.querySelector('#size'),main=document.querySelector('main')
+pairs.forEach(([label],i)=>task.add(new Option(label,i)))
+function render(){
+ const [label,a,b,recent]=pairs[task.value]
+ main.replaceChildren()
+ const before=recent?'f03/after/':/comparison$|^0-|^4-(Discover-Creators|Campaigns)$|^7-Discover-Brands$/.test(a)?'f03/before/':'after/'
+ for(const [heading,file] of [['Before',before+a],[recent?'Updated':'Initial F03',(recent?'f03/simplified/built/':'f03/after/')+b]]){
+  const figure=document.createElement('figure'),caption=document.createElement('figcaption'),link=document.createElement('a'),img=new Image()
+  img.alt=heading+' · '+label
+  caption.textContent=heading
+  link.href=img.src='../../../.tmp/ig-restoration/'+file+'-'+size.value+'.png'
+  link.append(img);figure.append(caption,link);main.append(figure)
+ }
+}
+task.onchange=size.onchange=render
+render()
+</script></html>

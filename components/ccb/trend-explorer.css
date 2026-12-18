@@ -1,0 +1,144 @@
+body .app-shell .te-shell{container-type:inline-size;min-width:0;padding:clamp(14px,2vw,24px);margin:0 0 20px;border-radius:20px;background:var(--card);border:1px solid var(--border);color:var(--foreground)}
+.te-line,.te-tools,.te-actions,.te-label,.te-done,.te-modes,.te-picks>div{display:flex;align-items:center;gap:10px}
+.te-line,.te-label,.te-done{justify-content:space-between;flex-wrap:wrap}
+body .app-shell .te-shell h2,.te-shell .text-action,.te-help,.te-country,.te-search,.te-score,.te-detail strong,.te-source a,.te-actions button{display:inline-flex;align-items:center;gap:7px;margin:0}
+body .app-shell .te-shell h2{font-size:20px;font-weight:700;letter-spacing:-.04em;line-height:1.3}
+.te-shell h2>svg,.te-score,.te-idea strong,.te-row[aria-pressed=true] svg,.te-news svg{color:var(--primary)}
+.te-shell small,.te-detail small,.te-form small,.te-info small{display:block;color:var(--muted-foreground);font-weight:460;font-size:12px;line-height:1.45;margin:4px 0 0;letter-spacing:0}
+.te-source a{gap:2px;color:inherit}
+.te-source a:hover,.te-news a:hover{text-decoration:underline}
+.te-help{color:var(--muted-foreground);padding:5px}
+.te-tools{margin:20px 0 18px;flex-wrap:wrap}
+.te-modes{background:var(--subtle);gap:2px;border-radius:12px;padding:4px;margin-right:auto}
+.te-tab,.te-row,.te-help{background:transparent;border:0;cursor:pointer}
+.te-modes .te-tab{border-radius:9px;padding:8px 12px;font-size:13px;color:var(--muted-foreground);font-weight:620;white-space:nowrap}
+.te-tab span{margin-left:4px;font-size:11px;font-variant-numeric:tabular-nums}
+.te-tab[aria-pressed=true]{color:var(--primary);background:var(--card);box-shadow:0 1px 5px #1b114119}
+.te-country,.te-search{position:relative;min-width:0}
+.te-country svg,.te-search svg{position:absolute;left:12px;color:var(--muted-foreground);pointer-events:none}
+.te-search{width:clamp(185px,23cqw,300px)}
+.te-shell .te-country select,.te-shell .te-search input,.te-shell .te-filter,.te-form :is(input,select){margin:0;min-height:40px;height:40px;min-width:0;max-width:100%;font-size:13px;font-weight:520;background-color:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:11px;padding:0 24px 0 36px}
+.te-shell .te-search input{width:100%;padding-right:8px}
+.te-shell .te-filter{padding-left:12px;width:158px}
+.te-grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(310px,1fr);gap:clamp(18px,2cqw,30px);align-items:start}
+.te-label{padding:0 14px 9px;margin:0;font-size:12px;color:var(--muted-foreground);font-weight:580}
+.app-shell .te-shell .te-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(66px,21%) 16px;align-items:center;gap:10px;border:1px solid transparent;width:100%;min-height:76px;padding:13px 12px;border-radius:14px;text-align:left;color:var(--foreground);font-weight:650;line-height:1.3;font-size:16px;letter-spacing:-.025em;overflow-wrap:anywhere}
+.te-row+.te-row{margin-top:4px}
+.te-row b,.te-picks b{color:var(--muted-foreground);font-size:13px;font-variant-numeric:tabular-nums;font-weight:570}
+.app-shell .te-shell .te-row:hover{background:var(--subtle)}
+.app-shell .te-shell .te-row[aria-pressed=true]{background:color-mix(in srgb,var(--primary) 7%,var(--card));border-color:color-mix(in srgb,var(--primary) 30%,var(--card))}
+.te-row[aria-pressed=true] b,.te-picks b{color:var(--primary)}
+.te-volume{text-align:right;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.te-volume>span{display:block;background:color-mix(in srgb,var(--primary) 12%,var(--card));height:6px;overflow:hidden;border-radius:8px;margin-top:7px}
+.te-volume i{display:block;height:100%;background:linear-gradient(90deg,#7641ed,#4478fa);border-radius:inherit}
+.te-side{position:sticky;top:76px;border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.te-detail{overflow-wrap:anywhere;padding:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card) 58%)}
+.vi-dialog .te-detail{padding:14px 0 0;background:none}
+.te-score,.te-tag{font-size:12px;font-weight:650;letter-spacing:0}
+.te-tag{color:var(--primary);padding:5px 10px;border-radius:20px;background:color-mix(in srgb,var(--primary) 11%,var(--card))}
+body .te-detail h3{font-size:clamp(21px,2.5cqw,27px);font-weight:710;line-height:1.18;letter-spacing:-.04em;margin:14px 0 4px}
+.te-detail strong,.te-info strong{font-size:14px;font-weight:650}
+.te-idea{margin:14px 0 12px;border-left:3px solid var(--primary);padding-left:12px}
+body .te-idea p{font-size:14px;line-height:1.4;margin:3px 0;color:var(--foreground)}
+.te-actions{flex-wrap:wrap;gap:7px}
+.te-actions .small-button{justify-content:center;flex:auto;min-height:39px;padding:8px;font-size:13px}
+.te-news{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.te-news a{display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:13px;line-height:1.35;margin-top:9px;font-weight:550;color:inherit}
+.te-news a span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.te-news svg{flex:none}
+.te-news small{margin:0 0 2px;font-size:11px}
+.te-info,.te-form,.te-form label{display:grid;gap:12px;font-size:14px;margin-top:12px;overflow-wrap:anywhere}
+.te-form label{gap:6px;font-weight:600;margin:0}
+.te-form :is(input,select){width:100%;padding:0 10px}
+.te-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px;margin:14px 0 10px}
+.te-picks>div,.te-done{padding:12px;border-radius:12px;background:var(--subtle);overflow-wrap:anywhere;font-size:14px;line-height:1.3;font-weight:610}
+.te-done{margin-top:14px}
+.te-shell :is(button,select,input,a):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@container(max-width:740px){
+ .te-side{display:none}
+ .te-grid{grid-template-columns:minmax(0,1fr)}
+ .te-modes{width:100%}
+ .te-tab,.te-search{flex:1}
+ .te-shell .te-filter{width:41%}
+ .te-tools{gap:8px;margin:14px 0}
+ .app-shell .te-shell .te-row{padding:12px 6px;gap:6px;grid-template-columns:21px minmax(0,1fr) 21% 14px;font-size:15px;min-height:68px}
+ .te-label{padding-inline:4px}
+ .te-shell .te-country select{max-width:155px}
+}
+@container(max-width:480px){
+ .te-shell .te-country,.te-shell .te-country select{width:100%;max-width:none}
+ .te-modes .te-tab{padding:7px 4px}
+ .te-shell .te-filter,.te-shell .te-search input{font-size:12px;padding-right:6px}
+ .te-picks{grid-template-columns:1fr}
+ .te-picks span{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:auto}
+ .te-picks small{flex:none;margin:0}
+}
+
+body .app-shell .studio-page .te-shell label.te-country select,body .app-shell .studio-page .te-shell label.te-search input[type=search]{padding-left:36px}
+body .app-shell .studio-page .te-shell label.te-search input[type=search]{padding-right:5px}
+.te-name::first-letter,.te-detail h3::first-letter{text-transform:uppercase}
+.te-row[data-category=sports]{--te-hue:#0ca290}
+.te-row[data-category=entertainment],.te-row[data-category=style]{--te-hue:#dc518e}
+.te-row[data-category=news],.te-row[data-category=tech]{--te-hue:#397af5}
+.te-row[data-category=food],.te-row[data-category=travel]{--te-hue:#df8719}
+.te-volume i{background:var(--te-hue,#7961ee)}
+@container(max-width:355px){
+ .te-tools .te-filter{width:100%}
+ .te-shell .te-tools .te-search{flex-basis:100%}
+}
+
+.te-paused{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted-foreground);font-size:14px;margin-bottom:18px}
+.te-paused strong{color:var(--foreground)}
+.te-paused svg{color:var(--primary)}
+.te-stats,.te-pager,.te-more,.te-history output,.te-events{display:flex;align-items:center;gap:10px}
+.te-stats{margin:15px 0 12px;gap:20px;flex-wrap:wrap}
+.te-stats strong{font-size:16px;font-variant-numeric:tabular-nums}
+.te-stats small{margin:0 0 3px}
+.te-pager,.te-history output{justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-size:13px}
+body .app-shell .te-more{background:none;color:var(--foreground);width:100%;padding:12px 0 9px;border:0;border-top:1px solid var(--border);font-size:14px;font-weight:630;cursor:pointer;text-align:left}
+.te-more svg{flex:none;color:var(--primary)}
+.te-more svg:last-child{margin-left:auto}
+.te-more[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.te-compare,.te-history{margin-bottom:14px}
+.te-compare>small{margin:0}
+.te-history{border-radius:12px;background:var(--subtle);padding:12px;min-width:0}
+.te-history details{font-size:12px;margin-top:10px;max-height:160px;overflow:auto}
+.te-events{height:86px;gap:5px;margin-top:8px;border-bottom:1px solid var(--border);align-items:end;overflow-x:auto;overscroll-behavior:contain}
+.te-events .te-point{background:transparent;border:0;color:var(--primary);cursor:pointer;display:flex;align-items:end;justify-content:center;height:100%;min-width:26px;flex:1;padding:4px 1px 0}
+.te-events .te-point:focus-visible{outline-offset:-2px}
+.te-point i,.te-comparison i{display:block;background:var(--primary);border-radius:4px 4px 0 0;width:100%;max-width:46px}
+.te-point[aria-pressed=true] i{background:var(--chart-2,#0b9585)}
+.te-point[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--primary)}
+.te-detail table{font-size:12px;text-align:left;width:100%;margin:8px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.te-detail :is(th,td){padding:5px 3px;white-space:normal}
+.te-comparison td:last-child{width:45%}
+.te-comparison span{display:block;background:var(--subtle);border-radius:6px;margin-top:4px}
+.te-comparison i{height:6px;max-width:none;border-radius:6px}
+.te-news{margin:0 0 15px;padding-top:10px}
+.te-news a{background:var(--card);margin-top:0;padding:7px 0}
+.te-news label{display:grid;gap:4px;font-size:12px;font-weight:600;margin-top:8px}
+.te-news select{width:100%;min-width:0}
+.te-side{min-width:0}
+.te-shell .te-picks>div,.te-shell .te-picks span{min-width:0;overflow-wrap:anywhere}
+.te-help:focus-visible,.te-detail button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@container(max-width:480px){
+ .te-shell .te-picks span{display:block}
+ .te-shell .te-modes .te-tab{font-size:12px}
+ .te-shell .te-label{font-size:11px}
+ .te-shell .te-row .te-volume{font-size:12px}
+}
+
+/* Leave the leading icon clear of the shared workspace input padding. */
+body .app-shell .te-shell .te-country select,body .app-shell .te-shell .te-search input{padding-inline-start:38px!important}
+.te-country svg,.te-search svg{pointer-events:none}
+.te-actions{flex-wrap:wrap}
+.te-detail .te-actions button{min-height:40px}
+.te-shell .te-tab:focus-visible,.te-shell .te-row:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+
+@container(min-width:741px){
+ .te-shell .te-tools .te-filter{width:192px}
+}
+.te-shell .te-done{flex-wrap:wrap}
+.te-shell .te-done a{display:inline-flex;align-items:center;gap:4px}
+.te-shell .te-country select:disabled{opacity:1}
+.te-shell .te-name,.te-detail h3{line-height:1.32;unicode-bidi:plaintext}

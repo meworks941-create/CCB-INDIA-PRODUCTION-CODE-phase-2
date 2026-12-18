@@ -1,0 +1,77 @@
+{
+  "bytes": 2063,
+  "timings": [
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0.10000000149011612,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0.10000000149011612,
+      "parse": 0,
+      "entries": 3
+    },
+    {
+      "write": 0,
+      "read": 0,
+      "parse": 0,
+      "entries": 3
+    }
+  ]
+}

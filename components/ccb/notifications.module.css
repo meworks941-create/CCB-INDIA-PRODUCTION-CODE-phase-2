@@ -1,0 +1,15 @@
+.bell { position: relative; }
+.bell > summary { list-style: none; cursor: pointer; }
+.bell > summary::-webkit-details-marker { display: none; }
+.preview { position: absolute; z-index: 40; right: 0; top: calc(100% + 8px); width: min(21rem, 86vw); background: var(--card);
+ color: var(--foreground); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 14px 28px #111a3422; padding: 1rem; }
+.preview h2 { font-size: 1rem; }
+.rows { list-style: none; padding: 0; margin: .75rem 0; }
+.row { border-top: 1px solid var(--border); padding: .75rem; overflow-wrap: anywhere; }
+.row[data-unread="true"] { background: var(--page); border-inline-start: 3px solid var(--primary); }
+.row p { margin: .25rem 0; }
+.row small { display: block; margin-block-start: .25rem; color: var(--muted-foreground); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+.actions select { max-width: 100%; border: 1px solid var(--border); border-radius: 5px; padding: .25rem; }
+.preference { min-height: 40px; cursor: pointer; display: flex; align-items: center; gap: .5rem; margin-block: .5rem; }
+@media (max-width: 600px) { .preview { position: fixed; inset: 4.25rem 1rem auto auto; max-height: 72vh; overflow: auto; } }

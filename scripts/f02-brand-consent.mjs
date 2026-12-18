@@ -1,0 +1,116 @@
+import {internal} from './p09-internal.mjs'
+import {inventory,manifest} from './f01-session.mjs'
+import {readFile} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const db=await internal()
+const ids=inventory.map(x=>x.id)
+const sql=async(q,p)=>(await db.query(q,p)).rows
+const claim=async n=>sql("select set_config('request.jwt.claim.sub',$1,true)",[manifest.accounts[n].id])
+const read=async(a,b)=>(await sql('select * from ccb_private.f02_follower_requests($1,array[$2::uuid])',[ids[a],ids[b]]))[0]
+const change=async(a,b,r,action)=>sql('select ccb_private.f02_follower_change($1,$2,$3,$4,$5)',[ids[a],ids[b],r.pair_version,r.version,action])
+const denied=async(operation,code='42501')=>{
+ await sql('savepoint forbidden')
+ await assert.rejects(operation(),{code})
+ await sql('rollback to forbidden')
+}
+const preferences=async metrics=>{
+ const [{d}]=await sql('select ccb_private.p03_portfolio_draft($1) d',[ids[0]])
+ await sql("select ccb_private.p03_update_portfolio($1,$2,$3,'consent')",[ids[0],d.revision,{metrics}])
+}
+try{
+ await sql("begin;set local lock_timeout='2s';select pg_advisory_xact_lock(hashtext('ccb-f02-063'))")
+ const [{exists}]=await sql("select to_regclass('ccb_private.f02_follower_decisions') is not null as exists")
+ const upgrade=process.argv.includes('--refresh')
+ if(upgrade)assert.ok(exists)
+ if(!exists)await db.query(await readFile('database/increments/20261217006300_f02_brand_consent.sql','utf8'))
+ const installed=(await sql("select to_regprocedure('ccb_private.f02_permission_refresh()') is not null installed"))[0].installed
+ if(upgrade&&!installed)await db.query(await readFile('database/increments/20261217006500_f02_permission_refresh.sql','utf8'))
+ await sql('savepoint exercise')
+ await claim(4)
+ const first=await read(4,0)
+ assert.ok(['none','rejected','withdrawn','revoked'].includes(first.decision))
+ await denied(()=>change(4,0,first,'approved'))
+ await denied(()=>change(4,0,{...first,pair_version:0},'requested'))
+ await claim(7)
+ assert.equal(await read(7,0),undefined)
+ await denied(()=>change(4,0,first,'requested'))
+ await claim(4)
+ await change(4,0,first,'requested')
+ await denied(()=>change(4,0,first,'requested'),'P0001')
+ await change(4,0,await read(4,0),'withdrawn')
+ await change(4,0,await read(4,0),'requested')
+ await claim(0)
+ await change(0,4,await read(0,4),'rejected')
+ await claim(4)
+ assert.equal((await read(4,0)).decision,'rejected')
+ await change(4,0,await read(4,0),'requested')
+ await claim(0)
+ await preferences([])
+ const pending=await read(0,4)
+ await denied(()=>change(0,4,pending,'approved'),'P0001')
+ await preferences(['followers'])
+ await change(0,4,pending,'approved')
+ await claim(4)
+ assert.equal((await read(4,0)).decision,'approved')
+ await sql('select count(*) from ccb_private.p11_features($1,array[$2::uuid])',[ids[4],ids[0]])
+ await claim(0)
+ await change(0,4,await read(0,4),'revoked')
+ await claim(4)
+ assert.equal((await read(4,0)).decision,'revoked')
+ await change(4,0,await read(4,0),'requested')
+ await claim(0)
+ await change(0,4,await read(0,4),'approved')
+ await preferences([])
+ await preferences(['followers'])
+ assert.equal((await read(0,4)).decision,'revoked')
+ await claim(4)
+ await change(4,0,await read(4,0),'requested')
+ await claim(0)
+ const preBlock=await read(0,4)
+ await change(0,4,preBlock,'approved')
+ const rel=async(a,b,action,rev)=>(await sql('select ccb_private.p03_relationship($1,$2,$3,$4,$5) r',[ids[a],ids[b],action,rev,crypto.randomUUID()]))[0].r
+ const blocked=await rel(0,4,'block',preBlock.pair_version)
+ assert.equal(await read(0,4),undefined)
+ await claim(4)
+ assert.equal(await read(4,0),undefined)
+ await claim(0)
+ const unblocked=await rel(0,4,'unblock',blocked.revision)
+ assert.equal(await read(0,4),undefined)
+ const invitation=await rel(0,4,'request',unblocked.revision)
+ await claim(4)
+ await rel(4,0,'accept',invitation.revision)
+ assert.equal((await read(4,0)).decision,'none')
+ await claim(0)
+ await denied(()=>change(0,4,preBlock,'approved'))
+ if(upgrade||installed){
+  const [result]=await sql("select count(*)::int n from pg_trigger where tgfoid='ccb_private.f02_permission_refresh()'::regprocedure and tgenabled='O'")
+  assert.equal(result.n,4)
+  // Exercise the receipt branch without publishing a read or committing a preference.
+  const [pair]=await sql(`select t.id,cp.participant_id as p from ccb_private.conversations t
+    join ccb_private.participant_relationships r on r.id=t.relationship_id and r.state='accepted'
+    join ccb_private.conversation_read_positions cp on cp.conversation_id=t.id
+    where r.left_participant_id=any($1) and r.right_participant_id=any($1)
+    and cp.participant_id=any($1) and cp.through_sequence=t.last_sequence and not cp.disclose_reads limit 1`,[ids])
+  assert.ok(pair)
+  await claim(ids.indexOf(pair.p))
+  const [{current}]=await sql("select ccb_private.f01_thread($1,$2) as current",[pair.p,pair.id])
+  const [{changed}]=await sql("select ccb_private.f01_thread_set($1,$2,$3,$4,true) as changed",[pair.p,pair.id,current.revision,current.muted])
+  assert.equal(changed.share,true)
+  const [rights]=await sql("select not has_function_privilege('authenticated','ccb_private.f02_permission_refresh()','execute') as locked")
+  assert.ok(rights.locked)
+ }
+ await sql('rollback to exercise')
+ const [{secure}]=await sql(`select relrowsecurity and not has_table_privilege('authenticated',oid,'select')
+ and not has_table_privilege('ccb_workspace_runtime',oid,'select')
+ and not has_function_privilege('authenticated','ccb_private.f02_follower_requests(uuid,uuid[])','execute')
+ and not has_function_privilege('ccb_workspace_runtime','ccb_private.f02_follower_change(uuid,uuid,bigint,bigint,text)','execute')
+ as secure from pg_class where oid='ccb_private.f02_follower_decisions'::regclass`)
+ assert.ok(secure)
+ const install=process.argv.includes('--apply')&&(!exists||upgrade&&!installed)
+ await sql(install?'commit':'rollback')
+ console.log('Named requests, revision conflicts, owner and Agent isolation, rejection, approval, withdrawal, revocation and non-resurrection passed.',install?'Installed without test data.':'Rolled back.')
+}catch(e){
+ await db.query('rollback').catch(()=>{})
+ console.log('Check failed',e.name,e.code,e.routine,e.position,e.where?.match(/function [\w.]+\([^)]*\) line \d+/g),e.stack?.match(/f02-brand-consent.mjs:\d+/g))
+ process.exitCode=1
+}finally{await db.end()}

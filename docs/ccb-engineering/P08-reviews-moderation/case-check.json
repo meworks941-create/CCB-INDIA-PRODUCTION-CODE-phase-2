@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "report replay and incident deduplication, reported party confidentiality, participant moderation denial",
+    "case assignment, scoped evidence read and audit, information request, response, resolution and private decision reason",
+    "assigned decision log, audited reads, scoped restriction and reversal"
+  ],
+  "moderationQueue": {
+    "samples": 10,
+    "medianMs": 71.84569999999985,
+    "p95Ms": 80.1268999999993
+  },
+  "fixtureRolledBack": true
+}

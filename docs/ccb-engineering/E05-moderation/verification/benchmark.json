@@ -1,0 +1,265 @@
+{
+  "environment": {
+    "node": "v24.12.0",
+    "os": "win32",
+    "arch": "x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz"
+  },
+  "unit": "ms",
+  "warmup": 2,
+  "samples": 7,
+  "results": [
+    {
+      "reports": 100,
+      "journalBytes": 57018,
+      "events": 174,
+      "latency": {
+        "prepare": {
+          "median": 1.1253,
+          "p95": 1.5843
+        },
+        "direct": {
+          "median": 0.0006114,
+          "p95": 0.0009472
+        },
+        "participant": {
+          "median": 0.0001579,
+          "p95": 0.0002241
+        },
+        "filteredQueue": {
+          "median": 0.0102,
+          "p95": 0.0328
+        },
+        "summaryAndFirstPage": {
+          "median": 0.0068,
+          "p95": 0.0156
+        },
+        "inspect": {
+          "median": 0.0126,
+          "p95": 0.1325
+        },
+        "active": {
+          "median": 0.0001644,
+          "p95": 0.000187
+        },
+        "authorization": {
+          "median": 0.0004594,
+          "p95": 0.0005498
+        },
+        "transitionValidation": {
+          "median": 0.0077724,
+          "p95": 0.008111
+        },
+        "duplicate": {
+          "median": 0.0024232,
+          "p95": 0.0030819
+        },
+        "reviewRecalculation": {
+          "median": 0.0693,
+          "p95": 0.0828
+        },
+        "auditPage": {
+          "median": 0.0005537,
+          "p95": 0.0010234
+        },
+        "parseOnly": {
+          "median": 0.2335,
+          "p95": 0.2383
+        },
+        "serialize": {
+          "median": 0.0981,
+          "p95": 0.1016
+        }
+      }
+    },
+    {
+      "reports": 1000,
+      "journalBytes": 574567,
+      "events": 1706,
+      "latency": {
+        "prepare": {
+          "median": 7.752,
+          "p95": 8.764
+        },
+        "direct": {
+          "median": 0.0005603,
+          "p95": 0.000651
+        },
+        "participant": {
+          "median": 0.0001316,
+          "p95": 0.0002572
+        },
+        "filteredQueue": {
+          "median": 0.0173,
+          "p95": 0.0633
+        },
+        "summaryAndFirstPage": {
+          "median": 0.0152,
+          "p95": 0.0336
+        },
+        "inspect": {
+          "median": 0.0084,
+          "p95": 0.0125
+        },
+        "active": {
+          "median": 0.0001342,
+          "p95": 0.0001897
+        },
+        "authorization": {
+          "median": 0.000514,
+          "p95": 0.000704
+        },
+        "transitionValidation": {
+          "median": 0.0087254,
+          "p95": 0.0094146
+        },
+        "duplicate": {
+          "median": 0.0020585,
+          "p95": 0.0022299
+        },
+        "reviewRecalculation": {
+          "median": 0.3155,
+          "p95": 0.4978
+        },
+        "auditPage": {
+          "median": 0.0003863,
+          "p95": 0.0005664
+        },
+        "parseOnly": {
+          "median": 2.2825,
+          "p95": 2.8023
+        },
+        "serialize": {
+          "median": 1.2052,
+          "p95": 2.1521
+        }
+      }
+    },
+    {
+      "reports": 10000,
+      "journalBytes": 5815714,
+      "events": 17027,
+      "latency": {
+        "prepare": {
+          "median": 84.8985,
+          "p95": 133.903
+        },
+        "direct": {
+          "median": 0.0005116,
+          "p95": 0.0006909
+        },
+        "participant": {
+          "median": 0.000202,
+          "p95": 0.00047
+        },
+        "filteredQueue": {
+          "median": 0.4055,
+          "p95": 4.7961
+        },
+        "summaryAndFirstPage": {
+          "median": 0.127,
+          "p95": 0.2644
+        },
+        "inspect": {
+          "median": 0.0129,
+          "p95": 0.0133
+        },
+        "active": {
+          "median": 0.000146,
+          "p95": 0.000161
+        },
+        "authorization": {
+          "median": 0.0004723,
+          "p95": 0.0015467
+        },
+        "transitionValidation": {
+          "median": 0.0092078,
+          "p95": 0.0098272
+        },
+        "duplicate": {
+          "median": 0.0021096,
+          "p95": 0.0023412
+        },
+        "reviewRecalculation": {
+          "median": 2.6443,
+          "p95": 3.9204
+        },
+        "auditPage": {
+          "median": 0.0004093,
+          "p95": 0.0004712
+        },
+        "parseOnly": {
+          "median": 51.9812,
+          "p95": 84.3959
+        },
+        "serialize": {
+          "median": 14.3234,
+          "p95": 28.6122
+        }
+      }
+    },
+    {
+      "reports": 100000,
+      "journalBytes": 58892190,
+      "events": 170241,
+      "latency": {
+        "prepare": {
+          "median": 2208.6908,
+          "p95": 2849.0173
+        },
+        "direct": {
+          "median": 0.0033005,
+          "p95": 0.0147593
+        },
+        "participant": {
+          "median": 0.0007844,
+          "p95": 0.0010398
+        },
+        "filteredQueue": {
+          "median": 5.6535,
+          "p95": 7.204
+        },
+        "summaryAndFirstPage": {
+          "median": 2.0433,
+          "p95": 3.3771
+        },
+        "inspect": {
+          "median": 0.0242,
+          "p95": 0.0618
+        },
+        "active": {
+          "median": 0.0003444,
+          "p95": 0.0004711
+        },
+        "authorization": {
+          "median": 0.0012857,
+          "p95": 0.0048884
+        },
+        "transitionValidation": {
+          "median": 0.0244236,
+          "p95": 0.0421938
+        },
+        "duplicate": {
+          "median": 0.0058002,
+          "p95": 0.0061696
+        },
+        "reviewRecalculation": {
+          "median": 73.6875,
+          "p95": 89.7915
+        },
+        "auditPage": {
+          "median": 0.0005696,
+          "p95": 0.000774
+        },
+        "parseOnly": {
+          "median": 525.8067,
+          "p95": 615.9313
+        },
+        "serialize": {
+          "median": 237.8884,
+          "p95": 479.8476
+        }
+      }
+    }
+  ]
+}

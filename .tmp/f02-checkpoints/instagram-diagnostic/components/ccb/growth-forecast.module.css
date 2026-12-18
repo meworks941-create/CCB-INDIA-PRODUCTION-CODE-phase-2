@@ -1,0 +1,81 @@
+.root {
+  --muted-foreground: #64748b;
+  --border: var(--border);
+  --page: #f7f8fc;
+}
+
+.chart {
+  height: clamp(230px, 32vw, 330px);
+}
+
+.legend :global(.primary) {
+  height: 0;
+  border-top: 2px dashed var(--purple);
+  border-radius: 0;
+  background: none;
+}
+
+.legend :global(.secondary) {
+  height: 2px;
+  background: var(--blue);
+}
+
+.legend :global(.range) {
+  background: #6945ed26;
+}
+
+.compactRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.compactRow :global(.ix-section-head) {
+  margin-bottom: 8px;
+}
+
+.detail {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.detail strong {
+  color: var(--navy);
+  font-size: 18px;
+}
+
+.tooltip {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 3px 12px #111a3410;
+  color: var(--navy);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tooltip strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 760px) {
+  .root :global(.ix-controls) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+
+  .root :global(.ix-controls .ix-select) {
+    padding-inline: 10px 22px;
+  }
+
+  .root :global(.ix-metric:nth-child(3)) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .compactRow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCB India · Compare F02 concepts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1c1d26;background:#eeeff3;font:16px/1.5 'Segoe UI',Arial,sans-serif}header,main,footer{padding:20px 3%}header{background:white;border-bottom:1px solid #d6d7db;display:flex;align-items:center;gap:18px;flex-wrap:wrap}header strong{margin-right:auto;letter-spacing:-.03em;font-size:19px}select,a,button{color:inherit;font:inherit;font-size:14px;font-weight:600}select,button{border:1px solid #c7c7d0;padding:10px 16px;border-radius:7px;background:white;cursor:pointer}button[aria-pressed=true]{background:#232436;color:white}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;padding-top:24px}h2{font-size:24px;letter-spacing:-.04em;margin:0 0 5px}p{font-size:15px;margin:0 0 16px;color:#505264}img{display:block;width:100%;border-radius:6px;box-shadow:0 2px 9px #20203012;cursor:zoom-in}.mobile img{max-width:390px;margin:auto}
+article{display:flex;flex-direction:column}article a:first-of-type{margin-top:auto}article a:last-of-type{margin:14px 0 0;align-self:start;text-underline-offset:4px}footer{font-size:14px;border-top:1px solid #d4d5da;color:#4f505e}a:focus-visible,button:focus-visible{outline:3px solid #6041e2;outline-offset:4px}
+@media(max-width:920px){main{grid-template-columns:minmax(0,1fr);gap:38px}header{gap:8px}header strong{width:100%}}
+</style></head><body>
+<header><strong>CCB India &nbsp; / &nbsp; F02 design review</strong><select id="scene" aria-label="Preview screen"></select><button aria-pressed="false">Mobile</button><a href="index.html">Interactive study ↗</a></header>
+<main></main><footer>Fictional examples · Select an image for full size. Open a concept to change role or try the interactions. No account or payment activity.</footer>
+<script>
+const pages=[['creator','Creator overview','0-home'],['analytics','Creator analytics','0-analytics'],['brand','Brand overview','1-home'],['agent','Agent overview','2-home'],['directory','Creator discovery','1-discovery'],['brands','Agent brand discovery','2-brands'],['campaign','Campaign detail','2-work'],['messages','Messages','0-messages'],['finance','Earnings','0-finance'],['privacy','Privacy','0-privacy']]
+const concepts=[['Studio','Deadlines and actions first. Illustrated briefs and a clear path from the chart to the daily figures.'],['Edition','A daily briefing with a single lead story. A wide masthead, spacious type and ruled lists.'],['Signal','A compact operations desk with a separate queue for decisions and progress.']]
+const sel=document.querySelector('select'),mob=document.querySelector('button')
+pages.forEach((p,i)=>sel.add(new Option(p[1],i)))
+function draw(){
+ const [key,title,link]=pages[+sel.value]
+ document.querySelector('main').innerHTML=concepts.map(([name,copy],i)=>{
+ const letter='ABC'[i],path='verification/'+letter+'-'+key+(document.body.className?'-mobile':'')+'.png'
+ return `<article><h2>${letter} &nbsp; ${name}</h2><p>${copy}</p><a href="${path}"><img alt="${name} · ${title}" src="${path}"></a><a href="index.html#${i}-${link}">Try ${name} ↗</a></article>`
+ }).join('')
+}
+mob.onclick=()=>{mob.setAttribute('aria-pressed',document.body.classList.toggle('mobile'));draw()}
+sel.onchange=draw
+draw()
+</script></body></html>

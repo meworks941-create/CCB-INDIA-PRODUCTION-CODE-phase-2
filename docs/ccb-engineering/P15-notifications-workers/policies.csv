@@ -1,0 +1,50 @@
+Policy,Category,Default destination,Producer family
+connection-request,network,Connections,P03–04 relationship and message operations
+connection-accepted,network,Connections,P03–04 relationship and message operations
+message-received,network,Messages,P03–04 relationship and message operations
+campaign-invitation,campaign,My Applications,P05 campaigns and applications
+application-received,campaign,Applications,P05 campaigns and applications
+application-updated,campaign,My Applications,P05 campaigns and applications
+creator-selected,contract,My Applications,P05 campaigns and applications
+campaign-updated,campaign,Collaborations,P05 campaigns and applications
+proposal-received,contract,Collaborations,P06 proposals and acceptance
+agreement-action,contract,Collaborations,P06 proposals and acceptance
+agreement-accepted,contract,Collaborations,P06 proposals and acceptance
+deliverable-submitted,contract,Content Approvals,P07 execution
+revision-requested,contract,Collaborations,P07 execution
+content-approved,contract,Collaborations,P07 execution
+publication-recorded,contract,Collaborations,P07 execution
+collaboration-completed,contract,Collaborations,P07 execution
+review-published,campaign,Reviews,P08 publication and moderation
+billing-activated,billing,Subscription,P13 funded cycles / mandate / failed or unallocated evidence
+billing-renewed,billing,Subscription,P13 funded cycles / mandate / failed or unallocated evidence
+billing-failed,billing,Subscription,P13 funded cycles / mandate / failed or unallocated evidence
+billing-cancelled,billing,Subscription,P13 funded cycles / mandate / failed or unallocated evidence
+billing-ended,billing,Subscription,P15 current deadline evaluation
+billing-reconciliation,billing,Subscription,P13 funded cycles / mandate / failed or unallocated evidence
+obligation-created,payments,Earnings,P06 proposals and acceptance
+payment-requested,payments,Campaign Payments,P14 order / application / allocation / financial event
+payment-collected,payments,Campaign Payments,P14 order / application / allocation / financial event
+payment-failed,payments,Campaign Payments,Observation dependent / no live provider
+creator-earnings-recognized,payments,Earnings,P14 order / application / allocation / financial event
+split-confirmed,payments,Earnings,P14 order / application / allocation / financial event
+settlement-updated,payments,Earnings,Observation dependent / no live provider
+settlement-completed,payments,Earnings,P14 order / application / allocation / financial event
+payment-reconciliation,payments,Campaign Payments,P14 order / application / allocation / financial event
+refund-requested,payments,Subscription,P14 order / application / allocation / financial event
+refund-approved,payments,Subscription,P14 order / application / allocation / financial event
+refund-rejected,payments,Subscription,P14 order / application / allocation / financial event
+refund-failed,payments,Subscription,Observation dependent / no live provider
+refund-completed,payments,Subscription,P14 order / application / allocation / financial event
+finance-case,payments,Admin finance,P14 order / application / allocation / financial event
+access-requested,security,Admin access,P02 access decisions
+access-updated,security,Brand access,P02 access decisions
+report-received,security,Safety reports,P08 publication and moderation
+report-updated,security,Safety reports,P08 publication and moderation
+restriction-updated,security,Safety reports,P08 publication and moderation
+moderation-case,security,Admin reports,P08 publication and moderation
+deliverable-due,contract,Collaborations,P15 current deadline evaluation
+negotiation-due,contract,Collaborations,P15 current deadline evaluation
+payment-due,payments,Campaign Payments,P15 current deadline evaluation
+coverage-due,billing,Subscription,P15 current deadline evaluation
+planning-due,intelligence,Growth & experiments,P15 current deadline evaluation

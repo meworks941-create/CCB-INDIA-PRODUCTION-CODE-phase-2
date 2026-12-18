@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "Three real form-submit to recipient-render samples over an authorized live channel"
+  ],
+  "n": 3,
+  "medianMs": 3882,
+  "p95Ms": 6869,
+  "samplesMs": [
+    3731,
+    3882,
+    6869
+  ]
+}

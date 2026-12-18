@@ -1,0 +1,12 @@
+.workspace { min-width: 0; padding-top: 1rem; overflow-wrap: anywhere; }
+.controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin-block: 0.75rem; }
+.controls label { min-width: min(100%, 10rem); flex: 1; }
+.controls button[aria-pressed="false"] { background: var(--card); color: var(--primary); }
+.summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)) !important; }
+.summary > div { background: var(--page); border-radius: 0.75rem; padding: 0.75rem; }
+.summary dt { color: var(--muted-foreground); font-size: 0.875rem; }
+.summary dd { color: var(--foreground); font-weight: 700; }
+.row,.card { border: 1px solid var(--border); padding: 0.75rem; margin-block: 0.75rem; border-radius: 0.75rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.row p,.card p { margin: 0.3rem 0; }
+.card button { margin-block: 0.25rem; }

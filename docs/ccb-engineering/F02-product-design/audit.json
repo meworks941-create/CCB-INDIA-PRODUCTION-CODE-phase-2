@@ -1,0 +1,319 @@
+{
+  "scanned": 900,
+  "scope": {
+    "free": 10,
+    "offers": 6,
+    "subscriptions": 0,
+    "settlements": 0,
+    "vendors": 0,
+    "splits": 0,
+    "intents": 0,
+    "collections": 0,
+    "refunds": 0,
+    "postings": 0,
+    "grants": 0,
+    "revoked": 14,
+    "disabled": 6,
+    "unpaid": [
+      52500,
+      52500,
+      60000
+    ],
+    "operators": 0,
+    "revokedevents": 5,
+    "disabledevents": 1,
+    "events": 85,
+    "pending": 4,
+    "receipts": 74,
+    "notices": 69,
+    "parameters": 0,
+    "failed": 0,
+    "connections": 0,
+    "reviewers": [
+      {
+        "permission": "access.review",
+        "n": 1,
+        "closed": true
+      },
+      {
+        "permission": "events.inspect",
+        "n": 2,
+        "closed": true
+      },
+      {
+        "permission": "finance.inspect",
+        "n": 1,
+        "closed": true
+      },
+      {
+        "permission": "moderation.review",
+        "n": 1,
+        "closed": true
+      }
+    ]
+  },
+  "tables": [
+    {
+      "relname": "background_jobs",
+      "relrowsecurity": true,
+      "bytes": 507904,
+      "writer": false
+    },
+    {
+      "relname": "conversation_read_positions",
+      "relrowsecurity": true,
+      "bytes": 90112,
+      "writer": false
+    },
+    {
+      "relname": "delivery_amendments",
+      "relrowsecurity": true,
+      "bytes": 65536,
+      "writer": false
+    },
+    {
+      "relname": "domain_events",
+      "relrowsecurity": true,
+      "bytes": 344064,
+      "writer": false
+    },
+    {
+      "relname": "event_consumer_receipts",
+      "relrowsecurity": true,
+      "bytes": 172032,
+      "writer": false
+    },
+    {
+      "relname": "event_outbox",
+      "relrowsecurity": true,
+      "bytes": 278528,
+      "writer": false
+    },
+    {
+      "relname": "job_attempts",
+      "relrowsecurity": true,
+      "bytes": 245760,
+      "writer": false
+    },
+    {
+      "relname": "job_operator_actions",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "notification_preferences",
+      "relrowsecurity": true,
+      "bytes": 49152,
+      "writer": false
+    },
+    {
+      "relname": "notification_scope_heads",
+      "relrowsecurity": true,
+      "bytes": 57344,
+      "writer": false
+    },
+    {
+      "relname": "notification_scopes",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "notifications",
+      "relrowsecurity": true,
+      "bytes": 221184,
+      "writer": false
+    },
+    {
+      "relname": "professional_notes",
+      "relrowsecurity": true,
+      "bytes": 81920,
+      "writer": false
+    },
+    {
+      "relname": "reminders",
+      "relrowsecurity": true,
+      "bytes": 163840,
+      "writer": false
+    },
+    {
+      "relname": "report_setting_revisions",
+      "relrowsecurity": true,
+      "bytes": 32768,
+      "writer": false
+    }
+  ],
+  "constraints": {
+    "foreign_keys": 38,
+    "unique_or_primary": 26,
+    "unvalidated": 0
+  },
+  "worker": {
+    "executable": [
+      "p15_worker"
+    ],
+    "direct": 0
+  },
+  "scans": [
+    {
+      "table": "professional_notes",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Sort",
+          null,
+          0
+        ],
+        [
+          "Seq Scan",
+          null,
+          0
+        ]
+      ],
+      "ms": 0.076
+    },
+    {
+      "table": "delivery_amendments",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Index Scan",
+          "delivery_amendments_agreement_id_version_key",
+          0
+        ]
+      ],
+      "ms": 1.231
+    },
+    {
+      "table": "notifications",
+      "nodes": [
+        [
+          "Limit",
+          null,
+          0
+        ],
+        [
+          "Index Scan",
+          "notifications_q1",
+          0
+        ]
+      ],
+      "ms": 1.276
+    },
+    {
+      "table": "event_outbox",
+      "nodes": [
+        [
+          "Index Scan",
+          "event_outbox_event_id_consumer_key_key",
+          0
+        ]
+      ],
+      "ms": 1.915
+    },
+    {
+      "table": "background_jobs",
+      "nodes": [
+        [
+          "Index Scan",
+          "p15_backlog",
+          0
+        ]
+      ],
+      "ms": 0.031
+    },
+    {
+      "table": "reminders",
+      "nodes": [
+        [
+          "Seq Scan",
+          null,
+          0
+        ]
+      ],
+      "ms": 1.66
+    },
+    {
+      "table": "event_consumer_receipts",
+      "nodes": [
+        [
+          "Index Scan",
+          "event_consumer_receipts_event_id_consumer_key_recipient_sco_key",
+          0
+        ]
+      ],
+      "ms": 1.822
+    }
+  ],
+  "results": [
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "creator",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "brand",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    },
+    {
+      "kind": "agent",
+      "own": true,
+      "peer": false,
+      "clean": true
+    }
+  ]
+}

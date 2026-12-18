@@ -1,0 +1,140 @@
+[
+  {
+    "kind": "creator",
+    "page": "Subscription",
+    "ms": 1953,
+    "bytes": 7458
+  },
+  {
+    "kind": "creator",
+    "page": "Earnings",
+    "ms": 1658,
+    "bytes": 7595
+  },
+  {
+    "kind": "creator",
+    "page": "Earnings & invoices",
+    "ms": 1368,
+    "bytes": 7624
+  },
+  {
+    "kind": "creator",
+    "page": "Subscription",
+    "ms": 1781,
+    "bytes": 7456
+  },
+  {
+    "kind": "creator",
+    "page": "Earnings",
+    "ms": 1606,
+    "bytes": 7593
+  },
+  {
+    "kind": "creator",
+    "page": "Subscription",
+    "ms": 3080,
+    "bytes": 7456
+  },
+  {
+    "kind": "creator",
+    "page": "Earnings",
+    "ms": 1432,
+    "bytes": 7593
+  },
+  {
+    "kind": "creator",
+    "page": "Subscription",
+    "ms": 1588,
+    "bytes": 7457
+  },
+  {
+    "kind": "creator",
+    "page": "Earnings",
+    "ms": 1644,
+    "bytes": 7594
+  },
+  {
+    "kind": "brand",
+    "page": "Subscription",
+    "ms": 1456,
+    "bytes": 7767
+  },
+  {
+    "kind": "brand",
+    "page": "Campaign Payments",
+    "ms": 1469,
+    "bytes": 7795
+  },
+  {
+    "kind": "brand",
+    "page": "Reports & Finance",
+    "ms": 1470,
+    "bytes": 7975
+  },
+  {
+    "kind": "brand",
+    "page": "Subscription",
+    "ms": 1497,
+    "bytes": 7767
+  },
+  {
+    "kind": "brand",
+    "page": "Campaign Payments",
+    "ms": 1426,
+    "bytes": 7795
+  },
+  {
+    "kind": "brand",
+    "page": "Subscription",
+    "ms": 1723,
+    "bytes": 7766
+  },
+  {
+    "kind": "brand",
+    "page": "Campaign Payments",
+    "ms": 1405,
+    "bytes": 7794
+  },
+  {
+    "kind": "agent",
+    "page": "Subscription",
+    "ms": 1640,
+    "bytes": 7656
+  },
+  {
+    "kind": "agent",
+    "page": "Campaign Payments",
+    "ms": 1465,
+    "bytes": 7683
+  },
+  {
+    "kind": "agent",
+    "page": "Reports & Finance",
+    "ms": 1385,
+    "bytes": 7865
+  },
+  {
+    "kind": "agent",
+    "page": "Subscription",
+    "ms": 2444,
+    "bytes": 7653
+  },
+  {
+    "kind": "agent",
+    "page": "Campaign Payments",
+    "ms": 1357,
+    "bytes": 7681
+  },
+  {
+    "kind": "agent",
+    "page": "Subscription",
+    "ms": 1451,
+    "bytes": 7656
+  },
+  {
+    "kind": "agent",
+    "page": "Campaign Payments",
+    "ms": 1566,
+    "bytes": 7683
+  }
+]
