@@ -16,8 +16,14 @@ export async function VerifiedWorkspace({participant, kind,view,status}:{partici
   if (result.state==='denied' && (await casesPage(null,null)).ok)redirect('/demo-admin/moderation')
   if(result.state==='denied'&&(await adminQueue()).ok)redirect('/demo-admin/finance')
   if(result.state==='denied'&&await operationStatus())redirect('/demo-admin/operations')
-  return <AccountAuthLayout role="Account" title={result.state==='denied'?'Workspace access unavailable':'Workspace temporarily unavailable'} description="An eligible workspace membership is required.">
-    <a href="/brand-verification">Brand access requests</a>
+  const [title, description] = {
+    restricted: ['Internal workspace access is restricted', 'Your account has access to this workspace. Open the protected Preview link from your team and sign in there.'],
+    unavailable: ['Workspace temporarily unavailable', 'You are signed in. We could not load your workspace. Please try again.'],
+    denied: ['Workspace access unavailable', 'This account has no eligible membership for the requested workspace. Check that you chose the right account type.'],
+  }[result.state]
+  return <AccountAuthLayout role="Account" title={title} description={description}>
+    {result.state === 'unavailable' && <a href="">Try again</a>}
+    {result.state === 'denied' && <a href="/brand-verification">Brand access requests</a>}
     <form action={signOut}><Button type="submit">Sign out</Button></form>
   </AccountAuthLayout>
 }

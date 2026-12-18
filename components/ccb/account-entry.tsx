@@ -22,7 +22,7 @@ export function AccountAuthLayout({ title, description, role, children, wide = f
       <div className="login-brand"><div className="brand-mark" aria-hidden="true" /><div>
         <div className="brand-title">CCB India</div><div className="brand-subtitle">Creator · Brand · Agent</div>
       </div></div>
-      <span className="login-eyebrow">{role ? role + ' account' : 'Local demonstration'}</span>
+      <span className="login-eyebrow">{!role ? 'Local demonstration' : role === 'Account' ? role : role + ' account'}</span>
       <h1 id="account-auth-title">{title}</h1>
       {description && <p>{description}</p>}
       {children}

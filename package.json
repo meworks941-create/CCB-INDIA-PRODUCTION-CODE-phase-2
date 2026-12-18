@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/check-vercel-env.mjs && next build",
     "validate:entitlements": "node scripts/validate-entitlements.mjs",
     "validate:commercial-release": "node scripts/validate-entitlements.mjs --release",
     "validate:billing": "node scripts/validate-billing.mjs",

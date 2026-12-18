@@ -13,9 +13,9 @@ corepack pnpm typecheck
 corepack pnpm build
 ```
 
-## Protected Vercel Preview
+## Vercel Production and protected Preview
 
-Use a private repository and a trusted non-production branch. Check automatic deployments before pushing. Restrict Preview access and scope credentials to trusted branches only. Keep Vercel system variables enabled. The internal Instagram, finance and Trends guards reject production. Never override those guards.
+The production branch is main. Use a separate trusted branch for a protected Preview. Check automatic deployments before pushing. Restrict access to internal deployments. Scope Preview credentials to trusted branches only. Keep Vercel system variables enabled. Production supports the sign-in pages and invitation activation. The existing internal workspace entitlement gate rejects Production, even with a valid session. Use Preview for authenticated dashboards, internal Instagram, finance and Trends. Never override those guards.
 
 | Setting | Value |
 | --- | --- |
@@ -26,20 +26,32 @@ Use a private repository and a trusted non-production branch. Check automatic de
 | Build command | `pnpm build` |
 | Output directory | Framework default, no override |
 
-Set these in Preview before building. Redeploy after changing public variables.
+Set the five Supabase variables in **both Production and Preview** before building. Use the existing restricted connection strings from the trusted local environment. Leave Development for local use. Set Corepack for both targets. Redeploy each target after changes.
 
 | Variable | Value or source |
 | --- | --- |
-| `CCB_ENVIRONMENT` | `internal_test` |
+| `CCB_ENVIRONMENT` | `production` in Production and `internal_test` in Preview |
 | `CCB_NEW_PROJECT_REF` | `xwywyiinrwjelzcwwgyb` |
 | `NEXT_PUBLIC_SUPABASE_URL` | HTTPS project URL for that reference |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Matching Supabase publishable key |
 | `CCB_WORKSPACE_DATABASE_URL` | Restricted `ccb_p01_reader` login |
 | `CCB_PROFILE_DATABASE_URL` | Restricted `ccb_p02_profile` login |
-| `CCB_F04_STORAGE`, `CCB_F04_READ`, `CCB_F04_LINKS` | Each `1` for internal Trends access |
-| `CCB_F04_MARKETS` | `IN,GB` for the existing internal markets |
+| `CCB_F04_STORAGE`, `CCB_F04_READ`, `CCB_F04_LINKS` | Each `1` in protected Preview only |
+| `CCB_F04_MARKETS` | `IN,GB` in protected Preview only |
+
+In Supabase, get the project reference under Project Settings, the URL from Connect and the publishable key from Settings / API Keys. Use raw values without surrounding quotes, spaces or newlines. Never substitute the service key or a privileged connection. The restricted role passwords come from the existing approved local secrets.
+
+The build checks the project reference, matching URL, key format, connection targets and restricted logins without making network calls. An incomplete deployment stops before compilation. A runtime mismatch returns a non-cacheable 503 on account routes. Inspect server logs for setting names. Do not manually set VERCEL, VERCEL_ENV or DEPLOYMENT_ENV to work around deployment restrictions. A change to settings does not update an existing deployment.
 
 Use the Supabase session pooler on port 5432 with database `postgres`, username `role.projectref` and a URL-encoded password. Direct connections on 5432 use the role alone. The public TLS certificate is bundled. `CCB_OLD_PROJECT_REF` is an optional denylist identifier only. Keep billing in simulator mode. Never copy the entire local environment into Vercel. Keep `DATABASE_URL`, `SUPABASE_SECRET_KEY`, Meta tokens and worker logins off the Preview.
+
+## Sign-in and workspace access
+
+1. Keep `main` as the Production branch. Use the same reviewed commit on a trusted branch such as `internal-preview`. Enable Vercel Authentication for Preview and use the project's protected branch URL.
+2. Check that the five Supabase variables above apply to that Preview branch and that no branch-specific value overrides them. Set `CCB_ENVIRONMENT=internal_test` for Preview. Leave `DEPLOYMENT_ENV` unset. Create a fresh Preview deployment after changing settings.
+3. Open the Preview URL directly. Use `/login` for Creator, `/brand-access` for Brand or `/agent-access` for Agency. Sign in on that host. The production site's session cookie does not transfer between hostnames.
+4. The app verifies the Supabase user, maps the subject to an application account and checks the selected workspace and its entitlements. Missing membership, deployment restrictions and failed queries have separate responses. A restricted message means an eligible membership was found but the runtime disallows internal access. Do not change memberships or spoof the environment.
+5. For a temporary error, search function logs for `[CCB] Workspace resolution failed`. The connection stage uses `CCB_WORKSPACE_DATABASE_URL`. The profile query during dashboard loading also runs under this reader. `CCB_PROFILE_DATABASE_URL` is a separate identity workflow connection. Check the login and encoded password for 28P01, pooler host and port for timeouts, and the existing restricted role grants for 42501. Never substitute owner credentials.
 
 ## Persistent internal host
 
