@@ -1,9 +1,0 @@
-{
-  "checks": [
-    "Independent reciprocal writers serialized, failed writer rolled back, no automatic acceptance or durable fixture",
-    "Send and block serialize consistently; both fixtures rolled back",
-    "Accept versus withdraw committed the acceptance once and rejected the stale withdrawal",
-    "Concurrent first messages committed to one conversation with sequences 1 and 2",
-    "Block won against acceptance and unblocking did not restore access"
-  ]
-}

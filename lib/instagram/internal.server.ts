@@ -73,8 +73,8 @@ export async function acquireInternal(owner:string,env:Env,query:Query,api:Insta
  const key=prefix(slot)
  let token=env[key+'ACCESS_TOKEN']!.trim()
  if(/\s|^Bearer/i.test(token))throw new ProviderError('invalid',undefined,{reason:'format'})
- if(env===process.env){
-  const file=await readFile('.env.local','utf8').catch(()=>null)
+ if(env===process.env&&env.VERCEL!=='1'){
+  const file=await readFile(/* turbopackIgnore: true */ '.env.local','utf8').catch(()=>null)
   if(file){
    const local=parseEnv(file)
    const match=[key+'ACCESS_TOKEN',key+'ACCOUNT_ID','INSTAGRAM_APP_ID'].every(k=>local[k]===undefined||env[k]?.trim()===local[k]?.trim())

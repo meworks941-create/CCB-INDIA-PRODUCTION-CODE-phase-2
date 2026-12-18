@@ -4,6 +4,10 @@ const nextConfig = {
   ...(process.env.NEXT_PUBLIC_CCB_E07_FIXTURE === 'controlled' ? {distDir:'.next-e07'} :
     process.env.NEXT_PUBLIC_CCB_E07_FIXTURE === 'variant' ? {distDir:'.next-e07-variant'} : {}),
   outputFileTracingIncludes: { '/*': ['./lib/foundation/supabase-ca.crt'] },
+  // Only the public TLS root belongs in a function bundle. Credentials stay on the host.
+  outputFileTracingExcludes: {
+    '/*': ['./.env*', './.ccb-private/**/*', './.tmp/**/*', './docs/**/*'],
+  },
   images: {
     unoptimized: true,
   },

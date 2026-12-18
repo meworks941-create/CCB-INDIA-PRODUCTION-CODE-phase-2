@@ -5,8 +5,9 @@ import { cache } from 'react'
 import { publicAuthConfig } from './config'
 
 export async function serverAuth(writable = false) {
-  const { url, key } = publicAuthConfig(process.env)
+  // Establish the request boundary before reading deployment-only settings.
   const jar = await cookies()
+  const { url, key } = publicAuthConfig(process.env)
   return createServerClient(url, key, {
     cookieOptions: { sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production', httpOnly: true },
     cookies: { getAll: () => jar.getAll(), setAll(values) {

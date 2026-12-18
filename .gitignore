@@ -1,36 +1,48 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-
-# next.js
-/.next/
-/.next-e07*/
-/out/
-
-# production
-/build
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files
-.env*
-
-# vercel
-.vercel
-
-# typescript
+# Dependencies, package manager caches and generated build output
+node_modules/
+.pnpm-store/
+.next/
+.next-*/
+out/
+build/
+dist/
+coverage/
 *.tsbuildinfo
 next-env.d.ts
-!.env.example
+.vercel/
+.turbo/
+*.log
+*.log.*
+*.dmp
+*.crdownload
+.DS_Store
+Thumbs.db
+
+# Local environment, credentials, vault and browser profiles
+.env*
+!/.env.example
 /.ccb-private/
-/.tmp/p01-package/
-# Internal authenticated browser evidence and local restoration checkpoints
-/.tmp/ig-restoration/
-/.tmp/ig-recovery/
-/.tmp/ig-*.log
+/.tmp/
 ccb-demo-credentials.json*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.har
+*.local.json
+.npmrc
+/playwright-report/
+/test-results/
+
+# Local audit exports, screenshots, account manifests and test artifacts.
+# Preserve source assets in public/ and the public database TLS certificate.
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.webp
+docs/**/*.pdf
+docs/**/*.zip
+docs/**/*.json
+docs/**/*.jsonl
+docs/ccb-engineering/F*/**/*.csv
+docs/ccb-engineering/P02-identity-provisioning/

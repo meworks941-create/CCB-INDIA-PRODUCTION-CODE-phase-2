@@ -1,0 +1,19 @@
+# Local CLI uploads must never include runtime secrets or internal evidence.
+.env*
+**/.env*
+.ccb-private/
+.tmp/
+.next*/
+node_modules/
+docs/
+tests/
+coverage/
+*.log
+*.tsbuildinfo
+*.pem
+*.key
+*.p12
+*.pfx
+*.har
+*.dmp
+ccb-demo-credentials.json*

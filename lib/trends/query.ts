@@ -33,7 +33,7 @@ export function project(region:Region,q:Query,evidence:Evidence,scope:unknown,li
  const filtered=history?[]:raw.filter(t=>(q.presence==='retained'||!t.left)&&keyOf(t.title).includes(q.text)&&(!q.category||q.category===classify(t.title,geo)))
  const ordered=history?region.items as Change[]:rank(filtered,geo,evidence,state==='fresh')
  const total=ordered.length
- const fingerprint=createHmac('sha256',secret).update(JSON.stringify([rule,scope,geo,asOf,state,q.view,q.text,q.category,q.presence,q.topicId,links,ordered])).digest()
+ const fingerprint=createHmac('sha256',secret).update(JSON.stringify([rule,process.versions.icu,scope,geo,asOf,state,q.view,q.text,q.category,q.presence,q.topicId,links,ordered])).digest()
  const sign=(offset:number)=>createHmac('sha256',secret).update(fingerprint).update(String(offset)).digest('base64url')
  let offset=0,reset=false
  if(q.cursor!==undefined){

@@ -42,11 +42,12 @@ const aliases:Partial<Record<Category,string[]>>={
  food:['street food','food recipe','apple pie','खाना बनाना'],news:['supreme court','high court','general election','prime minister']
 }
 const labels:Record<string,Category>={ai:'tech',fashion:'style',film:'entertainment',sports:'sports',cricket:'sports',news:'news','current affairs':'news','finance and investing':'finance','beauty and fashion':'style','technology and ai':'tech','health and fitness':'health',entrepreneurship:'business'}
+// Verified Node 24 builds on Windows and Linux. Keep the tokenizer allowlist explicit.
 const cache=new Map<Market,Intl.Segmenter>()
 export function words(s:string,geo:Market){
  let seg=cache.get(geo)
  if(!seg){
-  if(typeof process!=='undefined'&&process.versions?.node&&process.versions.icu!=='77.1')throw Error('F04 tokenizer version')
+  if(typeof process!=='undefined'&&process.versions?.node&&!['77.1','78.3'].includes(process.versions.icu??''))throw Error('F04 tokenizer version')
   seg=new Intl.Segmenter(locale[geo],{granularity:'word'});cache.set(geo,seg)
  }
  return Array.from(seg.segment(keyOf(s))).filter(w=>w.isWordLike).map(w=>w.segment)

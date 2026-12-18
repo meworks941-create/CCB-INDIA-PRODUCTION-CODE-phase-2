@@ -1,0 +1,9 @@
+# Migration fingerprints and build tools require identical LF bytes on every OS.
+/database/**/*.sql text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.yaml text eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
