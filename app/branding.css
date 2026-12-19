@@ -59,3 +59,14 @@
 .app-shell .sidebar.collapsed:not(.mobile-open) .side-workspace{display:none}
 .app-shell .sidebar.collapsed:not(.mobile-open) .nav-group-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .app-shell .sidebar.collapsed:not(.mobile-open) .nav-group-toggle svg{display:block;margin:auto}
+
+.instagram-confirm{margin:auto;width:min(400px,calc(100% - 32px));padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--foreground);box-shadow:0 12px 44px #10183426}
+.instagram-confirm::backdrop{background:rgb(10 14 29/.49)}
+.instagram-confirm .panel-description{margin:8px 0 20px}
+.instagram-confirm .campaign-card-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.instagram-confirm button[aria-busy=true]{display:inline-flex;align-items:center;gap:6px}
+@media(prefers-reduced-motion:no-preference){
+ .instagram-confirm button[aria-busy=true] svg{animation:ig-disconnecting .85s linear infinite}
+ @keyframes ig-disconnecting{to{transform:rotate(360deg)}}
+}
+.ccb-connect .ig-disconnected{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:12px;color:var(--muted-foreground);font-size:13px}

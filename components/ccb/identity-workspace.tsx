@@ -1,5 +1,6 @@
 'use client'
 
+import { InstagramNavigation } from './instagram-context'
 import { AppearancePicker } from './appearance'
 import { useWorkspaceDialog } from './use-workspace-dialog'
 import { useEffect, useMemo, useState, useTransition } from 'react'
@@ -81,6 +82,8 @@ export function IdentityWorkspace({context,status}:{context:AuthenticatedWorkspa
     </section></div>}
     {status && <div className="insight-callout authenticated-search" role="status">{status==='saved'?'Profile saved.':'The change could not be saved. Reload your profile and try again.'}</div>}
     {page==='Notifications'&&notices.panel}
-    <AuthenticatedWorkspacePages key={current.participant_id+':'+page} context={context} onNavigate={go}/>
+    <InstagramNavigation key={current.participant_id} page={page}>
+      <AuthenticatedWorkspacePages key={current.participant_id+':'+page} context={context} onNavigate={go}/>
+    </InstagramNavigation>
   </WorkspaceFrame>
 }

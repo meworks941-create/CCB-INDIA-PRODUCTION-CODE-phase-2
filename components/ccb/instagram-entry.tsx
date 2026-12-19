@@ -1,6 +1,7 @@
+import {CircleCheck} from 'lucide-react'
 import {BrandHeading,PublicLinks} from './brand'
 
-export function InstagramEntry({busy,notice,connect}:{busy:boolean;notice:string;connect:()=>void}){
+export function InstagramEntry({busy,notice,connect,disconnected}:{disconnected?:boolean;busy:boolean;notice:string;connect:()=>void}){
  return <section className="ccb-connect" aria-labelledby="connect-heading">
   <BrandHeading/>
   <span className="instagram-glyph" aria-hidden="true">
@@ -15,6 +16,7 @@ export function InstagramEntry({busy,notice,connect}:{busy:boolean;notice:string
    {busy?'Connecting…':'Connect Instagram'}
   </button>
   <small>Read-only access · No posting or DMs</small>
+  {disconnected&&<div className="ig-disconnected" role="status"><CircleCheck size={15} aria-hidden="true"/>Instagram disconnected</div>}
   {notice&&<p role="status">{notice}</p>}
   <PublicLinks/>
  </section>

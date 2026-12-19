@@ -1,10 +1,11 @@
 'use client'
-import {useEffect,useMemo,useState,type FormEvent} from 'react'
+import {useContext,useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
 import {StudioDraftEditor,type Seed} from './studio-draft-editor'
 import {TrendExplorer} from './trend-explorer'
 import {AccountTrends,Activity,PostTable} from './live-overview'
 import {LibraryEmpty} from './workspace-editor'
 import {Plus} from 'lucide-react'
+import {InstagramDisconnect} from './instagram-disconnect'
 import {InstagramEntry} from './instagram-entry'
 import {ImportProgress} from './instagram-connection'
 import {syncInstagram,beginInstagram,changeInstagram,instagramPage,saveTool} from '@/app/instagram/actions'
@@ -12,7 +13,7 @@ import {prepare,type WorkspaceData,type Connected,type Draft} from '@/lib/instag
 import type {Period} from '@/lib/growth/contracts'
 import {PrivateInsights,ReportEvidence} from './private-insights'
 import {CreatorDashboard} from './creator-dashboard'
-import {InstagramData,useInstagram} from './instagram-context'
+import {InstagramData,InstagramHandoff,useInstagram} from './instagram-context'
 import {MeasurementHistory} from './measurement-history'
 import {GrowthIntelligence} from './growth-intelligence'
 import {GrowthForecast} from './growth-forecast'
@@ -42,14 +43,27 @@ const plans=['Notifications','Growth & experiments','Weekly plan','Goal planner'
 export const instagramViews=['Overview','Settings','Potential Market Finder','Areas to Improve','Reports','Reports & portfolio',...Object.keys(views),...studio,...plans]
 type Save=(cmd:string,fields:Record<string,string>,id?:string,revision?:number,operation?:string)=>Promise<boolean>
 type Props={workspace:string;page:string;onNavigate:(page:string)=>void}
+const disconnectedData:WorkspaceData={state:'disconnected',connection:null,drafts:[]}
 export function InstagramWorkspace({workspace,page,onNavigate}:Props){
- const [data,setData]=useState<WorkspaceData|null>(null),[configured,setConfigured]=useState(false),[revision,refresh]=useState(0)
- const [setup,setSetup]=useState(''),[preview,setPreview]=useState(false)
- const [oauth,setOAuth]=useState(false)
+ const {receipt,remember}=useContext(InstagramHandoff)
+ const initial=page==='Overview'?receipt:null
+ const [data,setData]=useState<WorkspaceData|null>(initial?disconnectedData:null)
+ const [configured,setConfigured]=useState(initial?.configured??false),[revision,refresh]=useState(0)
+ const [setup,setSetup]=useState(initial?.setup??''),[preview,setPreview]=useState(false)
+ const [oauth,setOAuth]=useState(initial?.oauth??false)
+ const [disconnected,setDisconnected]=useState(!!initial&&!initial.warning)
+ const [loadError,setLoadError]=useState('')
+ const request=useRef(0),disconnecting=useRef(false),mounted=useRef(false)
+ useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
+ useEffect(()=>{
+  if(!disconnected)return
+  const timer=setTimeout(()=>setDisconnected(false),4000)
+  return ()=>clearTimeout(timer)
+ },[disconnected])
  const [internal,setInternal]=useState(false),[syncing,setSyncing]=useState(false)
- const [notice,message]=useState(''),[pending,busy]=useState(false),[period,changePeriod]=useState<Period>(page==='Content Analytics'||page==='Posting Intelligence'?60:30)
+ const [notice,message]=useState(initial?.warning??''),[pending,busy]=useState(false),[period,changePeriod]=useState<Period>(page==='Content Analytics'||page==='Posting Intelligence'?60:30)
  const monitoring=data?.state==='connected'&&(data.import?['pending','running','retry-scheduled'].includes(data.import.state):data.sync==='running'||data.sync==='retry-scheduled')
- const prepared=useMemo(()=>data?.state==='connected'?prepare(data):null,[data])
+ const prepared=useMemo(()=>page!=='Settings'&&data?.state==='connected'?prepare(data):null,[data,page])
  const reload=()=>refresh(n=>n+1)
  useEffect(()=>{
   const url=new URL(location.href)
@@ -61,21 +75,22 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   }
  },[])
  useEffect(()=>{
-  let live=true,request=0
+  let live=true
   const load=()=>{
-   const current=++request
+   if(disconnecting.current)return
+   const current=++request.current
    return instagramPage(workspace,page).then(r=>{
-   if(!live||request!==current)return
-   if(r.ok){message(m=>m==='Unable to load Instagram settings.'||m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
-   else{setData(null);message(r.message)}
-  }).catch(()=>{if(live&&request===current){setData(null);message('Unable to load Instagram settings.')}})
+   if(!live||request.current!==current)return
+   if(r.ok){setLoadError('');if(r.value.data.state!=='disconnected')setDisconnected(false);message(m=>m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
+   else{setData(null);setLoadError(r.message)}
+  }).catch(()=>{if(live&&request.current===current){setData(null);setLoadError('Unable to load Instagram settings.')}})
   }
-  const initial=setTimeout(load,0)
-  const resume=()=>{if(document.visibilityState==='visible')void load()}
+  const timer=setTimeout(load,0)
+  const resume=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void load()}}
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('online',resume)
   window.addEventListener('pageshow',resume)
-  return ()=>{live=false;clearTimeout(initial);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume)}
+  return ()=>{live=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume)}
  },[workspace,page,revision])
  useEffect(()=>{
   if(data?.state!=='connected')return
@@ -103,9 +118,29 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    else reload()
   }catch{message('Instagram sync was interrupted. Please retry.')}finally{setSyncing(false)}
  }
- const connection=async(cmd:'connect'|'sync'|'disconnect'|'erase')=>{
+ const disconnect=async()=>{
+  if(!data?.connection||pending||syncing||disconnecting.current)return
+  // Invalidate reads already in flight and ignore focus/poll events until the mutation settles.
+  disconnecting.current=true
+  request.current++
+  try{
+   const result=await changeInstagram(workspace,data.connection,'disconnect')
+   if(!mounted.current)return
+   if(!result.ok){message(result.message);reload();return}
+   setData(disconnectedData)
+   setLoadError('')
+   setDisconnected(!result.value)
+   message(result.value??'')
+   if(page!=='Overview'){
+    remember({warning:result.value,configured,setup,oauth})
+    onNavigate('Overview')
+   }
+  }catch{
+   if(mounted.current){message('Unable to update connection.');reload()}
+  }finally{disconnecting.current=false}
+ }
+ const connection=async(cmd:'connect'|'sync'|'erase')=>{
   if(cmd==='erase'&&!confirm('Disconnect and erase imported Instagram analytics and media details? This also clears growth baselines. Private drafts, agreements and identity references remain. This cannot be undone.'))return
-  if(cmd==='disconnect'&&!confirm('Disconnect Instagram and stop future synchronization?'))return
   if(pending||syncing)return
   busy(true);message('')
   try{
@@ -116,7 +151,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    }else if(data?.connection){
     const r=await changeInstagram(workspace,data.connection,cmd)
     message(r.ok?r.value??(cmd==='sync'?'Sync queued. Refresh to check progress.':'Instagram disconnected.'):r.message)
-    if(r.ok){setData(null);if(cmd==='disconnect'&&page==='Settings'&&!r.value)onNavigate('Overview')}
+    if(r.ok&&cmd==='erase')setData(disconnectedData)
     reload()
    }
   }catch{message('Unable to update connection.')}finally{busy(false)}
@@ -128,6 +163,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  const refreshInsights=connected&&!retry&&!monitoring&&<button className="small-button" disabled={pending||syncing} aria-busy={syncing}
   onClick={internal&&!oauth?()=>runSync():()=>connection('sync')}>{syncing?'Updating insights...':'Refresh insights'}</button>
  const connect=()=>{
+  setDisconnected(false)
   if(!configured){
    message('')
    reload()
@@ -135,10 +171,10 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   }
   return oauth?connection('connect'):runSync()
  }
- if(page==='Overview'&&!connected){
-  if(!data)return <section className="ccb-connect" aria-live="polite"><p>{notice||'Checking Instagram connection…'}</p>
-   {notice&&<button className="small-button primary" onClick={reload}>Retry</button>}</section>
-  return <InstagramEntry busy={pending||syncing} connect={connect}
+ if((page==='Overview'||disconnected)&&!connected){
+  if(!data)return <section className="ccb-connect" aria-live="polite"><p>{loadError||'Checking Instagram connection…'}</p>
+   {loadError&&<button className="small-button primary" onClick={reload}>Retry</button>}</section>
+  return <InstagramEntry disconnected={disconnected} busy={pending||syncing} connect={connect}
    notice={notice||(data.state==='expired'?'Authorization expired. Connect again to resume updates.':setup)}/>
  }
  const compact=connected&&!monitoring&&!syncing&&page!=='Settings'
@@ -154,12 +190,12 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    {refreshInsights}
    <button className="small-button" onClick={()=>onNavigate('Settings')}>Manage connection</button>
    {retry&&<button className="small-button" disabled={pending} onClick={connect}>Reconnect Instagram</button>}
-   <button className="small-button" data-tone="danger" disabled={pending} onClick={()=>connection('disconnect')}>Disconnect</button></div>
+   <InstagramDisconnect disabled={pending||syncing} disconnect={disconnect}/></div>
   </details>
   {notice&&<p role="status">{notice}</p>}
  </section>:<section className="panel studio-sync" aria-label="Instagram connection"><div className="panel-head intelligence-panel-head"><div>
  <h2 className="panel-title">{data?.state==='connected'?'Instagram · @'+data.username:'Instagram insights'}</h2>
- <p className="panel-description" aria-live="polite">{!data?notice||'Loading account…':syncing?'Verifying account and permissions · 0% of import stages':connected?
+ <p className="panel-description" aria-live="polite">{!data?loadError||'Loading account…':syncing?'Verifying account and permissions · 0% of import stages':connected?
  'Connected · '+(updated?'Last successful update '+new Date(updated).toLocaleString('en-IN'):'Preparing your first insights'):
  (data.state==='expired'?'Authorization expired. ':'')+'Read-only access to your professional profile and insights.'}</p>
  {syncing&&<progress max={100} value={0} aria-label="Verifying Instagram connection"/>}
@@ -169,9 +205,9 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  {refreshInsights}
  {data&&(!connected||retry)&&<button disabled={pending||syncing} aria-busy={syncing} className="small-button primary" onClick={connect}>{syncing?'Connecting…':retry||data?.state==='expired'||data?.progress?.error?'Reconnect Instagram':'Connect Instagram'}</button>}
  {preview&&page==='Settings'&&configured&&connected&&!retry&&<button className="small-button" disabled={pending||syncing} onClick={()=>runSync(true)}>Reconnect Instagram</button>}
- {connected&&data.connection&&<button disabled={pending||syncing} className="small-button" onClick={()=>connection('disconnect')}>Disconnect</button>}
+ {connected&&data.connection&&<InstagramDisconnect disabled={pending||syncing} disconnect={disconnect}/>}
  {page==='Settings'&&data?.connection&&<button className="small-button" disabled={pending||syncing} onClick={()=>connection('erase')}>Erase imported data</button>}
- {!data&&notice&&<button className="small-button" onClick={reload}>Retry</button>}</div></div>
+ {!data&&loadError&&<button className="small-button" onClick={reload}>Retry</button>}</div></div>
  {connected&&data.import&&!syncing&&<ImportProgress job={data.import} partial={data.sync==='partial'}/>}
  {notice&&data&&<p role="status">{notice}</p>}
  {page==='Settings'?<div className="studio-consent">
