@@ -44,6 +44,7 @@ type Save=(cmd:string,fields:Record<string,string>,id?:string,revision?:number,o
 type Props={workspace:string;page:string;onNavigate:(page:string)=>void}
 export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  const [data,setData]=useState<WorkspaceData|null>(null),[configured,setConfigured]=useState(false),[revision,refresh]=useState(0)
+ const [setup,setSetup]=useState(''),[preview,setPreview]=useState(false)
  const [oauth,setOAuth]=useState(false)
  const [internal,setInternal]=useState(false),[syncing,setSyncing]=useState(false)
  const [notice,message]=useState(''),[pending,busy]=useState(false),[period,changePeriod]=useState<Period>(page==='Content Analytics'||page==='Posting Intelligence'?60:30)
@@ -65,7 +66,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    const current=++request
    return instagramPage(workspace,page).then(r=>{
    if(!live||request!==current)return
-   if(r.ok){message(m=>m==='Unable to load Instagram settings.'||m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setInternal(r.value.internal);setOAuth(r.value.oauth)}
+   if(r.ok){message(m=>m==='Unable to load Instagram settings.'||m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
    else{setData(null);message(r.message)}
   }).catch(()=>{if(live&&request===current){setData(null);message('Unable to load Instagram settings.')}})
   }
@@ -92,11 +93,11 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    return response.ok
   }catch{message('Unable to save changes.');return false}finally{busy(false)}
  }
- const runSync=async()=>{
+ const runSync=async(reconnect=false)=>{
   if(syncing||pending)return
   setSyncing(true);message('')
   try{
-   const result=await syncInstagram(workspace,!!retry)
+   const result=await syncInstagram(workspace,reconnect||!!retry)
    message(result.ok?(result.value.startsWith('Sync in progress')?'':result.value):result.message)
    if(result.ok&&page==='Settings'&&result.value.startsWith('Sync in progress'))onNavigate('Overview')
    else reload()
@@ -125,10 +126,10 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  const retry=connected&&(data.import?.state==='terminal-failure'||data.import?.state==='cancelled'||data.progress?.error==='permission-denied'&&!monitoring)
  const updated=data?.lastSuccess??(connected&&!data.import?data.lastSync:null)
  const refreshInsights=connected&&!retry&&!monitoring&&<button className="small-button" disabled={pending||syncing} aria-busy={syncing}
-  onClick={internal&&!oauth?runSync:()=>connection('sync')}>{syncing?'Updating insights...':'Refresh insights'}</button>
+  onClick={internal&&!oauth?()=>runSync():()=>connection('sync')}>{syncing?'Updating insights...':'Refresh insights'}</button>
  const connect=()=>{
   if(!configured){
-   message('Connection setup is incomplete. Ask your administrator to check the secure worker and authorization settings.')
+   message('')
    reload()
    return
   }
@@ -138,7 +139,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   if(!data)return <section className="ccb-connect" aria-live="polite"><p>{notice||'Checking Instagram connection…'}</p>
    {notice&&<button className="small-button primary" onClick={reload}>Retry</button>}</section>
   return <InstagramEntry busy={pending||syncing} connect={connect}
-   notice={notice||(data.state==='expired'?'Authorization expired. Connect again to resume updates.':!configured?'Connection setup is incomplete. Contact your account administrator.':'')}/>
+   notice={notice||(data.state==='expired'?'Authorization expired. Connect again to resume updates.':setup)}/>
  }
  const compact=connected&&!monitoring&&!syncing&&page!=='Settings'
  const syncPanel=compact?<section className="ig-compact studio-sync" aria-label="Instagram connection">
@@ -163,10 +164,11 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  (data.state==='expired'?'Authorization expired. ':'')+'Read-only access to your professional profile and insights.'}</p>
  {syncing&&<progress max={100} value={0} aria-label="Verifying Instagram connection"/>}
  {!connected&&data?.progress?.error&&<p role="status">{data.progress.error==='expired'?'Access expired.':data.progress.error==='permission-denied'?'Insights permission required.':'Check authorization before reconnecting.'}</p>}
- {data&&!configured&&!notice&&!connected&&<p className="panel-description">Connection setup is incomplete. Contact your account administrator.</p>}
+ {data&&!configured&&!notice&&!connected&&<p className="panel-description">{setup}</p>}
  </div><div className="campaign-card-actions">
  {refreshInsights}
  {data&&(!connected||retry)&&<button disabled={pending||syncing} aria-busy={syncing} className="small-button primary" onClick={connect}>{syncing?'Connecting…':retry||data?.state==='expired'||data?.progress?.error?'Reconnect Instagram':'Connect Instagram'}</button>}
+ {preview&&page==='Settings'&&configured&&connected&&!retry&&<button className="small-button" disabled={pending||syncing} onClick={()=>runSync(true)}>Reconnect Instagram</button>}
  {connected&&data.connection&&<button disabled={pending||syncing} className="small-button" onClick={()=>connection('disconnect')}>Disconnect</button>}
  {page==='Settings'&&data?.connection&&<button className="small-button" disabled={pending||syncing} onClick={()=>connection('erase')}>Erase imported data</button>}
  {!data&&notice&&<button className="small-button" onClick={reload}>Retry</button>}</div></div>

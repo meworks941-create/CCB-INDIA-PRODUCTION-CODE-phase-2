@@ -2,6 +2,7 @@
 import {randomBytes,randomUUID} from 'node:crypto'
 import {cookies,headers} from 'next/headers'
 import {after} from 'next/server'
+import {assignedReference,hosted,previewIssue} from '@/lib/instagram/assigned'
 import {continueJob,workerQuery} from '@/lib/instagram/worker'
 import {slotFor,configuredFor,internalEnabled,requestSync,syncFailure,syncMessages} from '@/lib/instagram/internal.server'
 import {digest} from '@/lib/instagram/vault'
@@ -78,25 +79,35 @@ export async function instagramPage(p:string,page:string){
   const resume=data.import?.resume
   if(data.import)delete data.import.resume
   const oauth=process.env.CCB_INSTAGRAM_CONNECTION_MODE==='oauth'
-  if(resume&&internal&&!oauth&&!process.env.VERCEL&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
+  const preview=hosted(process.env)&&!oauth&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN
+  const issue=preview?previewIssue(process.env):null
+  if(resume&&internal&&!oauth&&!issue&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
    const slot=await slotFor(p,process.env,workerQuery).catch(()=>null)
    const account=slot&&process.env['INSTAGRAM_TEST_'+slot+'_ACCOUNT_ID']?.trim()
    if(account)after(async()=>{
-    try{await continueJob({job:requiredId(resume),account})}
+    try{await continueJob({job:requiredId(resume),account,owner:p})}
     catch{console.warn('[instagram-sync] checkpoint resume deferred')}
    })
   }
   let configured=false
+  let setup=issue==='worker'?'The Preview sync worker is not configured. Ask your administrator to enable it.':
+   issue==='application'?'Instagram app settings are incomplete on this Preview.':'Connection setup is incomplete. Contact your account administrator.'
   try{
    const remote=relayOrigin(process.env)
-   if(internal&&(!process.env.VERCEL||remote)){
+   if(internal&&(!hosted(process.env)||remote||(preview&&!issue))){
     if(oauth){
      const binding=remote?oauthBinding(process.env):oauthConfig(process.env)
      configured=new URL(binding.redirect).host===(await headers()).get('host')
+    }else if(preview){
+     configured=data.state==='connected'||await configuredFor(p)
+     if(!configured)setup='No eligible Instagram account is assigned to this Creator.'
     }else configured=remote?!!process.env.INSTAGRAM_APP_ID:data.state==='connected'||await configuredFor(p)
    }
-  }catch{configured=false}
-  return {data,configured,internal,oauth}
+  }catch{
+   configured=false
+   if(preview)setup='Could not verify the Instagram assignment. Ask your administrator to check worker access.'
+  }
+  return {data,configured,internal,oauth,preview,setup:configured?'':setup}
  })
 }
 export async function syncInstagram(p:string,reconnect=false){
@@ -137,14 +148,18 @@ export async function syncInstagram(p:string,reconnect=false){
     else await identityTransaction(sub,db=>db.query('select ccb_private.p09_queue($1)',[owner]))
     return syncMessages.running
    }
-   if(process.env.VERCEL)return 'Instagram connection requires the secure worker. Contact your account administrator.'
+   if(hosted(process.env)&&previewIssue(process.env))return 'Instagram Preview settings are incomplete. Contact your administrator.'
+   const queueExisting=()=>identityTransaction(sub,async db=>{
+    const result=await db.query('select ccb_private.p09_queue($1) job',[owner])
+    return requiredId(result.rows[0].job)
+   })
    return await requestSync(owner,authorize,scope=>after(async()=>{
     const continuationStarted=performance.now()
     try{
      const outcome=await continueJob(scope)
      log('background-continuation',outcome??'bounded',Math.round(performance.now()-continuationStarted))
     }catch{log('background-continuation','retry-required',Math.round(performance.now()-continuationStarted))}
-   }),log,attempt)
+   }),log,attempt,hosted(process.env)?queueExisting:undefined)
   }catch(e){
    if(e instanceof WorkerFailure){
     log('secure-worker','declined',Math.round(performance.now()-started))
@@ -221,7 +236,7 @@ export async function changeInstagram(p:string,connection:string,command:'sync'|
    if(command!=='disconnect')throw Error()
    return (await db.query('select ccb_private.p09_disconnect($1,$2) ref',[requiredId(p),requiredId(connection)])).rows[0].ref
   })
-  if(ref){
+  if(ref&&!assignedReference(ref)){
    try{
     if(relayOrigin(process.env))await relay({op:'retire',ref})
     else if(!process.env.VERCEL)await destroyToken(ref)

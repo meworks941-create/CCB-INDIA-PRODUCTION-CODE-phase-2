@@ -43,7 +43,7 @@ In Supabase, get the project reference under Project Settings, the URL from Conn
 
 The build checks the project reference, matching URL, key format, connection targets and restricted logins without making network calls. An incomplete deployment stops before compilation. A runtime mismatch returns a non-cacheable 503 on account routes. Inspect server logs for setting names. Do not manually set VERCEL, VERCEL_ENV or DEPLOYMENT_ENV to work around deployment restrictions. A change to settings does not update an existing deployment.
 
-Use the Supabase session pooler on port 5432 with database `postgres`, username `role.projectref` and a URL-encoded password. Direct connections on 5432 use the role alone. The public TLS certificate is bundled. `CCB_OLD_PROJECT_REF` is an optional denylist identifier only. Keep billing in simulator mode. Never copy the entire local environment into Vercel. Keep `DATABASE_URL`, `SUPABASE_SECRET_KEY`, Meta tokens and worker logins off the Preview.
+Use the Supabase session pooler on port 5432 with database `postgres`, username `role.projectref` and a URL-encoded password. Direct connections on 5432 use the role alone. The public TLS certificate is bundled. `CCB_OLD_PROJECT_REF` is an optional denylist identifier only. Keep billing in simulator mode. Never copy the entire local environment into Vercel. Keep DATABASE_URL and SUPABASE_SECRET_KEY off Preview. Only the protected assigned mode below needs the restricted Instagram password and test credentials.
 
 ## Sign-in and workspace access
 
@@ -57,11 +57,24 @@ Use the Supabase session pooler on port 5432 with database `postgres`, username 
 
 Vercel serves request-driven pages. It can display stored data. Keep the existing trusted Node application running with `pnpm start` on a persistent host for background work. That host needs the same internal web configuration and its existing private runtime files. No polling loops start during the build or inside Vercel functions.
 
-- Keep Instagram credentials and the encrypted vault on the trusted host. For a separate protected web deployment, configure the Instagram worker connection below.
+- Keep the encrypted file vault on the trusted host. Assigned Preview uses the protected server environment instead. For a separate protected web deployment, configure the Instagram worker connection below.
 - Use the existing restricted `CCB_F04_WORKER_DATABASE_URL` (role `ccb_f04_runner`) on that host only. Preserve the approved `CCB_F04_INGEST`, `CCB_F04_SWEEP`, `CCB_F04_INTERVAL_MINUTES`, `CCB_F04_RETENTION_DAYS` and optional `CCB_F04_RETIRED_MARKETS` values. The sample defaults to inactive ingestion.
 - Run the existing event processor separately with `node scripts/p15-worker.mjs --watch` and its protected events runtime. Do not start workers from an install or build command.
 
-## Instagram on protected Preview
+## Assigned Instagram on Vercel and Supabase
+
+Use Vercel Authentication and the protected Git branch internal-preview only. In Settings → Environment Variables, select Preview and that specific branch. Keep system variables enabled, including VERCEL_GIT_COMMIT_REF. Do not share test credentials with Production or untrusted branches.
+
+- CCB_INSTAGRAM_WORKER_PASSWORD is the raw password of the existing restricted ccb_p09_worker role. Use only the password field from the approved local .ccb-private/instagram-runtime.json in a sensitive variable. Never upload the file or key. The worker uses the validated CCB_WORKSPACE_DATABASE_URL host and TLS settings, replacing the reader login with the restricted worker login.
+- Use CCB_ENVIRONMENT=internal_test and the approved project settings above. Keep the existing INSTAGRAM_APP_ID, sensitive INSTAGRAM_APP_SECRET, INSTAGRAM_TEST_01_ACCOUNT_ID and sensitive INSTAGRAM_TEST_01_ACCESS_TOKEN from the matching Unified Login application. Use the same pair of names for 02–04 where assigned. Empty slots are allowed.
+- Defaults are CCB_INSTAGRAM_CONNECTION_MODE=assigned, INSTAGRAM_LOGIN_MODE=unified and INSTAGRAM_API_VERSION=v27.0. Leave CCB_INSTAGRAM_WORKER_ORIGIN and CCB_INSTAGRAM_WORKER_SECRET unset. INSTAGRAM_REDIRECT_URI is unused by assigned mode.
+- Deploy the reviewed revision to the protected Preview after setting variables. Sign in with the assigned Creator and select Connect Instagram. If previously connected using the local file vault or a replaced token, use Settings → Reconnect Instagram once. Check the progress and timestamp after reload. An unassigned Creator should see an assignment message.
+
+The existing database stores a randomized authenticated reference only. Each new connection requires provider evidence and an owner-bound attempt. Disconnect revokes the database connection. It cannot remove the administrator's test variables or physically erase a retired file on another computer. Reconcile any logged legacy file cleanup on the original host.
+
+The first page runs in the authenticated request. Next.js after continues the scoped job with a time budget between pages. The existing dashboard can resume a due checkpoint. This is request-driven, with no guarantee of periodic execution while the app is closed. Interactive OAuth still requires secure persistent token storage. Do not use a Vercel filesystem as a vault.
+
+## Existing relay mode only (separate from assigned Preview)
 
 The web deployment cannot access the persistent host's filesystem. A separate worker process alone only consumes pending jobs. The optional server-to-server endpoint also lets the web application authorize a connection and retire vault references. No schema changes are needed.
 
@@ -82,11 +95,11 @@ Use a designated internal Creator, confirm only one Connect action, cancel once,
 
 The worker receives signed, short-lived requests. OAuth requires a current session and one-time state. The database separately checks the attempt, Creator, account ownership and connection generation at bind time. A stored authorization does not permit commercial disclosure. An internal reviewer needs legitimate access to the protected Preview and a provisioned eligible workspace. Do not disable the Production restrictions for a screencast.
 
-## Current project checklist
+## Existing relay checklist only
 
 The observed Vercel project is **ccb-india-production-code-phase-2**. Under Settings → Build and Deployment, use the Node 24.x runtime tested here. The project currently reports 26.x. No failure was attributed to that difference. Keep the root at the repository root. Under Settings → Environment Variables, choose Preview and restrict secrets to the trusted internal-preview branch. Confirm the current stable branch alias under Deployments before registering callbacks. The alias observed in this review was https://ccb-india-production-code-phase-2-git-in-d597e2-meworks941-6944.vercel.app.
 
-The core web setting names were present in both targets. The worker origin, worker shared secret, connection mode, login mode and API version names were absent. Only origin and secret are mandatory additions for the remote assigned path if defaults are used. No secret value was inspected in Vercel. Environment changes require a new deployment.
+Skip this checklist for Vercel-only assigned mode. The core web setting names were present in both targets. The worker origin, worker shared secret, connection mode, login mode and API version names were absent. Only origin and secret are mandatory additions for the remote assigned path if defaults are used. No secret value was inspected in Vercel. Environment changes require a new deployment.
 
 | Setting or resource | Source and placement |
 | --- | --- |

@@ -1,3 +1,4 @@
+import {ReconnectAssignment,hosted,previewIssue,assignedReference,createReference,resolveAssignment} from './assigned.ts'
 import {measure} from './progress.ts'
 import {collect} from './collect.ts'
 import type {Fact} from './measurements.ts'
@@ -10,8 +11,11 @@ import {runtime,storeToken,destroyToken,readToken} from './vault.ts'
 
 export async function withWorker<T>(use:(query:typeof workerQuery)=>Promise<T>):Promise<T>{
  if(process.env.CCB_NEW_PROJECT_REF!=='xwywyiinrwjelzcwwgyb')throw Error('Wrong project')
+ const env=process.env
+ if(hosted(env)&&previewIssue(env))throw Error('Instagram worker unavailable')
+ const password=hosted(env)?env.CCB_INSTAGRAM_WORKER_PASSWORD!:(await runtime()).password
  const config=postgresOptions('workspace')
- const db=new pg.Client({...config,user:config.user.replace(/^ccb_p01_reader/,'ccb_p09_worker'),password:(await runtime()).password,application_name:'ccb-p09'})
+ const db=new pg.Client({...config,user:config.user.replace(/^ccb_p01_reader/,'ccb_p09_worker'),password,application_name:'ccb-p09'})
  try{await db.connect();return await use(async(sql,params)=>(await db.query(sql,params)).rows[0]?.result)}
  finally{await db.end()}
 }
@@ -19,21 +23,30 @@ export async function workerQuery(sql:string,params:unknown[]=[]):Promise<any>{
  return withWorker(query=>query(sql,params))
 }
 export async function bind(owner:string,input:{id:string;kind:string;handle:string;token:string;expiresAt:number;app:string;businessId?:string},attempt:string|null){
- const ref=await storeToken(input.businessId?JSON.stringify({route:'unified-login',token:input.token,account:input.id,business:input.businessId,config:'91104028658647'}):input.token)
+ const preview=hosted(process.env)
+ if(preview&&(previewIssue(process.env)||!attempt||!input.businessId||input.kind!=='PROFESSIONAL'||input.app!==process.env.INSTAGRAM_APP_ID))
+  throw Error('Verified Preview assignment required')
+ const ref=preview?createReference(owner,input):await storeToken(input.businessId?JSON.stringify({route:'unified-login',token:input.token,account:input.id,business:input.businessId,config:'91104028658647'}):input.token)
  const data=await workerQuery('select ccb_private.p09_bind($1,$2,$3,$4,$5,$6,$7,$8) result',
   [owner,input.app,input.id,input.kind,input.handle,ref,new Date(input.expiresAt),attempt]).catch(async e=>{
-   if(typeof e.code==='string'&&/^(42|23|P0)/.test(e.code))await destroyToken(ref)
+   if(!preview&&typeof e.code==='string'&&/^(42|23|P0)/.test(e.code))await destroyToken(ref)
    throw e
   })
- await destroyToken(data.prior)
+ if(data.prior&&!assignedReference(data.prior)){
+  if(preview)console.warn('[instagram] Retired local vault entry requires cleanup on its original host')
+  else await destroyToken(data.prior)
+ }
  return String(data.job)
 }
 const vault={readToken,storeToken,destroyToken}
 export async function continueJob(scope:SyncScope){
  // 1 profile + 3 native + 7 windows + 12 daily + 40 owned + 40 shared + 12 demographic + 1 activity.
  return withWorker(async query=>{
-  for(let i=0;i<116;i++){
-   const result=await processPage({scope,api:instagramClient(),query,vault,env:process.env})
+  const deadline=hosted(process.env)?Date.now()+35000:Infinity
+  // This cache never crosses a request or a change of credential reference.
+  const verified=new Map<string,string>()
+  for(let i=0;i<116&&Date.now()<deadline;i++){
+   const result=await processPage({scope,api:instagramClient(),query,vault,verified,env:process.env})
    if(!result)return 'idle'
    if('error' in result)return result.error
    if(!result.more)return 'committed'
@@ -45,14 +58,15 @@ export function runFirstPage(scope:SyncScope,replacement?:{token:string;expiresA
 }
 
 type Claim={clock?:string;calls?:number;route?:string;app?:string;attempt?:number;started?:string;totals?:Record<string,number>;account:string;ref:string;job:string;lease:number;run:string;issuedAt:string;expiresAt:string;days:number;cursor:Cursor;version:number}
-export type SyncScope={job:string;account:string}
-type PageRuntime={scope?:SyncScope;replacement?:{token:string;expiresAt:number};api:Instagram;query:typeof workerQuery;vault:{readToken:typeof readToken;storeToken:typeof storeToken;destroyToken:typeof destroyToken};env:NodeJS.ProcessEnv}
+export type SyncScope={job:string;account:string;owner?:string}
+type PageRuntime={verified?:Map<string,string>;scope?:SyncScope;replacement?:{token:string;expiresAt:number};api:Instagram;query:typeof workerQuery;vault:{readToken:typeof readToken;storeToken:typeof storeToken;destroyToken:typeof destroyToken};env:NodeJS.ProcessEnv}
 const definitiveFailure=(e:unknown)=>e instanceof Error&&'code' in e&&/^(23|40|42|P0)/.test(String(e.code))
 
 // A lost database response may be a successful commit. Never send a second,
 // contradictory outcome for that lease or unlink an ambiguously committed key.
 export async function processPage(io:PageRuntime={api:instagramClient(),query:workerQuery,vault:{readToken,storeToken,destroyToken},env:process.env}){
  const {query,vault,env}=io
+ if(hosted(env)&&(previewIssue(env)||!io.scope?.owner||!io.scope.job||!io.scope.account))throw Error('Scoped Preview job required')
  let api=io.api
  const retention=Number(env.INSTAGRAM_RETENTION_DAYS||60)
  if(!Number.isInteger(retention)||retention<1||retention>60||(env.INSTAGRAM_API_VERSION||version)!==version)throw Error('Configuration unavailable')
@@ -75,8 +89,8 @@ export async function processPage(io:PageRuntime={api:instagramClient(),query:wo
   const error=e instanceof ProviderError?e.kind:'temporary'
   log('interrupted',{error,calls:api.calls,retryAfter:e instanceof ProviderError?e.retryAfter:undefined})
   await commit({error,calls:api.calls,...(e instanceof ProviderError&&e.retryAfter?{retryAfter:e.retryAfter}:{})})
-  if(['expired','permission-denied','invalid'].includes(error))await vault.destroyToken(task.ref)
-  return {error,calls:api.calls}
+  if(!hosted(env)&&!assignedReference(task.ref)&&['expired','permission-denied','invalid'].includes(error))await vault.destroyToken(task.ref)
+  return {error,calls:api.calls,...(e instanceof ReconnectAssignment?{reconnect:true}:{})}
  }
  let token:string,rotation:{ref:string;expiry:Date}|undefined
  try{
@@ -85,14 +99,29 @@ export async function processPage(io:PageRuntime={api:instagramClient(),query:wo
    api=new UnifiedInstagram(metaTransport,task.account,task.app,env.INSTAGRAM_APP_SECRET,observe)
   }else if(task.started)api.observe=observe
   if(Date.parse(task.expiresAt)<=clock())throw new ProviderError('expired')
-  token=await vault.readToken(task.ref)
+  if(assignedReference(task.ref)){
+   if(!(api instanceof UnifiedInstagram))throw Error('Unexpected assignment route')
+   const client=api
+   token=await resolveAssignment(task,env,query,async credential=>{
+    const cached=io.verified?.get(task.ref)
+    if(cached&&task.cursor.phase!=='profile')return {businessId:cached}
+    const evidence=await client.verify(credential)
+    io.verified?.set(task.ref,evidence.businessId)
+    return evidence
+   },io.scope?.owner)
+  }else{
+   if(hosted(env))throw new ReconnectAssignment('Reconnect a local assignment before using Preview')
+   token=await vault.readToken(task.ref)
+  }
   if(api instanceof UnifiedInstagram){
-   const stored=JSON.parse(token)
-   if(stored.route!=='unified-login'||stored.account!==task.account||typeof stored.token!=='string'||!stored.business)throw new ProviderError('invalid')
-   token=stored.token
-   if(task.cursor.phase==='profile'){
-    const evidence=await api.verify(token)
-    if(stored.business!==evidence.businessId)throw new ProviderError('invalid')
+   if(!assignedReference(task.ref)){
+    const stored=JSON.parse(token)
+    if(stored.route!=='unified-login'||stored.account!==task.account||typeof stored.token!=='string'||!stored.business)throw new ProviderError('invalid')
+    token=stored.token
+    if(task.cursor.phase==='profile'){
+     const evidence=await api.verify(token)
+     if(stored.business!==evidence.businessId)throw new ProviderError('invalid')
+    }
    }
   }else if(io.replacement&&io.replacement.token!==token){
    if(io.replacement.expiresAt<=Date.now())throw new ProviderError('expired')

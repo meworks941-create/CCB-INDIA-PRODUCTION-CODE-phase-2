@@ -1,6 +1,7 @@
 import 'server-only'
 
-export const slots = ['01', '02', '03', '04'] as const
+import {slots} from '../instagram/assigned.ts'
+export {slots}
 export const instagramScopes = ['instagram_business_basic', 'instagram_business_manage_insights'] as const
 export const instagramVersion = 'v27.0'
 export type Slot = typeof slots[number]

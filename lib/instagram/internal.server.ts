@@ -1,4 +1,5 @@
 import 'server-only'
+import {assignedPair,internalEnabled,hosted} from './assigned.ts'
 import {readFile} from 'node:fs/promises'
 import {parseEnv} from 'node:util'
 import {slots,assertInstagramEvidence,readInstagramSettings} from '../foundation/instagram.server.ts'
@@ -37,10 +38,7 @@ export function syncFailure(e:unknown){
  return e instanceof ProviderError&&Object.hasOwn(syncMessages,e.kind)?syncMessages[e.kind]:syncMessages.temporary
 }
 
-export function internalEnabled(env:Env){
- return env.CCB_NEW_PROJECT_REF==='xwywyiinrwjelzcwwgyb'&&env.CCB_OLD_PROJECT_REF!==env.CCB_NEW_PROJECT_REF&&
-  ![env.CCB_ENVIRONMENT,env.VERCEL_ENV,env.DEPLOYMENT_ENV].some(x=>x&&/^(prod|production)$/i.test(x.trim()))
-}
+export {internalEnabled} from './assigned.ts'
 
 // Resolve a public CCB ID on the trusted server. No slot number, credential,
 // external ID, consent or identity supplied by a browser participates here.
@@ -52,10 +50,9 @@ export async function slotFor(owner:string,env:Env,query:Query){
  const index=mapped.indexOf(label)
  if(index<0||!label||mapped.lastIndexOf(label)!==index)return null
  const slot=slots[index],key=prefix(slot)
- const account=env[key+'ACCOUNT_ID']?.trim(),token=env[key+'ACCESS_TOKEN']?.trim()
- if(!account||!token||!/^\d{1,40}$/.test(account))return null
- // An incomplete unrelated slot cannot disable a correctly configured Creator.
- if(slots.some(other=>other!==slot&&(env[prefix(other)+'ACCOUNT_ID']?.trim()===account||env[prefix(other)+'ACCESS_TOKEN']?.trim()===token)))return null
+ const pair=assignedPair(slot,env)
+ if(!pair)return null
+ const {account,token}=pair
  try{
   const selected=readInstagramSettings({INSTAGRAM_APP_ID:env.INSTAGRAM_APP_ID,INSTAGRAM_API_VERSION:env.INSTAGRAM_API_VERSION,
     [key+'ACCOUNT_ID']:account,[key+'ACCESS_TOKEN']:token})
@@ -108,7 +105,7 @@ export async function acquireInternal(owner:string,env:Env,query:Query,api:Insta
 }
 
 const connecting=new Set<string>()
-export async function requestSync(owner:string,authorize:(app:string)=>Promise<string|null>,schedule:(scope:SyncScope)=>void,progress?:(stage:string,result:string,elapsedMs:number)=>void,attempt?:string){
+export async function requestSync(owner:string,authorize:(app:string)=>Promise<string|null>,schedule:(scope:SyncScope)=>void,progress?:(stage:string,result:string,elapsedMs:number)=>void,attempt?:string,queueExisting?:()=>Promise<string>){
  if(connecting.has(owner))return syncMessages.running
  connecting.add(owner)
  try{
@@ -116,15 +113,15 @@ export async function requestSync(owner:string,authorize:(app:string)=>Promise<s
  mark('credential-resolution','started')
  const credential=await acquireInternal(owner,process.env,workerQuery,instagramClient(event=>console.info('[instagram-sync]',JSON.stringify({stage:'credential-check',attempt,...event}))))
  mark('credential-resolution',credential?'verified':'unavailable')
- if(!credential)return syncMessages.configuration
+ if(!credential)return hosted(process.env)?'No eligible Instagram assignment was found for this Creator.':syncMessages.configuration
  const proof=await authorize(credential.app)
  mark('authorization')
- const job=await bind(owner,credential,proof)
+ const job=!proof&&queueExisting?await queueExisting():await bind(owner,credential,proof)
  mark('job-created',job)
- const scope={job,account:credential.id}
+ const scope={job,account:credential.id,owner}
  const result=await runFirstPage(scope,credential)
  if(!result){mark('first-page','idle');return syncMessages.idle}
- if('error' in result){mark('first-page',result.error);return syncMessages[result.error]}
+ if('error' in result){mark('first-page',result.error);return result.reconnect?'Open Settings and reconnect Instagram to verify the current assignment.':syncMessages[result.error]}
  mark('first-page',result.permission?'permission-denied':result.partial?'partial':result.more?'continuing':'complete')
  if(result.more){schedule(scope);mark('background-continuation','scheduled')}
  return result.permission?syncMessages['permission-denied']:result.more?syncMessages.running:result.partial?syncMessages.partial:syncMessages.complete
