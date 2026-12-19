@@ -48,7 +48,7 @@ export function IdentityWorkspace({context,status}:{context:AuthenticatedWorkspa
     setQuery('')
   }
   const notices=useInbox(current.participant_id,page,go)
-  const role=current.kind[0].toUpperCase()+current.kind.slice(1)
+  const role=current.kind==='agent'?'Agency':current.kind[0].toUpperCase()+current.kind.slice(1)
   const name=context.profile?.display_name??current.display_name
   const quick=current.kind==='creator'
     ? [['Overview','Overview'],['Audience Intelligence','Audience'],['Content Studio','Content'],['Brand Opportunities','Opportunities'],['Settings','Settings']] as const

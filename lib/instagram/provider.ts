@@ -66,14 +66,19 @@ export function breakdown(body:Json,name:string,dimension:string){
   return {label,value:count(row.value)}
  })
 }
-export function oauthConfig(env:NodeJS.ProcessEnv){
- const app=identifier(env.INSTAGRAM_APP_ID),secret=env.INSTAGRAM_APP_SECRET,uri=new URL(env.INSTAGRAM_REDIRECT_URI??'')
- if(env.INSTAGRAM_API_VERSION!==version||!secret||uri.protocol!=='https:'||uri.username||uri.password||uri.search||uri.hash||
+export function oauthBinding(env:NodeJS.ProcessEnv){
+ const app=identifier(env.INSTAGRAM_APP_ID),uri=new URL(env.INSTAGRAM_REDIRECT_URI??'')
+ if((env.INSTAGRAM_API_VERSION||version)!==version||uri.protocol!=='https:'||uri.username||uri.password||uri.search||uri.hash||
   uri.pathname!=='/instagram/callback'||uri.href!==env.INSTAGRAM_REDIRECT_URI)throw new ProviderError('invalid')
- return {app,secret,redirect:uri.href}
+ return {app,redirect:uri.href}
+}
+export function oauthConfig(env:NodeJS.ProcessEnv){
+ const secret=env.INSTAGRAM_APP_SECRET
+ if(!secret)throw new ProviderError('invalid')
+ return {...oauthBinding(env),secret}
 }
 export function authorizationURL(env:NodeJS.ProcessEnv,state:string){
- const {app,redirect}=oauthConfig(env)
+ const {app,redirect}=oauthBinding(env)
  return 'https://www.instagram.com/oauth/authorize?'+new URLSearchParams({client_id:app,redirect_uri:redirect,response_type:'code',scope:scopes.join(','),state,enable_fb_login:'0',force_authentication:'1'})
 }
 function tokenResponse(data:Json){

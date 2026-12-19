@@ -87,7 +87,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
     <p className="panel-description">{overview.coverage.profiles} profiles in view · {commercialInstagramDisclosure?overview.coverage.measured+' with current shared follower counts':'Instagram sharing paused for provider review'}</p></div>
     <button className="small-button" onClick={()=>onNavigate('Discover Creators')}>Discover Creators</button></div></section>}
    {current.kind==='agent' && <div className="b01-dashboard-grid b01-secondary-grid">
-    <UnavailablePanel title="Brand discovery" detail="Discover Brands visible to this Agent workspace." action="Discover brands" onAction={()=>onNavigate('Discover Brands')}/>
+    <UnavailablePanel title="Brand discovery" detail="Discover Brands visible to this Agency workspace." action="Discover brands" onAction={()=>onNavigate('Discover Brands')}/>
     <UnavailablePanel title="Professional connections" detail="Browse authorized professional profiles." action="Open directory" onAction={()=>onNavigate('Connections')}/>
    </div>}
   </>
@@ -148,7 +148,7 @@ function ProfessionalSettings({context}:{context:AuthenticatedWorkspaceContext})
      {['Connections','Messages','Notifications',...(current.kind==='creator'?['Sharing','My Portfolio','View as Brand']:[])].map(page=>
       <a key={page} className="small-button" href={workspaceHref(current.participant_id,page)}>{page==='Sharing'?'Analytics permissions':page==='My Portfolio'?'Portfolio visibility':page==='Connections'?'Connections & blocking':page==='Messages'?'Chat preferences':page}</a>)}
     </div>
-    {current.kind!=='creator'&&<p>{current.kind==='agent'?'Agent connections do not include private Creator analytics.':'Private Instagram analytics are paused pending provider review. Organization verification does not grant access.'}</p>}
+    {current.kind!=='creator'&&<p>{current.kind==='agent'?'Agency connections do not include private Creator analytics.':'Private Instagram analytics are paused pending provider review. Organization verification does not grant access.'}</p>}
    </section>
   </section>
   <section className="panel authenticated-profile"><div className="panel-head"><h2 className="panel-title">Professional profile</h2></div>

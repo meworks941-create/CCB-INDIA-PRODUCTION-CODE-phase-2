@@ -9,14 +9,16 @@ export async function signIn(form: FormData) {
   if (!isKind(kind)) redirect('/login')
   const login = kind === 'creator' ? '/login' : '/' + kind + '-access'
   let ok = false
+  let unavailable = false
   if (typeof email === 'string' && email.length <= 320 && typeof password === 'string' && password.length > 0 && password.length <= 4096) {
     try {
       const auth = await serverAuth(true)
-      const { error } = await auth.auth.signInWithPassword({email:email.trim(),password})
-      ok = !error
+      const { data, error } = await auth.auth.signInWithPassword({email:email.trim(),password})
+      ok = !error && !!data.session
+      unavailable = !!error && (!error.status || error.status >= 500 || error.status === 429 || error.status === 401 && error.code !== 'invalid_credentials')
     } catch { redirect(login + '?error=unavailable') }
   }
-  redirect(ok ? '/?workspace=' + kind : login + '?error=credentials')
+  redirect(ok ? '/?workspace=' + kind : login + (unavailable ? '?error=unavailable' : '?error=credentials'))
 }
 
 export async function signOut() {

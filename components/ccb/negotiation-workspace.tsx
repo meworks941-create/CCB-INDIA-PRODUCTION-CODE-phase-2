@@ -64,7 +64,7 @@ function expiredState(application: ApplicationSummary | undefined, negotiation: 
 
 export function NegotiationWorkspace(props: Props) {
   const { role, brandId, creatorId, applications, campaigns, records, onInvitationResponse, onInvitationWithdraw, onSubmitOffer, onAcceptOffer, onDeclineNegotiation, onToast } = props
-  const commercialParty = (name: string) => (props.canonicalRows ? props.canonicalRows.find(row=>row.application.brand===name)?.commercial_kind==='agent' : commercialWorkspaceLabel(name)==='Agent workspace') ? 'Agent' : 'Brand'
+  const commercialParty = (name: string) => (props.canonicalRows ? props.canonicalRows.find(row=>row.application.brand===name)?.commercial_kind==='agent' : commercialWorkspaceLabel(name)==='Agency workspace') ? 'Agency' : 'Brand'
   const [selectedId, setSelectedId] = useState('')
   const [campaignFilter, setCampaignFilter] = useState('All campaigns')
   const [lineDrafts, setLineDrafts] = useState<Record<string, ScopeLine[]>>({})

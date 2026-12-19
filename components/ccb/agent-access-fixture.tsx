@@ -18,7 +18,7 @@ export default function AgentAccess(){
       location.assign('/?workspace=agent&page=Overview')
     } catch(e){setError(e instanceof Error?e.message:'Sign-in unavailable.')}
   }
-  return <AccountAuthLayout role="Agent" title={register ? 'Register an Agent' : 'Agent sign-in'}
+  return <AccountAuthLayout role="Agency" title={register ? 'Register an Agency' : 'Agency sign-in'}
     description={register ? 'Register the fictional Meridian Talent Studio account to manage its own campaigns.' : 'Sign in with your agency email and password.'}>
     <form className="demo-login-form" onSubmit={submit}>
       <label className="form-field"><span>Agency email</span><input className="form-control" autoComplete="username" type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
@@ -28,7 +28,7 @@ export default function AgentAccess(){
       <Button type="submit">{register ? 'Register and enter workspace' : 'Sign in'}</Button>
     </form>
     <div className="account-auth-actions"><Button variant="outline" onClick={() => { setRegister(!register); setError('') }}>
-      {register ? 'Use existing registration' : 'Register fictional Agent'}</Button><a href="/">Back to workspace</a></div>
+      {register ? 'Use existing registration' : 'Register fictional Agency'}</Button><a href="/">Back to workspace</a></div>
     <details className="account-auth-details"><summary>Fictional account details</summary><p>{agentEmail} · {agentPassword}</p></details>
   </AccountAuthLayout>
 }

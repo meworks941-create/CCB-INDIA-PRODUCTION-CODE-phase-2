@@ -1,4 +1,5 @@
 'use client'
+import {commercialInstagramDisclosure} from '@/lib/release-scope'
 import {BrandPermissions} from './brand-permissions'
 import { SafetyReportButton } from './authenticated-safety'
 import {InviteToCampaign} from './authenticated-invitation'
@@ -93,15 +94,15 @@ export function AuthorizedConnections({workspace,side,page}:{workspace:string;si
     {(category||location||connected||order!=='name'||query)&&<button className="small-button" onClick={()=>{chooseCategory('');chooseLocation('');onlyConnected(false);sort('name');setQuery('');showPage(0)}}>Clear filters</button>}
    </>}
    {!fixed&&list==='discover'&&<label className="form-field">Participant type<select className="form-control" value={kind} onChange={e=>{setKind(e.target.value as NetworkKind);setCursor([null]);expand('')}}>
-    <option value="all">All professionals</option><option value="creator">Creators</option>{side!=='brand'&&<option value="brand">Brands</option>}{side!=='agent'&&<option value="agent">Agents</option>}
+    <option value="all">All professionals</option><option value="creator">Creators</option>{side!=='brand'&&<option value="brand">Brands</option>}{side!=='agent'&&<option value="agent">Agencies</option>}
    </select></label>}
   </div>
   {discover&&<div className="directory-results" role="status">{facets.total} {facets.total===1?'profile':'profiles'}</div>}
   {visible.map(row=>{const actions=relationshipActions(row,workspace);return <article className="e02-row directory-entry" key={row.participant_id}><div className="person-heading"><span aria-hidden="true">{row.name.trim().charAt(0).toUpperCase()}</span><h3>{row.name}</h3></div>
-   {!row.own_block&&<>{(!fixed||row.category||row.location)&&<p className="person-summary">{[!fixed&&row.kind,row.category,row.location].filter(Boolean).join(' · ')}</p>}
+   {!row.own_block&&<>{(!fixed||row.category||row.location)&&<p className="person-summary">{[!fixed&&(row.kind==='agent'?'Agency':row.kind==='brand'?'Brand':'Creator'),row.category,row.location].filter(Boolean).join(' · ')}</p>}
     {discover&&followers.has(row.participant_id)&&<p>Followers &middot; {followers.get(row.participant_id)?.toLocaleString('en-IN')??'Unavailable'}</p>}
     <button className="small-button profile-trigger" aria-expanded={expanded===row.participant_id} onClick={()=>expand(expanded===row.participant_id?'':row.participant_id)}>Professional profile</button>
-    {expanded===row.participant_id&&<section aria-label="Professional profile">{discover&&!followers.has(row.participant_id)&&<p>Follower count unavailable.</p>}<p>{row.description}</p><SafetyReportButton workspace={workspace} target={{kind:'profile',party:{side:row.kind,id:row.participant_id}}} title="profile"/>{row.kind==='creator'&&side==='brand'&&<PublishedPortfolioPreview workspace={workspace} owner={row.participant_id} version={version}/>}</section>}
+    {expanded===row.participant_id&&<section aria-label="Professional profile">{row.kind==='creator'&&side==='brand'&&!commercialInstagramDisclosure?<p>Instagram audience &middot; Private<br/>Audience cities &middot; Private</p>:discover&&!followers.has(row.participant_id)&&<p>Follower count unavailable.</p>}<p>{row.description}</p><SafetyReportButton workspace={workspace} target={{kind:'profile',party:{side:row.kind,id:row.participant_id}}} title="profile"/>{row.kind==='creator'&&side==='brand'&&<PublishedPortfolioPreview workspace={workspace} owner={row.participant_id} version={version}/>}</section>}
    </>}
    <div className="e02-actions">{(row.own_block||row.state==='accepted'||row.state==='pending')&&<span className="status-pill">{row.own_block?'Blocked':row.state==='accepted'?'Connected':row.sender===workspace?'Sent':'Received'}</span>}
     {row.can_message&&<button className="small-button" onClick={()=>router.push(workspaceHref(workspace,'Messages')+'&relationship='+row.relationship_id)}>Message</button>}

@@ -3,7 +3,7 @@ export type Tier = 'free' | 'pro'
 export type PlanId = `${Workspace}-${Tier}`
 export const plans = {
   'creator-free': 'Creator Free', 'creator-pro': 'Creator Pro',
-  'agent-free':'Agent Free','agent-pro':'Agent Pro',
+  'agent-free':'Agency Free','agent-pro':'Agency Pro',
   'brand-free': 'Brand Free', 'brand-pro': 'Brand Pro',
 } as const satisfies Record<PlanId, string>
 
@@ -135,7 +135,7 @@ export const brandFeatures = {
   'FUN-037': { free: true, pro: true },
   'FUN-046': { free: true, pro: true },
 } satisfies Configuration['brand']
-// Each Agent allocation is an independent row, with the same initial development defaults.
+// Each Agency allocation is an independent row, with the same initial development defaults.
 export const agentFeatures = {
   'SH-COPILOT': {free:true, pro:true},
   'FUN-008': { free: true, pro: true },

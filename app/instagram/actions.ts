@@ -1,6 +1,6 @@
 'use server'
 import {randomBytes,randomUUID} from 'node:crypto'
-import {cookies} from 'next/headers'
+import {cookies,headers} from 'next/headers'
 import {after} from 'next/server'
 import {continueJob,workerQuery} from '@/lib/instagram/worker'
 import {slotFor,configuredFor,internalEnabled,requestSync,syncFailure,syncMessages} from '@/lib/instagram/internal.server'
@@ -12,7 +12,8 @@ import {identityTransaction} from '@/lib/foundation/profile.server'
 import {permits,accessFor,tools} from '@/lib/instagram/access'
 import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
 import {sessionProof} from '@/lib/instagram/session.server'
-import {authorizationURL,ProviderError} from '@/lib/instagram/provider'
+import {relayOrigin,relay,WorkerFailure} from '@/lib/instagram/relay'
+import {authorizationURL,ProviderError,oauthBinding,oauthConfig} from '@/lib/instagram/provider'
 import {destroyToken,runtime} from '@/lib/instagram/vault'
 import {ownerReport,type Publication} from '@/lib/instagram/report'
 import type {WorkspaceData} from '@/lib/instagram/prepare'
@@ -76,7 +77,8 @@ export async function instagramPage(p:string,page:string){
   // checkpoint. Never enqueue new work from a read or send job IDs to a client.
   const resume=data.import?.resume
   if(data.import)delete data.import.resume
-  if(resume&&internal&&data.state==='connected'&&page!=='Notifications'){
+  const oauth=process.env.CCB_INSTAGRAM_CONNECTION_MODE==='oauth'
+  if(resume&&internal&&!oauth&&!process.env.VERCEL&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
    const slot=await slotFor(p,process.env,workerQuery).catch(()=>null)
    const account=slot&&process.env['INSTAGRAM_TEST_'+slot+'_ACCOUNT_ID']?.trim()
    if(account)after(async()=>{
@@ -84,11 +86,20 @@ export async function instagramPage(p:string,page:string){
     catch{console.warn('[instagram-sync] checkpoint resume deferred')}
    })
   }
-  const configured=internal&&(data.state==='connected'||await configuredFor(p).catch(()=>false))
-  return {data,configured,internal}
+  let configured=false
+  try{
+   const remote=relayOrigin(process.env)
+   if(internal&&(!process.env.VERCEL||remote)){
+    if(oauth){
+     const binding=remote?oauthBinding(process.env):oauthConfig(process.env)
+     configured=new URL(binding.redirect).host===(await headers()).get('host')
+    }else configured=remote?!!process.env.INSTAGRAM_APP_ID:data.state==='connected'||await configuredFor(p)
+   }
+  }catch{configured=false}
+  return {data,configured,internal,oauth}
  })
 }
-export async function syncInstagram(p:string){
+export async function syncInstagram(p:string,reconnect=false){
  return action(async sub=>{
   const started=performance.now()
   const attempt=randomUUID()
@@ -97,9 +108,9 @@ export async function syncInstagram(p:string){
   const owner=requiredId(p)
   await requirePage(sub,owner,'Overview')
   log('workspace-authorization','allowed',Math.round(performance.now()-started))
-  if(!internalEnabled(process.env))throw Error()
+  if(!internalEnabled(process.env)||!['assigned',undefined].includes(process.env.CCB_INSTAGRAM_CONNECTION_MODE)||typeof reconnect!=='boolean')throw Error()
   try{
-   return await requestSync(owner,async app=>{
+   const authorize=async(app:string)=>{
     // Recheck after provider I/O. Only a fresh, explicit sign-in-bound
     // authorization may restore a retired or expired connection.
     const active=await withWorkspaceReader(workspacePool(),sub,async db=>{
@@ -107,7 +118,7 @@ export async function syncInstagram(p:string){
      if(access?.kind!=='creator'||!permits(access,'Overview'))throw Error()
      return (await db.query("select ccb_private.p10_read($1)->>'state' as state",[owner])).rows[0].state==='connected'
     })
-    if(active)return null
+    if(active&&reconnect!==true)return null
     const nonce=randomBytes(32).toString('hex')
     const config=digest(JSON.stringify(['internal-instagram',owner,sub,app]))
     await identityTransaction(sub,async db=>{
@@ -117,7 +128,17 @@ export async function syncInstagram(p:string){
      if(proof.rows[0].owner!==owner)throw Error()
     })
     return nonce
-   },scope=>after(async()=>{
+   }
+   if(relayOrigin(process.env)){
+    const app=process.env.INSTAGRAM_APP_ID
+    if(!app||!/^\d+$/.test(app))return 'Instagram setup is incomplete. Contact your account administrator.'
+    const attempt=await authorize(app)
+    if(attempt)await relay({op:'assigned',owner,attempt,app,login:process.env.INSTAGRAM_LOGIN_MODE??'unified'})
+    else await identityTransaction(sub,db=>db.query('select ccb_private.p09_queue($1)',[owner]))
+    return syncMessages.running
+   }
+   if(process.env.VERCEL)return 'Instagram connection requires the secure worker. Contact your account administrator.'
+   return await requestSync(owner,authorize,scope=>after(async()=>{
     const continuationStarted=performance.now()
     try{
      const outcome=await continueJob(scope)
@@ -125,6 +146,14 @@ export async function syncInstagram(p:string){
     }catch{log('background-continuation','retry-required',Math.round(performance.now()-continuationStarted))}
    }),log,attempt)
   }catch(e){
+   if(e instanceof WorkerFailure){
+    log('secure-worker','declined',Math.round(performance.now()-started))
+    if(e.status===409)return 'No eligible Instagram assignment was found. Ask your administrator to check this Creator’s assigned account.'
+    if(e.status===422)return 'Instagram authorization is invalid or expired. Ask your administrator to renew it, then retry.'
+    if(e.status===424)return 'Instagram insights permission is missing. Review account access and retry.'
+    if(e.status===429)return syncMessages['rate-limited']
+    return 'The secure Instagram worker could not complete this request. Check the worker configuration and try again.'
+   }
    const message=syncFailure(e)
    log('failed',e instanceof ProviderError?e.reason??e.kind:'temporary',Math.round(performance.now()-started))
    return message
@@ -165,10 +194,16 @@ export async function associate(p:string,publication:string,media:string){
 }
 export async function beginInstagram(p:string){
  return action(async sub=>{
-  if(internalEnabled(process.env))throw Error()
+  if(!internalEnabled(process.env)||process.env.CCB_INSTAGRAM_CONNECTION_MODE!=='oauth')throw Error()
+  await requirePage(sub,p,'Overview')
+  const remote=relayOrigin(process.env)
+  if(process.env.VERCEL&&!remote)throw Error()
+  const binding=remote?oauthBinding(process.env):oauthConfig(process.env)
+  const request=await headers()
+  if(new URL(binding.redirect).origin!==request.get('origin')||new URL(binding.redirect).host!==request.get('host'))throw Error()
   const state=randomBytes(32).toString('hex'),nonce=randomBytes(32).toString('hex')
   const proof=await sessionProof(state,nonce)
-  await runtime()
+  if(!remote)await runtime()
   await identityTransaction(sub,db=>db.query('select ccb_private.p09_start($1,$2,$3)',[requiredId(p),proof.hash,proof.config]))
   ;(await cookies()).set('__Host-ccb-ig',nonce,{httpOnly:true,sameSite:'lax',secure:true,path:'/',maxAge:600})
   return authorizationURL(process.env,state)
@@ -177,7 +212,7 @@ export async function beginInstagram(p:string){
 export async function changeInstagram(p:string,connection:string,command:'sync'|'disconnect'|'erase'){
  return action(async sub=>{
   if(command==='sync'){
-   if(internalEnabled(process.env))throw Error()
+   if(!internalEnabled(process.env)||process.env.CCB_INSTAGRAM_CONNECTION_MODE!=='oauth'||(process.env.VERCEL&&!relayOrigin(process.env)))throw Error()
    await requirePage(sub,p,'Overview')
   }
   const ref=await identityTransaction(sub,async db=>{
@@ -186,7 +221,18 @@ export async function changeInstagram(p:string,connection:string,command:'sync'|
    if(command!=='disconnect')throw Error()
    return (await db.query('select ccb_private.p09_disconnect($1,$2) ref',[requiredId(p),requiredId(connection)])).rows[0].ref
   })
-  await destroyToken(ref)
+  if(ref){
+   try{
+    if(relayOrigin(process.env))await relay({op:'retire',ref})
+    else if(!process.env.VERCEL)await destroyToken(ref)
+    else throw Error()
+   }catch{
+    // Revocation is already committed. Never replay the destructive action.
+    console.warn('[instagram] Retired credential cleanup requires the secure worker')
+    return 'Connection revoked. Secure credential cleanup is pending.'
+   }
+  }
+  return null
  })
 }
 export async function saveTool(p:string,cmd:string,id:string,revision:number,value:Record<string,string>,operation:string){

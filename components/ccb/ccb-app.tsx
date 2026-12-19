@@ -1,5 +1,6 @@
 'use client'
 
+import {BrandLogo} from './brand'
 import { releaseScope, isReleasedWorkspacePage } from '@/lib/release-scope'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { parsePeriod, periods } from '@/lib/growth/contracts'
@@ -1299,7 +1300,7 @@ export function CcbApp({ peer = false }: { peer?: boolean }) {
     return true
   }
   const resetDemo = () => {
-    if(isAgent){toast('Workspace-wide reset is unavailable for Agents.');return}
+    if(isAgent){toast('Workspace-wide reset is unavailable for Agencies.');return}
     if (!window.confirm('Reset demo campaigns, applications, content, portfolio and saved creators to the original sample state?')) return
     try { localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(initialPortfolio)) }
     catch { toast('Browser storage is unavailable. The demo could not be reset.'); return }
@@ -1312,7 +1313,7 @@ export function CcbApp({ peer = false }: { peer?: boolean }) {
     if (!permit('SH-COPILOT')) return
     const text = question.trim()
     if (!text) return
-    setCopilotMessages((current) => [...current, { role: 'user', text }, { role: 'assistant', text: isAgent ? 'Open Discover Creators for eligible professional profiles, or Connections to find Brands and Creators. Campaign Analytics and Applications show records for your Agent workspace.' : demo.role==='creator' && !(['FUN-003','FUN-005','FUN-002','FUN-004','CR04'] as const).every(id=>access.fresh(id).allowed) ? 'Open an available workspace feature for current information.' : getAssistantResponse(text, page, demo.role) }])
+    setCopilotMessages((current) => [...current, { role: 'user', text }, { role: 'assistant', text: isAgent ? 'Open Discover Creators for eligible professional profiles, or Connections to find Brands and Creators. Campaign Analytics and Applications show records for your Agency workspace.' : demo.role==='creator' && !(['FUN-003','FUN-005','FUN-002','FUN-004','CR04'] as const).every(id=>access.fresh(id).allowed) ? 'Open an available workspace feature for current information.' : getAssistantResponse(text, page, demo.role) }])
     setCopilotQuestion('')
   }
   const subscriptionStamp=[access.scope.principal.actor,access.scope.principal.owner.id,access.scope.state?.revision,access.feature('FUN-017').reason,access.feature('FUN-025').reason].join('|')
@@ -1446,12 +1447,12 @@ export function CcbApp({ peer = false }: { peer?: boolean }) {
     if (!due.length) return
     setActionState(current => due.reduce((state, item) => recordReminder(state, item.action.id, actionNow), current))
   }, [actionItems, actionNow, demo.role, page, ready])
-  if (!ready) return <main className="app-loading" aria-label="Loading CCB India"><span className="loading-mark" />Loading your workspace…</main>
+  if (!ready) return <main className="app-loading" aria-label="Loading CCB India"><BrandLogo/>Loading your workspace…</main>
 
   if (!demo.loggedIn) return <><DemoLogin onLogin={switchWorkspace} onSelect={selectDemo} />{toastMessage && <div className="toast" role="status">{toastMessage}</div>}</>
 
   const displayHandle = peer ? 'Ananya Rao' : demo.role === 'creator' ? '@askwealthcrafter' : demo.brandName
-  const displayLabel = peer ? 'Creator workspace' : demo.role === 'creator' ? 'Wealthcrafter' : isAgent?'Agent workspace':'Brand workspace'
+  const displayLabel = peer ? 'Creator workspace' : demo.role === 'creator' ? 'Wealthcrafter' : isAgent?'Agency workspace':'Brand workspace'
   const accountId: DemoAccountId = peer ? 'peer' : isAgent ? 'agent' : demo.role === 'creator' ? 'creator' : demo.brandName === 'UrbanLeaf Studio' ? 'urbanleaf' : 'finedge'
   const quickNav = peer ? [['Connections', 'Connections'], ['Messages', 'Messages'], ['Reviews', 'Reviews'], ['Settings', 'Settings']] : demo.role === 'creator' ? [['Overview', 'Overview'], ['Audience Intelligence', 'Audience'], ['Content Studio', 'Content'], ['Brand Opportunities', 'Opportunities'], ['Copilot', 'Copilot']] : [['Overview', 'Overview'], ['Discover Creators', 'Discover'], ['Campaigns', 'Campaigns'], ['Applications', 'Applications'], ['Copilot', 'Copilot']]
 
@@ -1469,7 +1470,7 @@ export function CcbApp({ peer = false }: { peer?: boolean }) {
           {notificationsEnabled ? <NotificationBell controller={sharedNotifications} navigate={openNotification} inbox={()=>navigate('Notifications')}/> : <button className="icon-button c16-notification-trigger" aria-label={`Open notifications${demo.role === 'creator' && actionCounts.unread ? `, ${actionCounts.unread} unread` : ''}`} title="Notifications" onClick={() => navigate('Notifications')}><Bell size={17} />{demo.role === 'creator' && actionCounts.unread > 0 && <span className="c16-nav-badge" aria-hidden="true">{actionCounts.unread > 99 ? '99+' : actionCounts.unread}</span>}</button>}
           {!peer && <button className="icon-button topbar-copilot" aria-label="Open CCB AI Copilot" title="Open CCB AI Copilot" onClick={() => setShowCopilot(true)}><Sparkles size={16} /></button>}
           <WorkspaceAccountMenu current={accountId} name={peer ? 'Ananya Rao' : demo.role === 'creator' ? 'Wealthcrafter' : demo.brandName}
-            role={participantSide === 'creator' ? 'Creator' : isAgent ? 'Agent' : 'Brand'}
+            role={participantSide === 'creator' ? 'Creator' : isAgent ? 'Agency' : 'Brand'}
             onSelect={selectDemo} onSettings={() => navigate('Settings')} onLogout={() => { switchSession(''); setDemo(current => ({ ...current, loggedIn: false })); if (peer) location.assign('/?sign-in=1') }} />
     </>} guard={e=>{const id=surfaceFeature(access,page);if(id&&access.page(page).allowed&&!access.fresh(id).allowed){e.preventDefault();e.stopPropagation();access.refresh()}}} footer={<>
     {!peer && <CommandPalette brandPortfolio={access.feature('FUN-021').allowed?brandPortfolio:null} open={commandOpen} role={demo.role} brandName={demo.brandName} currentPage={page} campaigns={access.page(demo.role==='creator'?'Brand Opportunities':'Campaigns').allowed?opportunityCampaigns:[]} content={access.feature('FUN-008').allowed?(demo.role === 'creator' ? demo.content : demo.brandContentByBrand[demo.brandName] ?? []):[]} recentPages={recentPages} onClose={() => setCommandOpen(false)} onNavigate={navigate} />}

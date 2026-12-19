@@ -14,7 +14,7 @@ const demoBrandIdentities: Readonly<Record<string, string>> = {
   'Roam Local': 'brand-demo-roam-local',
 }
 
-export const commercialWorkspaceLabel=(name:string)=>demoBrandId(name)==='agent-meridian'?'Agent workspace':'Brand workspace'
+export const commercialWorkspaceLabel=(name:string)=>demoBrandId(name)==='agent-meridian'?'Agency workspace':'Brand workspace'
 
 export function demoBrandId(displayName: unknown): string | null {
   if (typeof displayName !== 'string') return null

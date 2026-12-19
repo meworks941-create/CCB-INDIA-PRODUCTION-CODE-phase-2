@@ -47,7 +47,7 @@ export function ViewAsBrand({ actor, input, day, onExit, onSharing }: {
         <Button size="sm" onClick={onExit}>Exit preview</Button>
       </div>
     </header>
-    {agentCard && <details className="panel panel-spaced"><summary>View as Agent</summary><h2>{agentCard.name}</h2><p>{agentCard.description} · {agentCard.location}</p><p>Agents and Creator peers see these professional details when their relationship permits access.</p></details>}
+    {agentCard && <details className="panel panel-spaced"><summary>View as Agency</summary><h2>{agentCard.name}</h2><p>{agentCard.description} · {agentCard.location}</p><p>Agencies and Creator peers see these professional details when their relationship permits access.</p></details>}
     {projection ? <section className="panel e06-profile">
       <PublishedCreatorProfile portfolio={projection.portfolio}
         reputation={<ReputationDisplay value={reputation} changePage={setPage} />}

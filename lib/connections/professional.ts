@@ -6,7 +6,7 @@ import {permissions,type Actor,type Authority,type RelationshipIndex} from './mo
 export type ProfessionalCard=Readonly<Party&{name:string;description:string;location:string}>
 const catalog:ProfessionalCard[]=[
   ...creators.map(c=>({side:'creator' as const,id:c.id,name:c.name,description:c.category,location:c.city})),
-  ...organizations.map(o=>({side:o.kind??'brand',id:o.id,name:o.name,description:o.id===agentOrg?'Independent campaign coordination · fictional verified Agent':'Professional organization',location:''}))
+  ...organizations.map(o=>({side:o.kind??'brand',id:o.id,name:o.name,description:o.id===agentOrg?'Independent campaign coordination · fictional verified Agency':'Professional organization',location:''}))
 ]
 const byId=new Map(catalog.map(card=>[JSON.stringify([card.side,card.id]),card]))
 export const profiles:readonly ProfessionalCard[]=catalog

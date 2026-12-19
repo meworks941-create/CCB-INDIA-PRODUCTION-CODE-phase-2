@@ -1,5 +1,6 @@
 'use client'
 
+import { BrandLogo } from './brand'
 import { isReleasedWorkspacePage } from '@/lib/release-scope'
 import { usePlan } from './subscription'
 import { useState, useEffect, useRef } from 'react'
@@ -71,8 +72,7 @@ export function WorkspaceSidebar({ side, activePage, allowedPages, brandName, mo
       {mobileOpen && <button className="mobile-shade" aria-label="Close navigation" onClick={onClose} />}
       <aside ref={rail} role={mobileOpen?'dialog':undefined} aria-modal={mobileOpen||undefined} className={`sidebar ${mobileOpen ? 'mobile-open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label={`${side} workspace navigation`}>
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true" />
-          <div><div className="brand-title">CCB India<sup>™</sup></div><div className="brand-subtitle">Creator · Brand · Business</div></div>
+          <BrandLogo emblem={collapsed && !mobileOpen}/>
           {mobileOpen&&<button className="studio-dismiss" aria-label="Close menu" onClick={onClose}>×</button>}
           <button className="sidebar-collapse" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={collapsed} onClick={() => setCollapsed((value) => !value)}><ChevronLeft aria-hidden="true" /></button>
         </div>

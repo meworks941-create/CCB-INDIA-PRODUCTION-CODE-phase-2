@@ -39,7 +39,7 @@ export function syncFailure(e:unknown){
 
 export function internalEnabled(env:Env){
  return env.CCB_NEW_PROJECT_REF==='xwywyiinrwjelzcwwgyb'&&env.CCB_OLD_PROJECT_REF!==env.CCB_NEW_PROJECT_REF&&
-  ![env.CCB_ENVIRONMENT,env.VERCEL_ENV,env.DEPLOYMENT_ENV].some(x=>x&&/^(prod|production)$/i.test(x))
+  ![env.CCB_ENVIRONMENT,env.VERCEL_ENV,env.DEPLOYMENT_ENV].some(x=>x&&/^(prod|production)$/i.test(x.trim()))
 }
 
 // Resolve a public CCB ID on the trusted server. No slot number, credential,

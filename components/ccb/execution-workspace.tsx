@@ -51,7 +51,7 @@ type Props = {
 }
 
 export function ExecutionWorkspace({ role, commercialSide = 'brand', records, onAction, onCampaigns, onPayments, reviewFirst = false, initialRecord = '',participantTools }: Props) {
-  const reviewer = commercialSide === 'agent' ? 'Agent' : 'Brand'
+  const reviewer = commercialSide === 'agent' ? 'Agency' : 'Brand'
   const [selectedId, select] = useState(initialRecord)
   const [filter, setFilter] = useState('all')
   const [offset, paginate] = useState(0)

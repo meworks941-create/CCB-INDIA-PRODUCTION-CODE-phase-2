@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, Building2, Check, LogOut, Settings, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { BrandHeading, PublicLinks } from './brand'
 import { agentName } from '@/lib/trust-access/fixtures'
 
 export const demonstrationAccounts = [
@@ -9,7 +10,7 @@ export const demonstrationAccounts = [
   { id: 'peer', title: 'Ananya Rao', role: 'Creator', detail: 'Professional connections and account activity' },
   { id: 'finedge', title: 'FinEdge India', role: 'Brand', detail: 'Financial technology' },
   { id: 'urbanleaf', title: 'UrbanLeaf Studio', role: 'Brand', detail: 'Lifestyle and consumer products' },
-  { id: 'agent', title: agentName, role: 'Agent', detail: 'Independent campaign management' },
+  { id: 'agent', title: agentName, role: 'Agency', detail: 'Independent campaign management' },
 ] as const
 
 export type DemoAccountId = typeof demonstrationAccounts[number]['id']
@@ -19,13 +20,12 @@ export function AccountAuthLayout({ title, description, role, children, wide = f
 }) {
   return <main className="login-screen account-auth">
     <section className={'login-card demo-login-card account-auth-card' + (wide ? ' account-auth-wide' : '')} aria-labelledby="account-auth-title">
-      <div className="login-brand"><div className="brand-mark" aria-hidden="true" /><div>
-        <div className="brand-title">CCB India</div><div className="brand-subtitle">Creator · Brand · Agent</div>
-      </div></div>
+      <BrandHeading/>
       <span className="login-eyebrow">{!role ? 'Local demonstration' : role === 'Account' ? role : role + ' account'}</span>
       <h1 id="account-auth-title">{title}</h1>
       {description && <p>{description}</p>}
       {children}
+      <PublicLinks/>
     </section>
   </main>
 }
@@ -58,7 +58,7 @@ export function AccountAccessLinks({ includeCreator = true }: { includeCreator?:
   return <div className="account-entry-rows" aria-label="Registration and sign-in">
     {includeCreator && <AccountEntryRow href="/?sign-in=1" title="Creator sign-in" detail="Use your Creator email and password" />}
     <AccountEntryRow href="/brand-access" title="Brand access" detail="Sign in or request organization access" icon={Building2} />
-    <AccountEntryRow href="/agent-access" title="Agent access" detail="Register a demo or sign in to your agency" icon={Users} />
+    <AccountEntryRow href="/agent-access" title="Agency access" detail="Register a demo or sign in to your agency" icon={Users} />
     {process.env.NODE_ENV === 'development' && <AccountEntryRow href="/demo-admin" title="Demo Admin access" detail="Development only · separate reviewer sign-in" icon={ShieldCheck} />}
   </div>
 }

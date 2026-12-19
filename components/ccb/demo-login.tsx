@@ -34,7 +34,7 @@ export function DemoLogin({ onLogin, onSelect }: DemoLoginProps) {
     enterWorkspace(account)
   }
 
-  return <AccountAuthLayout title="Sign in to CCB India" description="Use your Creator or Brand demo credentials, or choose a demo account below.">
+  return <AccountAuthLayout title="Sign in" description="Use your Creator or Brand demo credentials, or choose a demo account below.">
     <form className="demo-login-form" onSubmit={submit}>
       <label className="form-field"><span>Email</span><input className="form-control" type="email" autoComplete="username"
         value={email} onChange={event => setEmail(event.target.value)} required /></label>

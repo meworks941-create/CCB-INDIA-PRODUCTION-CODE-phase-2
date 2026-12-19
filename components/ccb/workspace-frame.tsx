@@ -1,3 +1,4 @@
+import {BrandLogo} from './brand'
 import type {ReactNode} from 'react'
 import {House, CalendarDays, Search, Sparkles, Bell, Menu, X, Settings, Megaphone, ListChecks} from 'lucide-react'
 import type {Workspace} from '@/lib/entitlements/catalog'
@@ -16,6 +17,7 @@ export function WorkspaceFrame({side,sidebar,avatar,name,label,crumb='Workspace'
    <header className="topbar">
     <div className="topbar-left">
      <button className="mobile-menu-button" aria-label="Open navigation" aria-expanded={open} onClick={toggle}>{open?<X size={17}/>:<Menu size={18}/>}</button>
+     <BrandLogo emblem/>
      <div className="profile-avatar">{avatar}</div>
      <div className="profile-meta"><div className="profile-handle">{name}</div><div className="profile-sub">{label}</div></div>
      <div className="topbar-breadcrumb" aria-label="Breadcrumb"><span>{crumb}</span><span aria-hidden="true">/</span><strong>{page}</strong></div>

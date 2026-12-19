@@ -137,3 +137,9 @@ body .app-shell .vi-category input[role=switch]:checked{background:var(--primary
  body .app-shell .vi-sharing .preference-footer .campaign-card-actions{width:auto}
  .vi-preview{margin-top:4px}
 }
+
+.consent-card .vi-category .vi-control>span,.consent-card .vi-other span{font-size:13px;line-height:1.45;color:var(--muted-foreground)}
+body .app-shell .consent-card .vi-other{display:grid;gap:3px;text-align:left;font-size:14px;border:0;background:transparent;padding:4px 0;white-space:normal;height:auto}
+.consent-card .vi-other strong{display:flex;align-items:center;gap:4px;color:var(--primary)}
+.consent-card .vi-other:hover strong{text-decoration:underline}
+body .app-shell .consent-card form:has(.vi-other){gap:12px}

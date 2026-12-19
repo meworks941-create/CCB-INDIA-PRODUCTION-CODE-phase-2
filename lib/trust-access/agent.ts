@@ -12,8 +12,8 @@ export function registeredAgent(store: Pick<Storage, 'getItem'>) {
 
 export function enterAgentFixture(dir: Directory, store: Pick<Storage,'getItem'|'setItem'>, email: string, password: string, register: boolean) {
   if (email.trim().toLowerCase() !== agentEmail || password !== agentPassword ||
-      !canAccessAgentWorkspace(dir, agentUser, agentOrg).allowed) throw Error('Check your fictional Agent credentials.')
+      !canAccessAgentWorkspace(dir, agentUser, agentOrg).allowed) throw Error('Check your fictional Agency credentials.')
   if (register) store.setItem(registrationKey, receipt)
-  if (!registeredAgent(store)) throw Error('Register the fictional Agent before signing in.')
+  if (!registeredAgent(store)) throw Error('Register the fictional Agency before signing in.')
   return agentUser
 }

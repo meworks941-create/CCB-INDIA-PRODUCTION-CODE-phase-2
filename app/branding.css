@@ -1,0 +1,61 @@
+/* One source lockup and an original emblem for compact spaces. */
+.ccb-logo{display:block;width:min(100%,162px);height:auto;object-fit:contain;flex:none}
+.ccb-logo.ccb-emblem{width:36px;height:36px}
+.ccb-heading{display:grid;justify-items:center;text-align:center;gap:12px;margin:0 auto 26px}
+.ccb-heading .ccb-logo{width:min(100%,255px)}
+.ccb-heading p{font-size:13px;line-height:1.5;letter-spacing:-.01em;color:var(--muted-foreground);margin:0;text-wrap:balance}
+.app-shell .sidebar .brand-lockup{gap:6px;justify-content:space-between;padding:0 4px 16px}
+.sidebar .brand-lockup .ccb-logo{min-width:0;flex:0 1 157px}
+.sidebar.collapsed:not(.mobile-open) .brand-lockup{flex-direction:column;gap:10px}
+.sidebar.collapsed:not(.mobile-open) .brand-lockup .ccb-logo{flex:none}
+.sidebar.collapsed:not(.mobile-open) .brand-lockup .sidebar-collapse{margin:0;position:static}
+.topbar-left>.ccb-emblem{display:none}
+.app-loading:has(.ccb-logo){flex-direction:column;gap:20px}
+.studio-admin .studio-admin-head .ccb-logo{width:144px}
+.login-screen.account-auth{background:radial-gradient(ellipse at 50% 0%,var(--accent),transparent 65%),var(--page);padding:32px 16px}
+.login-screen .account-auth-card{padding:clamp(22px,4vw,38px);background:var(--card);border-radius:24px;box-shadow:0 14px 56px rgb(23 32 68/.08)}
+.account-auth-card .login-eyebrow{display:none}
+.account-auth-card #account-auth-title{font-size:23px;line-height:1.28;letter-spacing:-.035em;text-align:center;color:var(--foreground)}
+.ccb-role-links,.ccb-public-links,.account-auth-card .account-auth-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0}
+.ccb-role-links{margin:9px 0 24px}
+.ccb-role-links a,.ccb-public-links a,.account-auth-card .account-auth-actions a{color:var(--muted-foreground);font-size:13px;line-height:1.5;text-decoration:none;font-weight:500;padding:5px 0}
+.ccb-role-links a+a:before,.ccb-public-links a+a:before,.account-auth-card .account-auth-actions a+a:before{content:"·";color:var(--muted-foreground);margin:0 12px}
+.ccb-role-links a[aria-current],.account-auth-card .account-auth-actions a{color:var(--primary);font-weight:650}
+.ccb-role-links a:hover,.ccb-public-links a:hover,.account-auth-card .account-auth-actions a:hover{text-decoration:underline}
+.account-auth .account-auth-card .demo-login-form{gap:16px;margin:20px 0 0}
+.account-auth .account-auth-card .demo-login-form .form-field span{font-size:13px;font-weight:600}
+.account-auth .account-auth-card .demo-login-form .form-control{min-height:46px;border-radius:10px;padding-inline:14px;background:var(--card);color:var(--foreground);border:1px solid var(--input);font-size:16px}
+.account-auth .account-auth-card .demo-login-form button[type=submit]{min-height:46px;border-radius:10px;font-size:15px;width:100%;margin-top:4px}
+.ccb-public-links{border-top:1px solid var(--border);margin-top:18px;padding-top:14px}
+.ccb-public-links a{font-size:12px}
+.ccb-connect{margin:clamp(16px,5vh,58px) auto;max-width:490px;text-align:center;background:var(--card);color:var(--foreground);padding:clamp(22px,4vw,42px);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 40px rgb(23 32 68/.05)}
+.ccb-connect .ccb-heading .ccb-logo{width:min(100%,215px)}
+.ccb-connect h1{font-weight:700;font-size:clamp(22px,2vw,26px);line-height:1.2;letter-spacing:-.035em;margin:16px 0 8px}
+.ccb-connect>p{font-size:14px;line-height:1.6;color:var(--muted-foreground);text-wrap:balance}
+.ccb-connect>button.small-button.primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;font-size:15px;gap:9px;margin:22px auto 10px;border-radius:11px}
+.ccb-connect>p[role=status]{margin-top:12px;color:var(--foreground)}
+.ccb-connect .instagram-glyph{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:13px;color:white;background:radial-gradient(circle at 24% 110%,#ffda68 7%,#fe6635 32%,#df146b 58%,#7634bb 90%)}
+.ccb-connect small{color:var(--muted-foreground);font-size:12px}
+.ccb-connect .ccb-public-links{margin-top:24px}
+.dark .ccb-heading .ccb-logo,.dark .brand-lockup .ccb-logo,.dark .studio-admin-head .ccb-logo,.dark .app-loading .ccb-logo,.dark .topbar .ccb-emblem{background:linear-gradient(115deg,#f7f9ff,#f6f1e5);border-radius:12px;padding:6px 10px}
+.dark .ccb-heading .ccb-logo{padding:10px 16px;width:min(100%,278px)}
+.dark .ccb-logo.ccb-emblem{padding:3px;border-radius:50%}
+@media(max-width:900px){
+ .topbar-left>.ccb-emblem{display:block;width:30px;height:30px}
+ .app-shell .topbar-left>.profile-avatar{display:none}
+}
+@media(max-width:520px){
+ .login-screen.account-auth{padding:12px}
+ .account-auth .account-auth-card{padding:26px 20px;border-radius:19px}
+ .ccb-heading{margin-bottom:21px}
+ .ccb-heading .ccb-logo{width:min(100%,226px)}
+ .ccb-heading p{font-size:12px}
+ .ccb-connect{margin:12px auto;padding:22px 16px}
+}
+
+.account-auth-card > a{display:block;width:fit-content;margin:16px auto 0;font-size:13px;font-weight:600;color:var(--primary)}
+.account-auth-card > h1 + p{text-align:center;text-wrap:balance;font-size:13px}
+.account-auth-card #account-auth-title{font-weight:650}
+.app-shell .sidebar.collapsed:not(.mobile-open) .side-workspace{display:none}
+.app-shell .sidebar.collapsed:not(.mobile-open) .nav-group-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.app-shell .sidebar.collapsed:not(.mobile-open) .nav-group-toggle svg{display:block;margin:auto}
