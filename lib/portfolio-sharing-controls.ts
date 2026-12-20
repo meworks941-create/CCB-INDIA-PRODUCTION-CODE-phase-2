@@ -23,3 +23,40 @@ export function editSharing(current:ReadonlyMap<string,boolean>,initial:readonly
  }
  return next
 }
+
+// A fresh explicit Performance switch action includes engagement. Existing
+// six-key and partial selections are read verbatim until the creator edits them.
+export const engagementKeys:PortfolioMetricId[]=['interactions','engagementPerReach']
+export const performanceOptions:PortfolioMetricId[]=[
+ ...primarySharing[0].ids,...engagementKeys,'followers','netGrowth','growthPercent','formatViews','contentViews'
+]
+export function switchSharing(current:ReadonlyMap<string,boolean>,initial:readonly string[],group:SharingGroup,on:boolean){
+ const ids=group===primarySharing[0]?[...group.ids,...engagementKeys]:group.ids
+ return editSharing(current,initial,ids,on)
+}
+
+export function previewGrants(saved:ReadonlySet<PortfolioMetricId>,allowed:(feature:string)=>boolean){
+ const grants=new Set<PortfolioMetricId>()
+ const [performance,audience]=primarySharing
+ if(allowed('Audience Intelligence'))for(const id of audience.ids)if(saved.has(id))grants.add(id)
+ if(!performance.ids.some(id=>saved.has(id)))return grants
+ if(allowed('Engagement Analytics')){
+  for(const id of performance.ids)if(saved.has(id))grants.add(id)
+  if(saved.has('views')&&saved.has('interactions')){
+   grants.add('interactions')
+   if(saved.has('reach')&&saved.has('engagementPerReach'))grants.add('engagementPerReach')
+  }
+ }
+ if(allowed('Overview')&&saved.has('followers')){
+  grants.add('followers')
+  if(allowed('Growth Analytics')&&saved.has('netGrowth')){
+   grants.add('netGrowth')
+   if(saved.has('growthPercent'))grants.add('growthPercent')
+  }
+ }
+ if(allowed('Content Analytics')&&grants.has('views')){
+  if(saved.has('formatViews'))grants.add('formatViews')
+  if(saved.has('contentViews'))grants.add('contentViews')
+ }
+ return grants
+}

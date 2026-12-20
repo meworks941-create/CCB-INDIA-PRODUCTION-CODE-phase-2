@@ -1,5 +1,8 @@
 'use client'
+import {workspaceHref} from '@/lib/foundation/workspace-navigation'
+import {commercialInstagramDisclosure} from '@/lib/release-scope'
 import {useWorkspaceDialog} from './use-workspace-dialog'
+import {useSocialRefresh} from './use-social-refresh'
 import {linkedCreators} from '@/lib/foundation/commercial-links'
 import {useSearchParams} from 'next/navigation'
 import {useEffect,useMemo,useCallback,useRef,useState} from 'react'
@@ -9,6 +12,7 @@ import {CreatorEvaluation} from './creator-evaluation'
 import {CreatorComparison} from './creator-comparison'
 import {changeComparison} from '@/lib/creator-comparison/selection'
 import type {Match} from '@/lib/brand-matching/scoring'
+import {CreatorCard} from './creator-profile'
 import {CampaignPicker} from './campaign-picker'
 export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;page:string;navigate:(page:string)=>void}){
  const params=useSearchParams()
@@ -20,27 +24,35 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
  const [choice,setChoice]=useState(''),[candidates,setCandidates]=useState<Match[]|null>(null)
  const [total,count]=useState(0),[visible,show]=useState<string[]>([]),[warnings,warn]=useState<string[]>([])
  const [failed,fail]=useState(false)
+ const {version}=useSocialRefresh(workspace)
+ const lastSearch=useRef('')
  const [notice,message]=useState(''),[revision,reload]=useState(0),[detail,open]=useState('')
  useEffect(()=>{pinned.current=[...selection,evaluation].filter(Boolean)},[selection,evaluation])
  const day=new Date().toISOString().slice(0,10)
  useEffect(()=>{
   let live=true
-  fail(false);setPeople([]);setCandidates(null);show([]);count(0);warn([]);next(false);wait(true)
+  const key=JSON.stringify([workspace,page,query,offset,choice])
+  const clear=()=>{setPeople([]);setCandidates(null);show([]);count(0);warn([]);next(false)}
+  if(lastSearch.current!==key){clear();wait(true)}
+  fail(false)
   const timer=setTimeout(()=>commercialFeatures(workspace,page,[...new Set(pinned.current)],query,offset,choice).then(rows=>{
    if(!live)return
    if(rows.ok){
     const r=rows.value
+    lastSearch.current=key
     if(offset>=r.total&&offset){move(0);return}
     const allowed=new Set(r.rows.map(p=>p.id))
     select(old=>old.filter(id=>allowed.has(id)))
     evaluate(old=>allowed.has(old)?old:'')
     setPeople(r.rows);next(r.more);setCandidates(r.matches);show(r.visible);count(r.total);warn(r.limitations)
-   }else {fail(true);warn([rows.message])}
-  }).catch(()=>{if(live){fail(true);message('Unable to retrieve current permissions.')}}).finally(()=>{if(live)wait(false)}),180)
-  const reset=()=>{open('');setPeople([]);setCandidates(null);reload(n=>n+1)}
-  window.addEventListener('focus',reset)
-  return ()=>{live=false;clearTimeout(timer);window.removeEventListener('focus',reset)}
- },[workspace,page,query,offset,revision,choice])
+   }else {clear();fail(true);warn([rows.message])}
+  }).catch(()=>{if(live){clear();fail(true);message('Unable to retrieve current permissions.')}}).finally(()=>{if(live)wait(false)}),query?240:0)
+  const reset=()=>{live=false;clearTimeout(timer);lastSearch.current='';open('');clear();wait(true)}
+  const hide=()=>{if(document.hidden)reset()}
+  window.addEventListener('ccb:permissions-changed',reset)
+  document.addEventListener('visibilitychange',hide)
+  return ()=>{live=false;clearTimeout(timer);window.removeEventListener('ccb:permissions-changed',reset);document.removeEventListener('visibilitychange',hide)}
+ },[workspace,page,query,offset,revision,choice,version])
  const directory=useMemo(()=>new Map(people.map(row=>[row.id,profile(row,day)])),[people,day])
  const filtered=useMemo(()=>new Map(visible.flatMap(id=>{const p=directory.get(id);return p?[[id,p] as const]:[]})),[directory,visible])
  const visibleMatches=candidates?.filter(row=>filtered.has(row.id))
@@ -55,10 +67,10 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
  const selected=directory.get(detail)
  const dialog=useWorkspaceDialog(!!selected,()=>open(''),false)
  return <>
- <section className="panel match-browser"><div className="panel-head intelligence-panel-head"><div><h2 className="panel-title">{page==='Creator Comparison'?'Build your comparison':page==='Creator Evaluation'?'Find a creator':'Match creators to a campaign'}</h2>
- <p className="panel-description">Only shared profile details are shown. Unavailable metrics are excluded from comparisons.</p></div>
+ <section className="panel match-browser"><div className="panel-head intelligence-panel-head"><div><h2 className="panel-title">{page==='Creator Comparison'?'Build your comparison':page==='Creator Evaluation'?'Find a creator':'Creator recommendations'}</h2>
+</div>
  <button className="small-button" onClick={()=>navigate('Saved Creators')}>Open shortlists</button></div>
- <details open={page!=='Creator Comparison'&&page!=='Creator Evaluation'}><summary>{choice?'Campaign selected':'Match by campaign'}</summary>
+ <details><summary>{choice?'Campaign selected':'Match by campaign'}</summary>
  <CampaignPicker workspace={workspace} value={choice} onSelect={chooseCampaign}/></details>
  {(choice||query||evaluation||selection.length>0)&&<button className="small-button" onClick={()=>{setChoice('');setCandidates(null);search('');move(0);message('');select([]);open('');evaluate('')}}>Reset brief and selection</button>}
  {notice&&<p role="status">{notice}</p>}
@@ -77,16 +89,27 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
    <b aria-hidden="true">{chosen?'\u2713':'+'}</b>
   </button>
  })}</div>}
- {page!=='Creator Comparison'&&page!=='Creator Evaluation'&&<>
+ {filtered.size>0&&page!=='Creator Comparison'&&page!=='Creator Evaluation'&&<>
  {choice&&!loading&&!candidates&&<p>Matching requires a compatible current brief.</p>}
- <div className="table-wrap"><table className="data-table"><thead><tr><th>Creator</th><th data-numeric="">Followers</th><th>Campaign fit</th><th data-numeric="">Evidence coverage</th><th>Checks</th></tr></thead>
- <tbody>{(visibleMatches??Array.from(filtered.keys(),id=>({id,group:'Choose campaign',checks:[],score:null}))).map(row=>{
-  const p=filtered.get(row.id)
-  return p&&<tr key={row.id}><td><button className="small-button" onClick={()=>open(row.id)}>{p.row.name}</button></td>
-  <td data-numeric="">{p.row.values.followers??'Unavailable'}</td><td>{row.group}</td><td data-numeric="">{row.score?Math.round(100*row.score.coverage)+'%':'—'}</td><td>{row.checks.map(c=>c.key+' '+c.status+' '+c.detail).join(' · ')}</td></tr>
- })}</tbody></table></div></>}
+ <div className="creator-directory related-creators"><div className="creator-grid">
+  {[...filtered].map(([id,p])=>{
+   const match=visibleMatches?.find(row=>row.id===id)
+   const identity={name:p.row.name,category:p.row.fields.category.join(' · '),location:p.row.fields.location.join(' · '),
+    description:null,languages:p.row.fields.language,photo:null,verified:false,username:null,state:'',metrics:[]}
+   return <CreatorCard key={id} row={identity} href={workspaceHref(workspace,'Discover Creators')+'&creator='+id}
+    tools={<button type="button" className="text-action" onClick={()=>open(id)}>Review</button>}>
+    {choice&&match&&<div className="match-summary">
+     <strong>{match.group}</strong>
+     {match.score&&<span>Evidence coverage · {Math.round(100*match.score.coverage)}%</span>}
+     {match.checks.length>0&&<details><summary>Checks</summary>{match.checks.map(c=><p key={c.key}>{c.key} · {c.status} · {c.detail}</p>)}</details>}
+    </div>}
+    {commercialInstagramDisclosure&&p.row.values.followers!=null&&<p>Followers · {p.row.values.followers}</p>}
+   </CreatorCard>
+  })}
+ </div></div></>}
  {selected&&<div className="dialog-backdrop"><section ref={dialog.panel} className="dialog-card" role="dialog" aria-modal="true" aria-label="Professional profile"><h2>{selected.row.name}</h2>
- <p>{[...selected.row.fields.category,...selected.row.fields.location].join(' · ')}</p><p>Followers · {selected.row.values.followers??'Unavailable'}</p>
+ <p>{[...selected.row.fields.category,...selected.row.fields.location].join(' · ')}</p>{selected.row.values.followers!==undefined&&<p>Followers · {selected.row.values.followers}</p>}
+ <a className="small-button primary" href={workspaceHref(workspace,'Discover Creators')+'&creator='+detail}>View Full Profile</a>
  <button className="small-button" onClick={()=>{select(old=>changeComparison(old,directory,detail));open('')}} disabled={!selection.includes(detail)&&selection.length>=4}>{selection.includes(detail)?'Remove from comparison':'Add to comparison'}</button>
  <button className="small-button" onClick={()=>{open('');void save(detail)}}>Save creator</button>
  <button className="small-button" onClick={()=>open('')}>Close</button></section></div>}

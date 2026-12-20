@@ -75,15 +75,17 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   }
  },[])
  useEffect(()=>{
-  let live=true
+  let live=true,reading=false
   const load=()=>{
-   if(disconnecting.current)return
+   if(disconnecting.current||reading)return
+   reading=true
    const current=++request.current
    return instagramPage(workspace,page).then(r=>{
    if(!live||request.current!==current)return
    if(r.ok){setLoadError('');if(r.value.data.state!=='disconnected')setDisconnected(false);message(m=>m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
    else{setData(null);setLoadError(r.message)}
   }).catch(()=>{if(live&&request.current===current){setData(null);setLoadError('Unable to load Instagram settings.')}})
+    .finally(()=>{reading=false})
   }
   const timer=setTimeout(load,0)
   const resume=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void load()}}

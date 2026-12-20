@@ -21,8 +21,20 @@ export async function getNetwork(workspace:string,list:NetworkList,kind:NetworkK
  return social(subject=>{
   const id=requiredId(workspace)
   if(!networkLists.includes(list)||!networkKinds.includes(kind))throw Error()
-  return withWorkspaceReader(workspacePool(),subject,async db=>pageResult((await db.query<NetworkPerson>(
-   'select * from ccb_private.p03_network($1,$2,$3,$4,$5)',[id,list,kind,searchText(query),optionalId(after)])).rows))
+  return withWorkspaceReader(workspacePool(),subject,async db=>{
+   let filter=kind
+   if(list==='discover'&&(kind==='all'||kind==='creator')){
+    const viewer=await requireFeature(db,id,'Connections')
+    // Commercial creator searches go through the active-only directory. Scope
+    // the other participant kind before the P03 cursor and limit are applied.
+    if(viewer.kind!=='creator'){
+     if(kind==='creator')return pageResult<NetworkPerson>([])
+     filter=viewer.kind==='brand'?'agent':'brand'
+    }
+   }
+   return pageResult((await db.query<NetworkPerson>(
+    'select * from ccb_private.p03_network($1,$2,$3,$4,$5)',[id,list,filter,searchText(query),optionalId(after)])).rows)
+  })
  })
 }
 export async function changeRelationship(workspace:string,target:string,action:Action,revision:string,operation:string){

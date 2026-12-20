@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CCB India · F05 corrections</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#132747;font:15px/1.5 system-ui,sans-serif}
+header,main{width:min(1780px,95%);margin:auto}header{display:flex;align-items:center;gap:22px;padding:22px 0 14px;border-bottom:1px solid #d1d9e6}
+header img{width:146px}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-.04em;margin:0}header span{margin-left:auto;color:#845307;font-weight:620}
+form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 0}
+label{display:grid;gap:5px;color:#465871;font-weight:600;font-size:13px}select,button,a{font:inherit}
+select,button{padding:10px 15px;border:1px solid #acbacd;border-radius:9px;background:white;color:inherit;cursor:pointer;min-height:42px}
+select{font-size:15px}button{background:#102e59;color:white;border-color:transparent}button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ba7d19;outline-offset:2px}
+#count{margin-left:auto;color:#506481;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:white;border-radius:13px;border:1px solid #d9e1ed;overflow:hidden}
+figcaption{padding:11px 16px;font-weight:660;border-bottom:1px solid #d9e1ed}figcaption em{float:right;color:#52617a;font-style:normal;font-weight:400;font-size:13px}
+figure img{display:block;max-width:100%;max-height:81vh;margin:auto}
+p{margin:4px 0 15px;color:#445970;max-width:100ch}
+footer{font-size:13px;color:#50617a;margin:20px 0}
+a{color:#183f79}
+@media(max-width:780px){section{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}header span{margin:0;width:100%}label{width:100%}select{width:100%}}
+section.single{grid-template-columns:minmax(0,1fr)}[hidden]{display:none}figure a{display:block}figure img{object-fit:contain}section.single figure{width:100%}section.single img{max-height:83vh}</style>
+<header><img src="../../../public/brand/ccb-india.webp" alt="CCB India"><h1>F05 · Corrections</h1><span>Internal test accounts · Keep private</span></header>
+<main>
+
+<form onsubmit="return false">
+
+<label>Screen<select id="screen"></select></label>
+<label>Viewport<select id="view"></select></label>
+<output id="count" aria-live="polite"></output><button id="back" type="button">← Previous</button><button id="next" type="button">Next →</button>
+</form>
+<p id="note"></p>
+<section><figure><figcaption>Before <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Original layout"></a></figure>
+<figure><figcaption>After <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Updated layout"></a></figure></section>
+<footer>Captured in Chrome with the authorized internal project. Data and import status may change between captures. The gallery contains no simulated profile responses. <a href="README.md">Read the implementation report</a></footer>
+</main>
+<script>
+const items=[["Sharing preview","before-creator-preview-02","latest-creator-preview-02","The earlier capture shows both permissions on. The later account read shows only Audience enabled. The preview follows the saved selection at capture time."],["Full profile",null,"latest-creator-full-02","The Creator can inspect the same selected measurements on the expanded profile."],["Countries",null,"latest-creator-countries-02","The audience selector switches between permitted follower distributions."],["Saved switches",null,"latest-creator-sharing-02","Genuine Creator 02 controls. Sharing also contains a separate private dashboard for the account owner."],["Both groups off",null,"latest-creator-off","Creator 01 has no selected analytics. Only the professional identity appears."],["Account change","before-creator-shared-02","after-creator-notice-02","Controlled reproduction using two authorized accounts in one browser. A second sign-in replaced the session. The earlier tab previously showed a membership error on reload. It now identifies the account change and hides the old workspace."],["Reload after account change","before-creator-shared-02","after-creator-shared-02","Once the account change was confirmed, a reload opened the signed-in account without carrying over the former role."],["Creator idle","before-creator-idle-02","final-creator-idle-02","The earlier run remained open at 36 seconds. The corrected run remained open at 310 seconds. No standalone 30-second denial was observed."],["Creator restored","before-creator-login-02","final-creator-restored-02","Initial sign-in and the same Creator after idle, tab return, navigation and reload."],["Brand idle",null,"final-brand-idle","Signed-in Brand after 310 seconds."],["Brand restored",null,"final-brand-restored","Brand Overview after tab return, navigation and reload."],["Agency idle",null,"final-agent-idle","Signed-in Agency after 310 seconds."],["Agency restored",null,"final-agent-restored","Agency Overview after tab return, navigation and reload."]]
+const byId=id=>document.getElementById(id)
+const pick=byId('screen'),view=byId('view')
+pick.replaceChildren(...items.map(([label],i)=>new Option(label,i)))
+view.replaceChildren(...['Desktop · Light','Desktop · Dark','Tablet · Dark','Mobile · Light'].map((label,i)=>new Option(label,["1440","1440-dark","820-dark","375"][i])))
+function show(){
+ const i=pick.selectedIndex
+ const [name,before,after,note]=items[i]
+ byId('count').value=(i+1)+' / '+items.length
+ byId('back').disabled=!i
+ byId('next').disabled=i===items.length-1
+ byId('note').textContent=note
+ document.querySelector('section').classList.toggle('single',!before)
+ document.querySelectorAll('figure').forEach((f,n)=>{
+ const key=n?after:before
+ f.hidden=!key
+ if(!key)return
+ const path='verification/'+key+'-'+view.value+'.jpg'
+ f.querySelector('a').href=path
+ const img=f.querySelector('img')
+ img.src=path
+ img.alt=name+' · '+(n?'After':'Before')+' · '+view.selectedOptions[0].text
+ })
+}
+byId('back').onclick=()=>{pick.selectedIndex--;show()}
+byId('next').onclick=()=>{pick.selectedIndex++;show()}
+view.onchange=pick.onchange=show
+show()
+</script></html>

@@ -3,13 +3,13 @@
 @media screen {
  :root{
   --step-1:4px;--step-2:8px;--step-3:12px;--step-4:16px;--step-5:20px;--step-6:24px;
-  --control-h:40px;--compact-h:36px;--control-r:10px;--panel-r:16px;
+  --control-h:38px;--compact-h:34px;--control-r:9px;--panel-r:15px;
   --line:color-mix(in srgb,var(--foreground) 19%,var(--card));
   --subtle:color-mix(in srgb,var(--foreground) 4%,var(--card));
   --raised:0 1px 2px #15183008,0 4px 14px #15183003;
   --scrim:rgb(11 15 35 / .46);--quiet-accent:color-mix(in srgb,var(--primary) 8%,var(--card));
  }
- html.dark{--raised:0 1px 2px #0002;--scrim:#070912a8;--line:#4d566e;--subtle:#222736}
+ html.dark{--raised:0 1px 2px #0002;--scrim:#070912a8;--line:#435674;--subtle:#1b2b43}
  body{font-family:var(--font-geist-sans),system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
  body :is(button,input,select,textarea,summary){font-family:inherit;letter-spacing:normal}
  body :where(button,select,input[type=checkbox],input[type=radio],summary):not(:disabled){cursor:pointer}
@@ -94,7 +94,7 @@
  body .app-shell .ig-signals{container-type:inline-size}
  @media(hover:hover){
   body :is(.app-shell,dialog,form) :is(.small-button,[data-slot=button]):enabled:hover,body .app-shell a.small-button:hover{background:var(--subtle);color:var(--foreground);border-color:var(--input)}
-  body :is(.app-shell,dialog,form) :is(.small-button.primary,[data-variant=default]):enabled:hover{background:#452bb6;color:white;border-color:#452bb6}
+  body :is(.app-shell,dialog,form) :is(.small-button.primary,[data-variant=default]):enabled:hover{background:#1d487f;color:white;border-color:#1d487f}
   body .app-shell :is(.audience-tabs,.toolkit-tabs) button:hover{background:var(--card);color:var(--primary)}
   body .app-shell button[data-tone=danger]:enabled:hover{color:var(--destructive);border-color:currentColor;background:var(--danger-bg)}
  }

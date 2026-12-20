@@ -16,7 +16,7 @@ import { signOut } from '@/app/login/actions'
 import { authenticatedPages, workspaceHref } from '@/lib/foundation/workspace-navigation'
 import type { AuthenticatedWorkspaceContext } from '@/lib/foundation/workspace-context'
 
-export function IdentityWorkspace({context,status}:{context:AuthenticatedWorkspaceContext;status?:string}){
+export function IdentityWorkspace({context,status,binding}:{binding:string;context:AuthenticatedWorkspaceContext;status?:string}){
   const router=useRouter()
   const [mobile,setMobile]=useState(false)
   const [search,setSearch]=useState(false)
@@ -48,8 +48,27 @@ export function IdentityWorkspace({context,status}:{context:AuthenticatedWorkspa
     setSearch(false)
     setQuery('')
   }
-  const notices=useInbox(current.participant_id,page,go)
+  const notices=useInbox(current.participant_id,page,go,binding)
+  // Login initially selects a role. Pin the authorized participant for reloads
+  // even if membership ordering later changes.
+  useEffect(()=>{
+    if(notices.access)return
+    const url=new URL(location.href)
+    if(!url.searchParams.has('participant')&&url.searchParams.get('workspace')===current.kind){
+      url.searchParams.set('participant',current.participant_id)
+      history.replaceState(null,'',url)
+    }
+  },[current.participant_id,current.kind,notices.access])
   const role=current.kind==='agent'?'Agency':current.kind[0].toUpperCase()+current.kind.slice(1)
+  if(notices.access){
+    const login=current.kind==='creator'?'/login':'/'+current.kind+'-access'
+    return <main className="creator-empty" role="alert">
+      <h2>{notices.access==='changed'?'Account changed':notices.access==='expired'?'Session ended':'Workspace access changed'}</h2>
+      <p>{notices.access==='changed'?'Another account signed in to this browser. Open the current account or sign in again to return to this workspace.':'Sign in again to check your current access.'}</p>
+      {notices.access==='changed'&&<a className="small-button primary" href="/">Open current account</a>}
+      <a className="small-button" href={login}>Sign in as {role}</a>
+    </main>
+  }
   const name=context.profile?.display_name??current.display_name
   const quick=current.kind==='creator'
     ? [['Overview','Overview'],['Audience Intelligence','Audience'],['Content Studio','Content'],['Brand Opportunities','Opportunities'],['Settings','Settings']] as const

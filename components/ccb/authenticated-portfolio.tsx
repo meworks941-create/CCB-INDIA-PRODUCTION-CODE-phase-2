@@ -1,9 +1,11 @@
 'use client'
 import {useSocialRefresh} from './use-social-refresh'
+import {workspaceHref} from '@/lib/foundation/workspace-navigation'
 import {PrivateVisuals} from './private-visuals'
+import {InternalSharing,invalidateDirectory} from './internal-sharing'
 import {SharingPreferences} from './sharing-preferences'
 import {BrandPermissions} from './brand-permissions'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ownPortfolio,viewPortfolio,updatePortfolioDraft} from '@/app/social/portfolio-actions'
 import {SafePortfolio} from './safe-portfolio'
 import {Button} from '@/components/ui/button'
@@ -28,14 +30,20 @@ export function PublishedPortfolioPreview({workspace,owner,version=0,kit=false}:
 const sections=portfolioSections.filter(x=>x!=='collaborations')
 export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:string}){
  const [draft,setDraft]=useState<PortfolioRecord|null>()
- const [view,setView]=useState<'draft'|'publication'|'connected'|'not-connected'|'kit'>(page==='View as Brand'?'not-connected':page==='Media Kit'?'kit':'draft')
+ const [view,setView]=useState<'draft'|'publication'|'connected'|'not-connected'|'kit'>(page==='Media Kit'?'kit':'draft')
  const [projection,setProjection]=useState<PortfolioProjection|null>()
  const {version}=useSocialRefresh(workspace)
  const [status,setStatus]=useState(''),[busy,setBusy]=useState(false)
  const [revision,refresh]=useState(0)
+ // A successful save has already read the committed revision. Only skip
+ // that exact refresh, never a new workspace, retry or permission event.
+ const confirmed=useRef<{workspace:string;version:number;revision:number}|null>(null)
  const defaults=initialPortfolioSettings(workspace)
  useEffect(()=>{
   if(busy)return
+  const last=confirmed.current
+  confirmed.current=null
+  if(last?.workspace===workspace&&last.version===version&&last.revision===revision)return
   let active=true
   void ownPortfolio(workspace).then(row=>{if(active)setDraft(old=>old&&row&&old.owner===row.owner&&old.revision===row.revision?old:row)}).catch(()=>{if(active)setDraft(null)})
   return()=>{active=false}
@@ -54,16 +62,23 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
   try{
    const result=await updatePortfolioDraft(data)
    if(result.ok){
+    if(['consent','publish','unpublish'].includes(String(data.get('command'))))invalidateDirectory(workspace)
     const updated=await ownPortfolio(workspace)
     setDraft(updated)
-    if(updated?.owner===workspace)committed?.()
+    if(updated?.owner===workspace){
+     confirmed.current={workspace,version,revision}
+     committed?.()
+    }
    }
    setStatus(result.message)
   }catch{setStatus('The request could not be completed.')}
   finally{setBusy(false)}
  }
  if(draft===undefined)return <p role="status">Loading portfolio...</p>
- if(!draft||draft.owner!==workspace)return <div role="status">Your portfolio is unavailable. <button className="small-button" onClick={()=>refresh(v=>v+1)}>Try again</button></div>
+ if(!draft||draft.owner!==workspace)return <>
+  <div role="status">Your portfolio is unavailable. <button className="small-button" onClick={()=>refresh(v=>v+1)}>Try again</button></div>
+  {page==='Sharing'&&<InternalSharing key={workspace} workspace={workspace} dirty/>}
+ </>
  const hidden=<><input type="hidden" name="workspace" value={workspace}/><input type="hidden" name="revision" value={draft.revision}/></>
  const list=(key:string)=>Array.isArray(draft.details[key])?(draft.details[key] as string[]).join('\n'):''
  const enabled=(key:string,value:string,fallback:readonly string[])=>Array.isArray(draft.details[key])?(draft.details[key] as string[]).includes(value):fallback.includes(value)
@@ -71,7 +86,7 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
   <div className="toolkit-tabs" aria-label="Portfolio and media kit views">{([['draft','Portfolio editor'],['publication','Published portfolio'],['not-connected','Preview not connected'],['connected','Preview connected'],['kit','Media kit']] as const).map(([key,label])=><button key={key} onClick={()=>setView(key)} className={key===view?'selected':''} aria-pressed={key===view}>{label}</button>)}</div>
   {draft.published&&(view==='publication'||view==='kit')&&<a className="text-action" href={(view==='kit'?'/media-kit/':'/portfolio/')+workspace}>Open authenticated {view==='kit'?'media kit':'portfolio'}</a>}
  </>
- const consent=<SharingPreferences key={'preferences:'+workspace} workspace={workspace} revision={draft.revision} initial={draft.metrics} busy={busy} save={save} status={page==='Sharing'?status:''}/>
+ const consent=<SharingPreferences recipients={page==='Sharing'?dirty=><InternalSharing key={workspace+':'+draft.revision} dirty={dirty} workspace={workspace}/>:undefined} key={'preferences:'+workspace} workspace={workspace} revision={draft.revision} initial={draft.metrics} busy={busy} save={save} status={page==='Sharing'?status:''}/>
  const editor=<>
   {portfolioViews}
   {status&&page!=='Sharing'&&view!=='draft'&&<p role="status">{status}</p>}
@@ -108,11 +123,7 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
  </>
  return <div className={page==='Sharing'?'authenticated-panels studio-sharing':'authenticated-panels'}>
   {page==='Sharing'&&<><div className="vi-sharing"><PrivateVisuals key={workspace} workspace={workspace}/>
-   <aside>{consent}<button className="vi-preview" type="button" onClick={e=>{
-    setView('connected')
-    const panel=e.currentTarget.closest('.studio-sharing')?.querySelector('details.portfolio-options')
-    if(panel instanceof HTMLDetailsElement){panel.open=true;panel.scrollIntoView({block:'start'})}
-   }}>Preview as a connected Brand &rarr;</button></aside></div>
+   <aside>{consent}<a className="vi-preview" href={workspaceHref(workspace,'View as Brand')}>View as Brand &rarr;</a></aside></div>
    <BrandPermissions key={'requests:'+workspace} workspace={workspace} side="creator" enabled={draft.metrics.includes('followers')}/></>}
   {page==='Sharing'?<details className="panel portfolio-options"><summary>Portfolio and media kit</summary>{editor}</details>:editor}
  </div>

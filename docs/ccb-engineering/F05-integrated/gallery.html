@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CCB India · F05 visual review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#132747;font:15px/1.5 system-ui,sans-serif}
+header,main{width:min(1780px,95%);margin:auto}header{display:flex;align-items:center;gap:22px;padding:22px 0 14px;border-bottom:1px solid #d1d9e6}
+header img{width:146px}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-.04em;margin:0}header span{margin-left:auto;color:#845307;font-weight:620}
+form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 0}
+label{display:grid;gap:5px;color:#465871;font-weight:600;font-size:13px}select,button,a{font:inherit}
+select,button{padding:10px 15px;border:1px solid #acbacd;border-radius:9px;background:white;color:inherit;cursor:pointer;min-height:42px}
+select{font-size:15px}button{background:#102e59;color:white;border-color:transparent}button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ba7d19;outline-offset:2px}
+#count{margin-left:auto;color:#506481;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:white;border-radius:13px;border:1px solid #d9e1ed;overflow:hidden}
+figcaption{padding:11px 16px;font-weight:660;border-bottom:1px solid #d9e1ed}figcaption em{float:right;color:#52617a;font-style:normal;font-weight:400;font-size:13px}
+figure img{display:block;max-width:100%;max-height:81vh;margin:auto}
+p{margin:4px 0 15px;color:#445970;max-width:100ch}
+footer{font-size:13px;color:#50617a;margin:20px 0}
+a{color:#183f79}
+@media(max-width:780px){section{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}header span{margin:0;width:100%}label{width:100%}select{width:100%}}
+section.single{grid-template-columns:minmax(0,1fr)}[hidden]{display:none}figure a{display:block}figure img{object-fit:contain}section.single figure{width:100%}section.single img{max-height:83vh}</style>
+<header><img src="../../../public/brand/ccb-india.webp" alt="CCB India"><h1>F05 · Integrated review</h1><span>Internal test accounts · Keep private</span></header>
+<main>
+
+<form onsubmit="return false">
+<label>Workspace<select id="role"><option value="brand">Brand</option><option value="agent">Agency</option><option value="creator">Creator</option></select></label>
+<label>Screen<select id="screen"></select></label>
+<label>Viewport<select id="view"></select></label>
+<output id="count" aria-live="polite"></output><button id="back" type="button">← Previous</button><button id="next" type="button">Next →</button>
+</form>
+<p id="note"></p>
+<section><figure><figcaption>Before final integration <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Original layout"></a></figure>
+<figure><figcaption>Integrated <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Updated layout"></a></figure></section>
+<footer>Captured in Chrome with the authorized internal project. Data and import status may change between captures. The gallery contains no simulated profile responses. <a href="README.md">Read the implementation report</a></footer>
+</main>
+<script>
+const pages={"brand":{"Discover creators":{"key":"discovery","paired":true},"Connected profile":{"key":"profile","paired":true},"Recommendations":{"key":"recommendations","paired":true},"Profile before connecting":{"key":"profile-alt5","paired":false},"Campaign fit":{"key":"ranking","paired":false}},"agent":{"Discover creators":{"key":"discovery","paired":true},"Connected profile":{"key":"profile","paired":true},"Recommendations":{"key":"recommendations","paired":true},"Creator 02 - Before connecting":{"key":"nonmember","paired":false},"Campaign fit":{"key":"ranking","paired":false}},"creator":{"View as Brand":{"key":"preview","paired":true},"Sharing":{"key":"sharing","paired":true},"Full profile":{"key":"full","paired":false},"Private insights":{"key":"insights","paired":false},"Content Studio · Trends":{"key":"trends","paired":false},"Creator 02 - Both switches on":{"key":"preview-alt1","paired":false},"Creator 02 - Full profile":{"key":"full-alt1","paired":false},"Creator 02 · Sharing":{"key":"sharing-alt1","paired":false},"Creator 02 · Private insights":{"key":"insights-alt1","paired":false},"Unlisted creator":{"key":"preview-alt2","paired":false},"Instagram connection":{"key":"overview-alt2","paired":false}}}
+const sizes={'1440':'Desktop · Light · 1440','820-dark':'Tablet · Dark · 820','375':'Mobile · Light · 375','1440-dark':'Desktop · Dark · 1440'}
+const byId=id=>document.getElementById(id)
+const role=byId('role'),screen=byId('screen'),view=byId('view'),count=byId('count')
+const all=Object.entries(pages).flatMap(([kind,list])=>Object.keys(list).map(name=>[kind,name]))
+const pos=()=>all.findIndex(([kind,name])=>role.value===kind&&screen.value===name)
+function show(){
+ const index=pos()
+ count.value=(index+1)+' / '+all.length
+ byId('back').disabled=!index
+ byId('next').disabled=index===all.length-1
+ const {key,paired}=pages[role.value][screen.value]
+ document.querySelector('section').classList.toggle('single',!paired)
+ const file=role.value+'-'+key+'-'+view.value+'.jpg'
+ document.querySelectorAll('figure a').forEach((a,i)=>{
+  a.parentElement.hidden=!i&&!paired
+  if(!i&&!paired){a.firstChild.removeAttribute('src');return}
+  a.href='verification/'+(i?'after-':'before-')+file
+  a.firstChild.src=a.href
+  a.firstChild.alt=(i?'Updated ':'Original ')+role.selectedOptions[0].text+' '+screen.value+' '+sizes[view.value]
+ })
+ byId('note').textContent=paired?'Same internal account and viewport. Both captures use the installed database. The left image shows the earlier application build.':
+ key.startsWith('insights')?'Private creator analytics. These charts are visible only to the authorized creator.':
+ key.startsWith('profile-alt')||key==='nonmember'?'An eligible creator can be viewed before a CCB connection. Messaging remains restricted.':
+ key==='overview-alt2'?'The read-only test server deliberately omits provider credentials. No connection was changed.':
+ 'Integrated application · This view has no matching baseline capture.'
+}
+function choose(){
+ const old=view.value
+ view.replaceChildren(...["1440","1440-dark","820-dark","375"].map(key=>new Option(sizes[key],key)))
+ if([...view.options].some(o=>o.value===old))view.value=old
+ show()
+}
+function load(name){
+ screen.replaceChildren(...Object.keys(pages[role.value]).map(s=>new Option(s,s)))
+ if(name)screen.value=name
+ choose()
+}
+function step(n){const p=all[pos()+n];if(p){role.value=p[0];load(p[1])}}
+byId('back').onclick=()=>step(-1)
+byId('next').onclick=()=>step(1)
+role.onchange=()=>load()
+screen.onchange=choose
+view.onchange=show
+load()
+</script>
+</html>

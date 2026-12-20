@@ -2,6 +2,7 @@
 import {workspaceHref} from '@/lib/foundation/workspace-navigation'
 import {useEffect,useState} from 'react'
 import {changeShortlist,shortlistPage} from '@/app/commercial/actions'
+import {CreatorCard} from './creator-profile'
 import {CampaignPicker} from './campaign-picker'
 
 type Page=Extract<Awaited<ReturnType<typeof shortlistPage>>,{ok:true}>['value']
@@ -49,7 +50,12 @@ export function AuthenticatedShortlists({workspace,editable}:{workspace:string;e
  <button className="small-button" disabled={busy} onClick={()=>{if(window.confirm('Delete this shortlist and its memberships?'))void apply({list,revision:active.revision,action:'delete'})}}>Delete shortlist</button></>}</details>}
  {status&&<p role="status">{status}</p>}
  {!page&&(failed?<button className="small-button" onClick={()=>{setStatus('');setVersion(n=>n+1)}}>Retry</button>:<p role="status">Loading shortlist…</p>)}
- {page?.members.map(m=><label className="setting-row" key={m.id}><input type="checkbox" disabled={busy} aria-label={'Select '+m.name} checked={selected.includes(m.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/><strong>{m.name}</strong><span>{m.category}</span></label>)}
+ {!!page?.members.length&&<div className="creator-directory related-creators"><div className="creator-grid">
+ {page.members.map(m=><CreatorCard key={m.id} row={{...m,photo:null,username:null,languages:[],verified:false,metrics:[]}}
+   href={m.discoverable?workspaceHref(workspace,'Discover Creators')+'&creator='+m.id:undefined}
+   tools={<label className="select-creator"><input type="checkbox" disabled={busy} aria-label={'Select '+m.name} checked={selected.includes(m.id)}
+    onChange={e=>setSelected(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/>Select</label>}/>)}
+ </div></div>}
  {page&&!page.members.length&&<p>No visible creators in this list.</p>}
  {active?.campaign_id&&<a className="small-button" href={workspaceHref(workspace,'Budget optimizer')+'&campaign='+active.campaign_id}>Plan budget</a>}
  {selected.length>0&&<button className="small-button" disabled={busy} onClick={()=>setSelected([])}>Clear selection ({selected.length})</button>}

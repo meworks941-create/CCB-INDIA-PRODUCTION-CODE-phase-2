@@ -6,10 +6,11 @@ import { authenticatedPage } from './workspace-navigation'
 import { workspacePool, workspaceContext, withWorkspaceReader } from './reader'
 
 export async function currentWorkspace(participant?: string, kind?: string, requestedPage?:string) {
-  const actor = await verifiedSubject()
-  if (!actor) return { state: 'signed-out' } as const
-  let stage = 'connection'
+  let stage = 'session'
   try {
+    const actor = await verifiedSubject(true)
+    if (!actor) return { state: 'signed-out' } as const
+    stage = 'connection'
     return await withWorkspaceReader(workspacePool(), actor.subject, async db => {
       stage = 'membership'
       const context=await workspaceContext(db,participant,kind)

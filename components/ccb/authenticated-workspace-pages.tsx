@@ -1,4 +1,4 @@
-import {commercialInstagramDisclosure} from '@/lib/release-scope'
+import {CreatorDiscovery,BrandPreview} from './creator-discovery'
 import { useMemo,useEffect,useState } from 'react'
 import {PublicationActivity,WorkspaceGuide} from './workspace-guide'
 import {ContractInsights,insightPages} from './contract-insights'
@@ -61,7 +61,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
   window.addEventListener('focus',load)
   return ()=>{live=false;window.removeEventListener('focus',load)}
  },[current.participant_id,current.kind,page])
- const portfolio=['My Portfolio','Portfolio Builder','Media Kit','View as Brand','Sharing'].includes(page)
+ const portfolio=['My Portfolio','Portfolio Builder','Media Kit','Sharing'].includes(page)
  const network=needsProfessionalDirectory(page)
  const campaigns=page==='Campaigns' && current.kind!=='creator'
  const opportunities=current.kind==='creator' && ['Campaigns','Opportunities','Brand Opportunities'].includes(page)
@@ -77,14 +77,14 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
  const notes=current.kind==='creator'?
   page==='Templates'?'template':page==='Profitability'?'expense':['Pricing & quotes','Quotations','Pricing'].includes(page)?'quotation':null:
   ['Content Studio','Drafts','Content Calendar'].includes(page)?'brief':null
- const integrated=page==='Portfolio activity'||page==='Copilot'||insightPages.includes(page)||notes||page==='Notifications'||finance||compare||analytics||portfolio||network||shortlists||planning||calendar||page==='Messages'||page==='Safety reports'||campaigns||opportunities||applications||negotiations||execution&&page!=='Content Studio'
+ const integrated=page==='View as Brand'||page==='Portfolio activity'||page==='Copilot'||insightPages.includes(page)||notes||page==='Notifications'||finance||compare||analytics||portfolio||network||shortlists||planning||calendar||page==='Messages'||page==='Safety reports'||campaigns||opportunities||applications||negotiations||execution&&page!=='Content Studio'
  if(page==='Overview'){
   if(current.kind==='creator')return <InstagramWorkspace key={'InstagramWorkspace:'+current.participant_id} workspace={current.participant_id} page={page} onNavigate={onNavigate}/>
   if(!overview)return <section className="panel panel-spaced studio-load" aria-busy={!overviewFailed} role="status">{overviewFailed?'Workspace overview unavailable. Refresh to try again.':'Loading workspace overview…'}</section>
   return <><BrandOverview canonicalSide={current.kind} canonicalNegotiations={overview?.negotiations} brandName={name} dashboard={overview.view} campaigns={[]} applications={[]} negotiationRecords={[]} now={now} onNavigate={onNavigate}/>
-   {overview?.coverage&&<section className="panel panel-spaced"><div className="panel-head intelligence-panel-head"><div>
+   {overview.coverage&&<section className="panel panel-spaced"><div className="panel-head intelligence-panel-head"><div>
     <h2 className="panel-title">Creator discovery</h2>
-    <p className="panel-description">{overview.coverage.profiles} profiles in view · {commercialInstagramDisclosure?overview.coverage.measured+' with current shared follower counts':'Instagram sharing paused for provider review'}</p></div>
+    <p className="panel-description">{overview.coverage.profiles} eligible {overview.coverage.profiles===1?'creator':'creators'}</p></div>
     <button className="small-button" onClick={()=>onNavigate('Discover Creators')}>Discover Creators</button></div></section>}
    {current.kind==='agent' && <div className="b01-dashboard-grid b01-secondary-grid">
     <UnavailablePanel title="Brand discovery" detail="Discover Brands visible to this Agency workspace." action="Discover brands" onAction={()=>onNavigate('Discover Brands')}/>
@@ -122,7 +122,9 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
   {negotiations && <AuthenticatedNegotiations key={'AuthenticatedNegotiations:'+current.participant_id} workspace={current.participant_id} creator={current.kind==='creator'} name={name}/>}
   {page==='Content Studio'?<details className="panel studio-review"><summary>Collaboration work and approvals</summary>{executionPanel}</details>:executionPanel}
   {campaigns && <AuthenticatedCampaigns key={'AuthenticatedCampaigns:'+current.participant_id} workspace={current.participant_id} name={name} side={current.kind as 'brand'|'agent'} canEdit={current.member_role==='owner'}/>}
-  {network && <AuthorizedConnections workspace={current.participant_id} side={current.kind} page={page}/>}
+  {page==='View as Brand'&&current.kind==='creator'&&<BrandPreview workspace={current.participant_id}/>}
+  {page==='Discover Creators'&&current.kind!=='creator'&&<CreatorDiscovery workspace={current.participant_id}/>}
+  {network && page!=='Discover Creators' && <AuthorizedConnections workspace={current.participant_id} side={current.kind} page={page}/>}
   {page==='Messages' && <AuthenticatedMessaging workspace={current.participant_id}/>}
   {finance&&<AuthenticatedFinance key={'AuthenticatedFinance:'+current.participant_id+page} workspace={current.participant_id} page={page}/>} 
   {page==='Access requests' && <section className="panel">{current.kind==='brand'?<a className="text-action" href={'/brand-verification?organization='+current.participant_id}>Open your access requests</a>:<><p>Verification requests are available to Brand organizations. Manage professional invitations in Connections.</p><button className="small-button" onClick={()=>onNavigate('Connections')}>Open connections</button></>}</section>}
@@ -148,7 +150,7 @@ function ProfessionalSettings({context}:{context:AuthenticatedWorkspaceContext})
      {['Connections','Messages','Notifications',...(current.kind==='creator'?['Sharing','My Portfolio','View as Brand']:[])].map(page=>
       <a key={page} className="small-button" href={workspaceHref(current.participant_id,page)}>{page==='Sharing'?'Analytics permissions':page==='My Portfolio'?'Portfolio visibility':page==='Connections'?'Connections & blocking':page==='Messages'?'Chat preferences':page}</a>)}
     </div>
-    {current.kind!=='creator'&&<p>{current.kind==='agent'?'Agency connections do not include private Creator analytics.':'Private Instagram analytics are paused pending provider review. Organization verification does not grant access.'}</p>}
+    {current.kind!=='creator'&&<p>Creator analytics appear when sharing permission and recipient authorization are current.</p>}
    </section>
   </section>
   <section className="panel authenticated-profile"><div className="panel-head"><h2 className="panel-title">Professional profile</h2></div>

@@ -5,8 +5,7 @@ import {identityTransaction} from '@/lib/foundation/profile.server'
 import {requiredId} from '@/lib/foundation/social-input'
 import {internalRuntime} from '@/lib/finance/access'
 import {permits,requireFeature,type Access} from '@/lib/instagram/access'
-import type {Category} from '@/lib/notifications/policy'
-import {destinations,filterValid,validInstruction,type Inbox,type Instruction,type Operations} from '@/lib/notifications/canonical'
+import {destinations,validInstruction,type Instruction,type Operations} from '@/lib/notifications/canonical'
 
 async function authorized<T>(task:(sub:string)=>Promise<T>){
  try{
@@ -16,13 +15,6 @@ async function authorized<T>(task:(sub:string)=>Promise<T>){
  }catch{return null}
 }
 const exclude=(access:Access)=>destinations.filter(page=>page!=='Brand access'&&!permits(access,page))
-export async function readNotices(workspace:string,category:Category|'',unread:boolean,offset:number){
- return authorized(sub=>withWorkspaceReader(workspacePool(),sub,async db=>{
-  if(!filterValid(category,unread,offset))throw Error()
-  const access=await requireFeature(db,requiredId(workspace),'Notifications')
-  return (await db.query<{data:Inbox}>('select ccb_private.p15_inbox($1,$2,$3,$4,$5) data',[workspace,category,unread,offset,exclude(access)])).rows[0].data
- }))
-}
 export async function changeNotice(workspace:string,input:Instruction){
  return authorized(sub=>identityTransaction(sub,async db=>{
   if(!validInstruction(input))throw Error()

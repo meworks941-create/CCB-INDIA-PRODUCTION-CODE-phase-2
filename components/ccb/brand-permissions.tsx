@@ -47,7 +47,7 @@ export function BrandPermissions({workspace,side,enabled=false}:{workspace:strin
  return <section className="panel panel-spaced" data-consent={side}>
   <div className="panel-head"><h2 className="panel-title">{side==='brand'?'Creator permissions':'Brand requests'}</h2>
    <button className="small-button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh requests</button></div>
-  {side==='brand'&&<p className="panel-description">Only connected Brands can request a follower count. Instagram sharing stays paused even with approval.</p>}
+  {side==='brand'&&<p className="panel-description">Only connected Brands can request a follower count. Directory sharing requires separate creator approval.</p>}
   {side==='creator'&&<p>Only connected Brand owners can request your follower count. Turning off Followers or disconnecting cancels approval.</p>}
   {records===undefined?<p role="status">Loading requests…</p>:records===null?<p role="status">Requests unavailable. Only the workspace owner can manage these permissions.</p>:<>
    {!records.rows.length&&<p>No eligible connections on this page.</p>}

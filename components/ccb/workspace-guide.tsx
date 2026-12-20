@@ -18,7 +18,7 @@ export function WorkspaceGuide({kind,go}:{kind:Workspace;go:(page:string)=>void}
   'Campaign reporting':'Compare delivery and publication. Choose a campaign to save an objective and date range.',
   'Discover Brands':'Find organizations and request professional connections.',
   'Discover Creators':'Search professional profiles. A connection does not automatically grant analytics.',
-  'View as Brand':'Check your profile before and after a professional connection.',
+  'View as Brand':'Preview your discovery card and the details visible to a Brand.',
   'Content Studio':'Prepare content privately. Instagram publishing is disabled.',
   'Growth Analytics':'Check measurement coverage before comparing follower counts.',
   'Goal planner':'Set a goal, review progress or pause it.',

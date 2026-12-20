@@ -67,6 +67,7 @@ test('Workspace session and membership checks precede any entitlement or profile
   assert.equal(result.context.page,'Overview')
   assert.ok(preview.events.includes('begin isolation level repeatable read read only'))
   assert.ok(preview.events.includes('entitlements'))
+  assert.equal(preview.events.filter(s=>s.includes('list_my_workspaces')).length,1)
 })
 
 test('Production access policy is distinct from denied membership and database failure',async()=>{

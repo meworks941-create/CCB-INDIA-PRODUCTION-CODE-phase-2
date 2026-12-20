@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CCB India · F05 visual review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#132747;font:15px/1.5 system-ui,sans-serif}
+header,main{width:min(1780px,95%);margin:auto}header{display:flex;align-items:center;gap:22px;padding:22px 0 14px;border-bottom:1px solid #d1d9e6}
+header img{width:146px}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-.04em;margin:0}header span{margin-left:auto;color:#845307;font-weight:620}
+form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 0}
+label{display:grid;gap:5px;color:#465871;font-weight:600;font-size:13px}select,button,a{font:inherit}
+select,button{padding:10px 15px;border:1px solid #acbacd;border-radius:9px;background:white;color:inherit;cursor:pointer;min-height:42px}
+select{font-size:15px}button{background:#102e59;color:white;border-color:transparent}button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ba7d19;outline-offset:2px}
+#count{margin-left:auto;color:#506481;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:white;border-radius:13px;border:1px solid #d9e1ed;overflow:hidden}
+figcaption{padding:11px 16px;font-weight:660;border-bottom:1px solid #d9e1ed}figcaption em{float:right;color:#52617a;font-style:normal;font-weight:400;font-size:13px}
+figure img{display:block;max-width:100%;max-height:81vh;margin:auto}
+p{margin:4px 0 15px;color:#445970;max-width:100ch}
+footer{font-size:13px;color:#50617a;margin:20px 0}
+a{color:#183f79}
+@media(max-width:780px){section{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}header span{margin:0;width:100%}label{width:100%}select{width:100%}}
+</style>
+<header><img src="../../../public/brand/ccb-india.webp" alt="CCB India"><h1>F05 visual review</h1><span>Internal test accounts · Keep private</span></header>
+<main>
+<p>Historical review before migration 67. <a href="../F05-integrated/gallery.html">Open the integrated gallery</a></p>
+<form onsubmit="return false">
+<label>Workspace<select id="role"><option value="creator">Creator</option><option value="brand">Brand</option><option value="agent">Agency</option></select></label>
+<label>Screen<select id="screen"></select></label>
+<label>Viewport<select id="view"></select></label>
+<output id="count" aria-live="polite"></output><button id="back" type="button">← Previous</button><button id="next" type="button">Next →</button>
+</form>
+<p id="note"></p>
+<section><figure><figcaption>Before <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Original layout"></a></figure>
+<figure><figcaption>F05 <em>Open image for full size</em></figcaption><a target="_blank" rel="noopener"><img alt="Updated layout"></a></figure></section>
+<footer>Captured in Chrome with the authorized internal project. Data and import status may change between captures. The gallery contains no simulated profile responses. <a href="DATABASE-HANDOFF.md">Read the database handoff</a></footer>
+</main>
+<script>
+const pages={
+ creator:['View as Brand','Sharing','Overview','Content Studio','Content Calendar','Growth Analytics','Audience Intelligence','Reports','My Portfolio','Settings'],
+ brand:['Discover Creators','Overview','Recommended Creators','Saved Creators','Creator Comparison','Creator Evaluation','Campaigns','Connections','Messages','Notifications','Campaign Analytics','Settings'],
+ agent:['Discover Creators','Overview','Applications']
+}
+const sizes={'1440':'Desktop · Light · 1440','820-dark':'Tablet · Dark · 820','375':'Mobile · Light · 375','1440-dark':'Desktop · Dark · 1440'}
+const byId=id=>document.getElementById(id)
+const role=byId('role'),screen=byId('screen'),view=byId('view'),count=byId('count')
+const all=Object.entries(pages).flatMap(([kind,list])=>list.map(name=>[kind,name]))
+const pos=()=>all.findIndex(([kind,name])=>role.value===kind&&screen.value===name)
+function show(){
+ const index=pos()
+ count.value=(index+1)+' / '+all.length
+ byId('back').disabled=!index
+ byId('next').disabled=index===all.length-1
+ const file=role.value+'-'+screen.value.toLowerCase().replaceAll(' ','-')+'-'+view.value+'.jpg'
+ document.querySelectorAll('figure a').forEach((a,i)=>{
+  a.href='verification/'+(i?'final-':'before-')+file
+  a.firstChild.src=a.href
+  a.firstChild.alt=(i?'Updated ':'Original ')+role.selectedOptions[0].text+' '+screen.value+' '+sizes[view.value]
+ })
+ byId('note').textContent=screen.value==='View as Brand'?'The Creator can review their professional identity and saved preferences. Provider measurements stay private.':
+ ['Discover Creators','Recommended Creators'].includes(screen.value)?'The current database cannot verify active Instagram status for commercial viewers. F05 withholds unverified records. See Creator → View as Brand for the shared card and profile.':
+ screen.value==='Content Studio'?'The Trend Explorer is part of Content Studio. Its contents depend on the current import and market.':''
+}
+function choose(){
+ const old=view.value
+ view.replaceChildren(...['1440','820-dark','375',...(['View as Brand','Discover Creators'].includes(screen.value)?['1440-dark']:[])].map(key=>new Option(sizes[key],key)))
+ if([...view.options].some(o=>o.value===old))view.value=old
+ show()
+}
+function load(name){
+ screen.replaceChildren(...pages[role.value].map(s=>new Option(s,s)))
+ if(name)screen.value=name
+ choose()
+}
+function step(n){const p=all[pos()+n];if(p){role.value=p[0];load(p[1])}}
+byId('back').onclick=()=>step(-1)
+byId('next').onclick=()=>step(1)
+role.onchange=()=>load()
+screen.onchange=choose
+view.onchange=show
+load()
+</script>
+</html>

@@ -1,0 +1,37 @@
+import {verifiedSubject,workspaceBinding} from '@/lib/foundation/auth.server'
+import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
+import {isUuid} from '@/lib/foundation/access'
+import {internalRuntime} from '@/lib/finance/access'
+import {accessFor,permits} from '@/lib/instagram/access'
+import {destinations,filterValid,type Inbox} from '@/lib/notifications/canonical'
+
+// The recurring notification read is independent of the Next page/action
+// lifecycle. Only a verified session or membership result may lock the shell.
+const headers={'Cache-Control':'private, no-store',Vary:'Cookie'}
+function failure(status:number,state:string){
+ return Response.json({state},{status,headers})
+}
+export async function POST(request:Request){
+ try{
+  if(request.headers.get('content-type')!=='application/json')return failure(400,'invalid')
+  const {workspace,binding,category,unread,offset}=await request.json()
+  if(!isUuid(workspace)||typeof binding!=='string'||!filterValid(category,unread,offset))return failure(400,'invalid')
+  const actor=await verifiedSubject(true)
+  if(!actor)return failure(401,'expired')
+  if(binding!==workspaceBinding(actor.subject,workspace))return failure(409,'changed')
+  if(!internalRuntime(process.env))return failure(403,'restricted')
+  return await withWorkspaceReader(workspacePool(),actor.subject,async db=>{
+   const {rows}=await db.query<{eligible:boolean}>(
+    'select exists(select 1 from ccb_api.get_workspace_access($1) where eligible) as eligible',[workspace])
+   if(rows[0]?.eligible===false)return failure(403,'denied')
+   if(rows[0]?.eligible!==true)throw Error()
+   const access=await accessFor(db,workspace)
+   if(!permits(access,'Notifications'))return failure(403,'feature')
+   const exclude=destinations.filter(page=>page!=='Brand access'&&!permits(access,page))
+   const inbox=(await db.query<{data:Inbox}>('select ccb_private.p15_inbox($1,$2,$3,$4,$5) data',
+     [workspace,category,unread,offset,exclude])).rows[0]?.data
+   if(!inbox)throw Error()
+   return Response.json({inbox},{headers})
+  })
+ }catch{return failure(503,'unavailable')}
+}

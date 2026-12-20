@@ -102,6 +102,11 @@ export function CampaignPlanning({initialCampaign,onReviewPlan,summaries,brand,c
       if(restore){
         const eligible=new Set(demo?example.offers.map(p=>p.creator):pool.people.map(p=>p.row.id))
         const reply=canonical?await planInputs(canonical.workspace,id):null
+        if(reply&&!reply.ok){setNotice(reply.message);return}
+        if(reply?.ok&&reply.value.settingsWithheld){
+          setNotice('Saved settings reference unavailable creators. Your original selections are preserved.')
+          return
+        }
         if(reply?.ok&&reply.value.settings){
           const setting=reply.value.settings
           for(const v of [...setting.explicit,...setting.locked,...setting.excluded])eligible.add(v)
@@ -147,7 +152,8 @@ export function CampaignPlanning({initialCampaign,onReviewPlan,summaries,brand,c
     {canonical?<p>{result?result.count+' creators in scope. '+result.messages.join(' '):(page?.total??canonical.total)+' eligible profiles. Search only changes the choices shown. Generate to assess the entire selected pool.'}</p>:<p>{data.count} creators in scope. {data.messages.join(' ')}</p>}
     <details><summary>Lock or exclude creators</summary>{data.offers.map(p=><div key={p.id}>{name(p.creator)} <label><input type="checkbox" disabled={excluded.includes(p.creator)} checked={locks.includes(p.creator)} onChange={()=>setLocks(toggle(locks,p.creator))}/> Lock</label> <label><input type="checkbox" disabled={locks.includes(p.creator)} checked={excluded.includes(p.creator)} onChange={()=>setExcluded(toggle(excluded,p.creator))}/> Exclude</label></div>)}</details>
     <div className="toolkit-report-actions"><button className="small-button primary" disabled={pending||!!canonical&&!page||!!("invalid" in data && data.invalid)} onClick={generate}>Generate plan</button>
-    <button className="small-button" onClick={()=>preferences(false)}>Save settings</button><button className="small-button" onClick={()=>preferences(true)}>Restore settings</button></div>
+    <button className="small-button" disabled={page?.settingsWithheld} onClick={()=>preferences(false)}>Save settings</button><button className="small-button" onClick={()=>preferences(true)}>Restore settings</button></div>
+    {page?.settingsWithheld&&<p role="status">Saved settings include unavailable creators. You can explore a new plan without overwriting those selections.</p>}
     <p role="status">{notice}</p></>}
     {output&&<section aria-live="polite"><h3>Allocation review</h3><p>{output.result.reason}</p>
     {plan&&metrics&&current&&<><p><strong>{money(plan.cost)} planned</strong> · {money(metrics.remaining)} remaining · {plan.ids.length} slots filled · {Object.entries(metrics.delivery).map(([f,q])=>q+' '+f).join(', ')}</p>

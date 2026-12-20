@@ -41,6 +41,16 @@ test('Sharing renders only two switches, two information buttons and one save ac
   assert.deepEqual(submitted.sort(),[...initial].sort())
  }
 })
+test('Existing six-measurement preferences distinguish active Performance from consent to engagement',()=>{
+ const render=initial=>renderToStaticMarkup(createElement(SharingPreferences,{workspace:'controlled',revision:2,initial,busy:false,status:''}))
+ const legacy=render(controls.primarySharing[0].ids)
+ assert.match(legacy,/Engagement rate is off/)
+ assert.match(legacy,/6 selected/)
+ assert.doesNotMatch(legacy,/value="engagementPerReach"/)
+ const explicit=render([...controls.primarySharing[0].ids,...controls.engagementKeys])
+ assert.match(explicit,/Includes total engagement and engagement rate/)
+ assert.match(explicit,/8 selected/)
+})
 test('Each group can be enabled or disabled without replacing a partial preference or the eight independent permissions',()=>{
  for(const group of controls.primarySharing){
   const peer=controls.primarySharing.find(item=>item!==group)

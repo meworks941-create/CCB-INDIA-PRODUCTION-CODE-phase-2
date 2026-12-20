@@ -3,14 +3,15 @@ import {useEffect,useRef,useState} from 'react'
 import {Bell} from 'lucide-react'
 import {categories,optionalCategories,policies,type Category} from '@/lib/notifications/policy'
 import type {Inbox,Instruction,Notice} from '@/lib/notifications/canonical'
-import {readNotices,changeNotice} from '@/app/notifications/actions'
+import {changeNotice} from '@/app/notifications/actions'
 import {useSocialRefresh} from './use-social-refresh'
 import styles from './notifications.module.css'
 
 const labels:Record<Category,string>={network:'Professional network',campaign:'Campaign updates',intelligence:'Creator planning',
  contract:'Agreements and deliverables',billing:'Subscription billing',payments:'Campaign payments and refunds',security:'Account and safety'}
 
-export function useInbox(workspace:string,page:string,navigate:(page:string)=>void){
+export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string){
+ const [access,restrict]=useState<'changed'|'expired'|'denied'|null>(null)
  const {version,connected,refresh}=useSocialRefresh(workspace)
  const [category,setCategory]=useState<Category|''>(''),[unread,setUnread]=useState(false),[offset,setOffset]=useState(0)
  const [response,set]=useState<{key:string;data:Inbox}|null>(null),[issue,notify]=useState(''),[busy,lock]=useState(false)
@@ -22,18 +23,41 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
   return ()=>{current.current=''}
  },[workspace])
  useEffect(()=>{
-  let valid=true
-  if(busy)return
+  if(busy||document.hidden||access)return
+  const controller=new AbortController()
+  const cancel=()=>controller.abort()
+  const hide=()=>{if(document.hidden)cancel()}
   const load=async()=>{
-   const next=await readNotices(workspace,category,unread,offset).catch(()=>null)
-   if(!valid)return
-   set(next?{key,data:next}:null)
-   notify(next?'':'Notifications unavailable. Check your workspace access.')
-   if(next&&offset>0&&offset>=next.total)setOffset(0)
+   try{
+    const response=await fetch('/social/inbox',{method:'POST',cache:'no-store',signal:controller.signal,
+      headers:{'content-type':'application/json'},body:JSON.stringify({workspace,binding,category,unread,offset})})
+    const result=await response.json()
+    if(controller.signal.aborted||document.hidden)return
+    if(response.status===409&&result?.state==='changed'){
+     // Discard the previous account's deep link before a browser reload.
+     // Do not navigate or substitute a different membership on an actual denial.
+     history.replaceState(null,'','/')
+     restrict('changed')
+     return
+    }
+    if(response.status===401&&result?.state==='expired'){restrict('expired');return}
+    if(response.status===403&&result?.state==='denied'){restrict('denied');return}
+    if(!response.ok||!result?.inbox)throw Error()
+    const next:Inbox=result.inbox
+    set({key,data:next})
+    notify('')
+    if(offset>0&&offset>=next.total)setOffset(0)
+   }catch{
+    if(controller.signal.aborted)return
+    set(null)
+    notify('Notifications temporarily unavailable.')
+   }
   }
   const start=setTimeout(load,0)
-  return ()=>{valid=false;clearTimeout(start)}
- },[key,workspace,category,unread,offset,version,busy])
+  document.addEventListener('visibilitychange',hide)
+  window.addEventListener('pagehide',cancel)
+  return ()=>{cancel();clearTimeout(start);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',cancel)}
+ },[key,workspace,category,unread,offset,version,busy,binding,access])
  useEffect(()=>{
   const clear=()=>{set(null)}
   window.addEventListener('pagehide',clear)
@@ -97,5 +121,5 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
    <p>Contractual, financial and account notices stay available in your workspace.</p>
   </details>
  </section>
- return {bell,panel}
+ return {bell,panel,access}
 }

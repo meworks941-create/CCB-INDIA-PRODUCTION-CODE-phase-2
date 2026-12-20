@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 
 // One authenticated invalidation stream per workspace in this document.
 const streams=new Map<string,{stream:EventSource;refs:number;ready:boolean}>()
@@ -27,8 +27,10 @@ export function useSocialRefresh(workspace:string){
    timer=setTimeout(()=>{timer=undefined;refresh(value=>value+1)},180)
   }
   const entry=subscribeChanges(workspace),stream=entry.stream
-  const ready=()=>{online=true;setConnected(true);update()}
-  const offline=()=>{online=false;setConnected(false)}
+  // Initial data is fetched on mount. Only reconnects may have missed changes.
+  let interrupted=false
+  const ready=()=>{online=true;setConnected(true);if(interrupted)update();interrupted=false}
+  const offline=()=>{interrupted=true;online=false;setConnected(false)}
   const denied=()=>{offline();refresh(value=>value+1)}
   if(entry.ready)ready()
   stream.addEventListener('ready',ready)
@@ -37,7 +39,7 @@ export function useSocialRefresh(workspace:string){
   stream.addEventListener('error',offline)
   const poll=setInterval(()=>{if(!online)update()},7000)
   // Recheck visibility and access even while a channel is healthy.
-  const reauthorize=setInterval(update,25_000)
+  const reauthorize=setInterval(()=>{if(online)update()},25_000)
   document.addEventListener('visibilitychange',update)
   window.addEventListener('online',update)
   return ()=>{
@@ -51,5 +53,6 @@ export function useSocialRefresh(workspace:string){
    window.removeEventListener('online',update)
   }
  },[workspace])
- return {version,connected,refresh:()=>refresh(value=>value+1)}
+ const request=useCallback(()=>refresh(value=>value+1),[])
+ return {version,connected,refresh:request}
 }
