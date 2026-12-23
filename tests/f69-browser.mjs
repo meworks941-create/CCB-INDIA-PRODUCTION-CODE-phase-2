@@ -117,9 +117,11 @@ window.sharing=()=>{
  document.querySelector('#page').textContent='Manage Analytics'
  let revision=1,selected={performance:true,audience:false},authorized={performance:false,audience:false}
  window.writes=[]
- window.readPreferences=()=>({ok:true,settings:{revision:String(revision),state:'isolated',proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
- window.savePreferences=form=>{
+ window.readPreferences=()=>({ok:true,settings:{revision:String(revision),state:'isolated-'+revision,proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
+ window.savePreferences=async form=>{
   writes.push(Object.fromEntries(form))
+  if(window.delayWithdrawal){window.delayWithdrawal=false;await new Promise(done=>window.completeWithdrawal=done)}
+  if(form.get('state')!=='isolated-'+revision)return {ok:false,message:'Stale revision'}
   const intent=form.get('intent')
   selected=intent==='save'?{performance:form.get('performance')==='on',audience:form.get('audience')==='on'}:intent==='all'?{performance:false,audience:false}:{...selected,[intent]:false}
   authorized=selected
@@ -224,11 +226,11 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await check('document.querySelectorAll("[aria-checked=true]").length===2&&writes.length===0')
  await shot('creator')
  await toggle(0)
- await check('writes.length===1&&writes[0].intent==="all"&&!writes[0].audience&&document.querySelectorAll("[aria-checked=true]").length===1')
+ await check('writes.length===1&&writes[0].intent==="performance"&&!writes[0].audience&&document.querySelectorAll("[role=switch]")[1].ariaChecked==="true"')
  await click('.consent-card button','Save Preferences')
  await check('writes[1]?.intent==="save"&&writes[1].performance==="off"&&writes[1].audience==="on"')
  await toggle(1)
- await check('writes[2]?.intent==="all"&&document.querySelectorAll("[aria-checked=true]").length===0')
+ await check('writes[2]?.intent==="audience"&&document.querySelectorAll("[aria-checked=true]").length===0')
  await toggle(0)
  await click('.consent-card button','Save Preferences')
  await check('writes[3]?.performance==="on"&&writes[3].audience==="off"&&!document.querySelector("dialog,select,input[type=checkbox]")')
@@ -237,4 +239,40 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await check('writes[4]?.performance==="on"&&writes[4].audience==="on"')
  await toggle(0)
  await check('writes[5]?.intent==="performance"&&!writes[5].audience&&document.querySelectorAll("[aria-checked=true]").length===1')
+ const pair=(p,a)=>check('Array.from(document.querySelectorAll("[role=switch]"),b=>b.ariaChecked).join(",")==="'+p+','+a+'"')
+ const settled=()=>check('document.querySelector(".consent-card form").ariaBusy==="false"')
+ await settled()
+ await pair(false,true)
+ // A slow withdrawal must not lock or overwrite a new draft on the other switch.
+ await js('window.delayWithdrawal=true;true')
+ await toggle(1)
+ await check('writes[6]?.intent==="audience"&&!document.querySelectorAll("[role=switch]")[0].disabled')
+ await toggle(0)
+ await pair(true,false)
+ await js('window.completeWithdrawal();true')
+ await settled()
+ await pair(true,false)
+ await check('writes.length===7&&!readPreferences().settings.authorized.performance')
+ await toggle(1)
+ await click('.consent-card button','Save Preferences')
+ await check('writes[7]?.performance==="on"&&writes[7].audience==="on"')
+ await settled()
+ await toggle(1)
+ await settled()
+ await pair(true,false)
+ await check('writes[8]?.intent==="audience"&&readPreferences().settings.authorized.performance')
+ await toggle(1)
+ await click('.consent-card button','Save Preferences')
+ await check('writes[9]?.audience==="on"')
+ await settled()
+ // Two quick opt-outs must use separate, consecutive verified revisions.
+ await js('window.delayWithdrawal=true;true')
+ await toggle(0)
+ await check('writes[10]?.intent==="performance"&&!document.querySelectorAll("[role=switch]")[1].disabled')
+ await toggle(1)
+ await pair(false,false)
+ await js('window.completeWithdrawal();true')
+ await settled()
+ await check('writes[11]?.intent==="audience"&&writes[11].state!==writes[10].state&&!writes.some(w=>w.intent==="all")')
+ await pair(false,false)
 })

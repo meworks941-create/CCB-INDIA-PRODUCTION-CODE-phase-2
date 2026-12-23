@@ -23,13 +23,16 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
  const [draft,edit]=useState<Partial<AnalyticsPreferences>>({})
  const [message,tell]=useState('')
  const [busy,lock]=useState(false)
+ const [withdrawing,mark]=useState<Category[]>([])
+ const queued=useRef<Category|null>(null)
+ const [unverified,remember]=useState<AnalyticsPreferences|null>(null)
  const [retry,refresh]=useState(0)
  const generation=useRef(0)
  const writing=useRef(false)
  const inflight=useRef<{workspace:string;binding:string;read:ReturnType<typeof analyticsSettings>}|null>(null)
  const confirmed=useRef<SharingSettings|null>(null)
  const failedRead=useRef(false)
- const {version}=useSocialRefresh(workspace)
+ const {version}=useSocialRefresh(workspace,writing)
  useEffect(()=>{
   if(busy)return
   let timer:ReturnType<typeof setTimeout>
@@ -47,7 +50,7 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
    if(inflight.current===pending)inflight.current=null
    if(request!==generation.current||writing.current)return
    if(!result?.ok){failedRead.current=true;set(undefined);tell(result?.message??'Could not load settings.');return}
-   if(failedRead.current){failedRead.current=false;tell('')}
+   if(failedRead.current){failedRead.current=false;remember(null);tell('')}
    const next=result.settings
    if(next.status!=='paused')privateChoice(binding,next)
    // Once another tab commits a pending addition, a subsequent withdrawal
@@ -82,35 +85,55 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
   inflight.current=null
   generation.current++
   lock(true);tell('')
-  const form=new FormData()
-  const other=remove==='performance'?'audience':'performance'
-  const intent=remove?(data.proposed[other]?remove:'all'):choices.performance||choices.audience?'save':'all'
-  form.set('intent',intent);form.set('state',data.state);form.set('notice',preferenceVersion);form.set('workspace',workspace)
-  if(intent==='save')for(const key of categories)form.set(key,choices[key]?'on':'off')
+  if(remove)mark([remove])
+  let snapshot=data
+  let preview=base
   try{
-   const result=await saveAnalytics(form).catch(()=>null)
-   invalidateDirectory(workspace)
-   const latest=await analyticsSettings(workspace).catch(()=>null)
-   if(!latest?.ok){
-    failedRead.current=true;set(undefined);tell('Could not verify the change. Reload settings before retrying.');return
-   }
-   confirmed.current=latest.settings
-   set(latest.settings)
-   if(!result?.ok){
-    edit(current=>Object.fromEntries(categories.filter(k=>current[k]&&!latest.settings.proposed[k]).map(k=>[k,true])))
-    tell(result?.message??'Connection interrupted. Check the latest switches before retrying.')
-    return
-   }
-   if(result.revision!==latest.settings.revision){edit({});tell('Settings changed elsewhere. Check the latest switches.');return}
-   if(remove&&latest.settings.status==='paused')privateChoice(binding,latest.settings,{...latest.settings.proposed,[other]:base?.[other]??false,[remove]:false})
-   edit(remove&&draft[other]?{[other]:true}:{})
-   tell(remove&&draft[other]?'Access withdrawn. Save to enable the other category.':'')
-  }finally{writing.current=false;lock(false)}
+   do{
+    // A switch can withdraw only its own category. Only an explicit Save
+    // submits the pair, including an intentional all-off selection.
+    const form=new FormData()
+    const intent=remove??(choices.performance||choices.audience?'save':'all')
+    form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',preferenceVersion);form.set('workspace',workspace)
+    if(intent==='save')for(const key of categories)form.set(key,choices[key]?'on':'off')
+    const result=await saveAnalytics(form).catch(()=>null)
+    invalidateDirectory(workspace)
+    const latest=await analyticsSettings(workspace).catch(()=>null)
+    if(!latest?.ok){
+     failedRead.current=true;remember(snapshot.proposed);set(undefined);tell('Could not verify the change. Reload settings before retrying.');return
+    }
+    snapshot=latest.settings
+    set(snapshot)
+    if(!result?.ok){
+     edit(current=>Object.fromEntries(categories.filter(k=>current[k]&&!latest.settings.proposed[k]).map(k=>[k,true])))
+     tell(result?.message??'Connection interrupted. Check the latest switches before retrying.')
+     return
+    }
+    if(result.revision!==snapshot.revision){edit({});tell('Settings changed elsewhere. Check the latest switches.');return}
+    if(!remove){edit({});break}
+    const key=remove
+    if(snapshot.status==='paused'){
+     preview={...(preview??snapshot.proposed),[key]:false}
+     privateChoice(binding,snapshot,preview)
+    }
+    // Keep edits made to the other switch while the server was responding.
+    edit(current=>{const next={...current};delete next[key];return next})
+    remove=queued.current??undefined
+    queued.current=null
+   }while(remove)
+   confirmed.current=snapshot
+  }finally{queued.current=null;writing.current=false;mark([]);lock(false)}
  }
  function toggle(key:Category){
-  if(!data||!choices||busy)return
+  if(!data||!choices||withdrawing.includes(key)||busy&&!withdrawing.length)return
   tell('')
-  if(data.proposed[key]&&choices[key])return void persist(key)
+  if(data.proposed[key]&&choices[key]){
+   if(!writing.current)return void persist(key)
+   // A second opt-out needs the revision returned by the first withdrawal.
+   queued.current=key
+   mark(current=>[...current,key])
+   return
+  }
   edit(current=>{
    const next={...current}
    if(choices[key]!==base?.[key])delete next[key]
@@ -124,13 +147,14 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
   <form onSubmit={event=>{event.preventDefault();if(data)void persist();else {tell('');refresh(n=>n+1)}}} aria-busy={busy}>
    <div className="vi-groups">{categories.map((key,index)=>{
     const {name,description}=primarySharing[index]
-    const enabled=choices?.[key]??false
+    const removing=withdrawing.includes(key)
+    const enabled=!removing&&(choices?.[key]??unverified?.[key]??false)
     return <div key={key} className="vi-category">
      <div className="vi-control"><strong>{name}</strong>
       <span id={'description-'+key}>{description}</span>
-      <small>{!data?'Checking…':data.effective[key]?'Sharing enabled':data.authorized[key]?'Authorized · inactive':enabled?'On · private':'Off'}</small>
+      <small>{!data?message?'Unverified':'Checking…':removing?'Turning off…':data.effective[key]?'Sharing enabled':data.authorized[key]?'Authorized · inactive':enabled?'On · private':'Off'}</small>
      </div>
-     <button type="button" role="switch" disabled={busy||!data||!enabled&&!data.canSave&&data.status!=='paused'} aria-checked={enabled}
+     <button type="button" role="switch" disabled={removing||busy&&!withdrawing.length||!data||!enabled&&!data.canSave&&data.status!=='paused'} aria-checked={enabled}
       aria-label={name} aria-describedby={'description-'+key} onClick={()=>toggle(key)}/>
     </div>
    })}</div>
