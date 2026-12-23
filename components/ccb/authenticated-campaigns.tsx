@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import './visual-insights.css'
 import {workspaceHref} from '@/lib/foundation/workspace-navigation'
 
@@ -94,7 +95,7 @@ export function AuthenticatedCampaigns({workspace,name,side,canEdit}:{
       {visible.map(row=><article className="campaign-card" key={row.id}><div className="campaign-brand-mark">{name.slice(0,1)}</div>
         <div className="campaign-main"><h3>{row.title}</h3><p>{row.description}</p><div className="campaign-meta">
           <span>{row.category}</span><span>{row.city}</span><span>{row.creators} planned creator slots</span><span>{row.objective}</span>
-          {row.deadline&&<span>Deadline {row.deadline}</span>}</div><History workspace={workspace} id={row.id}/>
+          {row.deadline&&<span>Deadline {displayDate(row.deadline)}</span>}</div><History workspace={workspace} id={row.id}/>
  <div className="campaign-card-actions"><a className="small-button" href={workspaceHref(workspace,'Campaign reporting')+'&campaign='+row.id}>Campaign report</a>
  {['Draft','Open','Active'].includes(row.status)&&<a className="small-button" href={workspaceHref(workspace,'Budget optimizer')+'&campaign='+row.id}>Plan budget</a>}</div></div>
         <div className="campaign-budget">{formatCampaignBudget(row)}<span>Budget ceiling</span><div className="campaign-card-actions">

@@ -1,3 +1,4 @@
+import * as dateFormatter from '../lib/foundation/display-date.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -132,7 +133,7 @@ test('F68 limits formats to approved 168-hour cohorts and cards to Reels only',(
 })
 test('F68 discovery and detail markup display the approved scope and results without the paused banner',()=>{
  const require=createRequire(import.meta.url)
- const mods={'./safe-portfolio':{SafePortfolio:()=>null}}
+ const mods={'@/lib/foundation/display-date':dateFormatter,'./safe-portfolio':{SafePortfolio:()=>null}}
  for(const name of ['creator-profile','consent-preview']){
   const source=readFileSync('components/ccb/'+name+'.tsx','utf8')
   const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText

@@ -13,7 +13,7 @@ import {SaveCreator} from './authenticated-shortlists'
 import {InviteToCampaign} from './authenticated-invitation'
 import {SafetyReportButton} from './authenticated-safety'
 import {useSocialRefresh} from './use-social-refresh'
-import {readPrivateChoice} from './internal-sharing'
+import {SharingPreferences} from './sharing-preferences'
 import {DirectoryHighlights,DirectoryAnalytics} from './consent-preview'
 import {CreatorCard,FullCreatorProfile} from './creator-profile'
 
@@ -81,29 +81,42 @@ function useDirectory<T>(workspace:string,body:string){
   const load=async()=>{
    if(controller.signal.aborted)return
    const started=Date.now()
-   const timeout=setTimeout(()=>{controller.abort();set(null);fail(body)},30_000)
+   // Keep only a previously authorized identity for this exact selection
+   // during transport loss. A refusal, account change or logout clears it.
+   const interrupted=()=>{
+    if(request!==generation.current||document.hidden||ended.current)return
+    clearTimeout(renew.current)
+    clearTimeout(deadline.current)
+    lastRead.current.time=0
+    set(old=>{
+     if(!old||old.key!==body)return null
+     const page=old.result as {rows?:CreatorProfile[];row?:CreatorProfile}|null
+     if(!page)return null
+     const identity=(row:CreatorProfile)=>({...row,insights:undefined,validUntil:undefined,validForMs:undefined,metrics:[],username:null})
+     return {key:body,result:{...old.result,publication:null,...(page.rows?{rows:page.rows.map(identity)}:page.row?{row:identity(page.row)}:{})}}
+    })
+    if(recovering.current){fail(body);return}
+    recovering.current=true
+    fail('')
+    renew.current=setTimeout(refresh,2000)
+   }
+   const timeout=setTimeout(()=>{controller.abort();interrupted()},30_000)
    const stop=()=>clearTimeout(timeout)
    controller.signal.addEventListener('abort',stop,{once:true})
    try{
     const response=await fetch('/social/creators',{method:'POST',headers:{'Content-Type':'application/json'},
      body,cache:'no-store',signal:controller.signal})
     if(controller.signal.aborted||document.hidden||generation.current!==request)return
-    if(response.status===503&&!recovering.current){
-     // Drop the failed view and reauthorize once before the normal poll.
-     // An explicit denial must never take this path.
-     recovering.current=true
+    if(response.status===503||response.status===504){interrupted();return}
+    if(!response.ok){
      clearTimeout(renew.current)
      clearTimeout(deadline.current)
-     lastRead.current.time=0
-     set(null)
-     fail('')
-     renew.current=setTimeout(refresh,2000)
+     set(null);fail(body)
      return
     }
-    if(!response.ok)throw Error()
     const result:T=await response.json()
     if(controller.signal.aborted||document.hidden||generation.current!==request)return
-    if(Date.now()-started>=30000)throw Error()
+    if(Date.now()-started>=30000){interrupted();return}
     recovering.current=false
     lastRead.current={key:body,time:started}
     clearTimeout(deadline.current)
@@ -122,7 +135,7 @@ function useDirectory<T>(workspace:string,body:string){
     }
     // Begin the regular recheck early enough for a slow connection. Preserve
     // identity on measurement expiry, but evict everything on access changes.
-    if(remaining>2000&&remaining<27000)renew.current=setTimeout(refresh,Math.max(1000,remaining-Math.min(9000,Math.max(2000,Date.now()-started+1500))))
+    if(remaining>2000&&visible.some(row=>row.insights))renew.current=setTimeout(refresh,Math.max(1000,remaining-Math.min(9000,Math.max(2000,Date.now()-started+1500))))
     deadline.current=setTimeout(()=>{
      lastRead.current.time=0
      set(old=>{
@@ -135,8 +148,9 @@ function useDirectory<T>(workspace:string,body:string){
     fail('')
     set(old=>controller.signal.aborted||document.hidden||generation.current!==request?null:
      old?.key===body&&JSON.stringify(old.result)===JSON.stringify(result)?old:{key:body,result})
-   }catch{
+   }catch(error){
     if(!controller.signal.aborted&&generation.current===request){
+     if(error instanceof TypeError){interrupted();return}
      clearTimeout(renew.current)
      clearTimeout(deadline.current)
      set(null)
@@ -152,7 +166,7 @@ function useDirectory<T>(workspace:string,body:string){
   queueMicrotask(load)
  },[body,version,refresh])
  return {data:snapshot?.key===body?snapshot.result:undefined,failed:error===body,
-  retry:()=>{lastRead.current.time=0;active.current?.abort();fail('');set(null);refresh()}}
+  retry:()=>{lastRead.current.time=0;active.current?.abort();fail('');if(!error)set(null);refresh()}}
 }
 
 function Loading(){
@@ -243,13 +257,14 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
   if(id)window.history.pushState(null,'',url)
   else window.history.replaceState(null,'',url)
  }
- const status=failed?<DirectoryState title="Unable to check profile access" retry={retry}>Check your connection and try again.</DirectoryState>:
+ const status=failed&&!data?<DirectoryState title="Unable to check profile access" retry={retry}>Check your connection and try again.</DirectoryState>:
   !data?<Loading/>:null
  const row=data?.state==='profile'?data.row:null
  const profile=row?{row,publication:data?.state==='profile'?data.publication:null,
   actions:<ProfileActions key={target} row={row} workspace={workspace} reload={retry}/>} :null
  const options=(list:string[],current:string)=>[...new Set([...list,current])].filter(Boolean).map(v=><option key={v}>{v}</option>)
  return <section className="creator-directory" ref={root} tabIndex={-1} aria-label={target?'Creator profile':'Discover creators'}>
+  {failed&&data&&<p role="status">Unable to refresh. <button type="button" className="text-action" onClick={retry}>Retry</button></p>}
   {target?<><button className="text-action" onClick={()=>open()}><ArrowLeft size={16}/>Back to results</button>
    {status??(profile&&profile.row.participant_id===target?
     profile.row.insights?<DirectoryAnalytics key={target} data={profile.row.insights} profile={profile}/>:<FullCreatorProfile {...profile}/>:
@@ -274,18 +289,27 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
 }
 
 export function BrandPreview({workspace,binding}:{workspace:string;binding:string}){
- const [full,show]=useState(false)
- const {data,failed,retry}=useDirectory<Preview>(workspace,JSON.stringify({workspace,binding,preview:true,privateDraft:readPrivateChoice(binding),surface:full?'profile':'card'}))
- if(failed)return <DirectoryState title="Preview unavailable" retry={retry}/>
+ // Preserve only the requested surface across reloads. Always reauthorize it.
+ const full=useSearchParams().get('surface')==='profile'
+ const show=(profile:boolean)=>{
+  const url=new URL(window.location.href)
+  if(profile)url.searchParams.set('surface','profile')
+  else url.searchParams.delete('surface')
+  window.history.replaceState(null,'',url)
+ }
+ const {data,failed,retry}=useDirectory<Preview>(workspace,JSON.stringify({workspace,binding,preview:true,surface:full?'profile':'card'}))
+ if(failed&&!data)return <DirectoryState title="Preview unavailable" retry={retry}/>
  if(data===undefined)return <Loading/>
  if(!data)return <DirectoryState title="Your profile isn’t listed">Discovery requires an eligible professional profile with an active Instagram connection.</DirectoryState>
  const {row,publication}=data
  const profile={row,publication,ownerPreview:true,actions:<button className="small-button" onClick={()=>show(false)}><ArrowLeft size={15}/>Discovery card</button>}
  return <div className="creator-directory owner-preview">
+  {failed&&<p role="status">Unable to refresh. <button type="button" className="text-action" onClick={retry}>Retry</button></p>}
   <div className="preview-caption">
-   <span><LockKeyhole size={15}/>{data.privateOnly?'Only you can see this preview · Sharing is paused':'Private preview · Eligible insights only'}</span>
+   <span><LockKeyhole size={15}/>{data.privateOnly?'Recipient analytics unavailable':'What eligible Brands and Agencies can see'}</span>
    {data.sharing&&<a className="text-action" href={workspaceHref(workspace,'Sharing')}>Manage Analytics →</a>}
   </div>
+  {data.sharing&&<SharingPreferences workspace={workspace} binding={binding} summary/>}
   {full?(row.insights?<DirectoryAnalytics privateOnly={data.privateOnly} profile={profile} data={row.insights}/>:<FullCreatorProfile {...profile}/>):
    <div className="preview-tile"><CreatorCard row={row} open={()=>show(true)}>{row.insights&&<DirectoryHighlights privateOnly={data.privateOnly} data={row.insights}/>}</CreatorCard></div>}
   {data.privateOnly&&row.insights?.performance.length ? <p className="measure-note">Instagram totals may include paid activity.</p>:null}

@@ -10,7 +10,7 @@ const percent=(v:number)=>number(v*100)+'%'
 function Dimension({title,children}:{title:string;children:ReactNode}) {
   return <section className="b05-dimension"><h3>{title}</h3>{children}</section>
 }
-function Evidence({model:m}:{model:Evaluation}) {
+function Evidence({model:m,completed}:{model:Evaluation;completed?:Props['completed']}) {
   const notes=explainEvaluation(m), d=m.delivery
   const group=(name:string)=>m.measurements.filter(r=>r.group===name).map(r=><p key={r.key}><strong>{number(r.value)} {r.signature.unit}</strong> · {r.label}<small>{r.context}{r.count ? ' · '+r.count+' posts' : ''}</small></p>)
   return <>
@@ -34,11 +34,12 @@ function Evidence({model:m}:{model:Evaluation}) {
         <ul className="b05-bars">{a.partition.segments.map(s=><li key={s.label}><span>{s.label}</span><strong>{percent(s.share)}</strong><meter min={0} max={1} value={s.share} aria-label={s.label+' share'}/></li>)}</ul>
         <p>{a.partition.complete?'Effective category count '+number(a.partition.effective!)+'.':'Unreported share '+percent(a.partition.unreported)+'.'}</p></div>) : <p>No shared aggregate audience distribution.</p>}
         <small>Audience figures describe groups. Individual follower authenticity cannot be assessed.</small></Dimension>
-      <Dimension title="Historical delivery">{m.measurements.filter(r=>r.key==='completedCollaborations').map(r=><p key={r.key}>{r.value} selected completed {r.value===1?'collaboration':'collaborations'} shared by this creator.</p>)}{d && d.due>0 ? <><p><strong>{d.completed} of {d.due} due deliverables completed</strong> · {percent(d.completion!)}</p>
+      <Dimension title="Historical delivery">
+       {completed&&<p><strong>{completed.done} of {completed.total} fulfilled</strong> across {completed.agreements} matched completed agreements in recent workspace history.</p>}{m.measurements.filter(r=>r.key==='completedCollaborations').map(r=><p key={r.key}>{r.value} selected completed {r.value===1?'collaboration':'collaborations'} shared by this creator.</p>)}{d && d.due>0 ? <><p><strong>{d.completed} of {d.due} due deliverables completed</strong> · {percent(d.completion!)}</p>
         <p>{d.timed ? d.onTime+' of '+d.timed+' dated completions on time ('+percent(d.punctuality!)+').' : 'Completion timing unavailable.'}</p>
         {d.reviewed>0&&<p>{d.revised} of {d.reviewed} reviewed deliverables required revisions.</p>}
         {d.interval&&<p>Nominal 95% Wilson interval {percent(d.interval[0])}–{percent(d.interval[1])} for these independent fictional outcomes.</p>}
-        <small>Historical outcomes describe delivery dates. Responsibility for delays is unknown.</small></> : <p>No eligible deliverable history for this Brand.</p>}</Dimension>
+        <small>The due-date measure includes mandatory deliverables after their deadline. Responsibility for delays is unknown.</small></> : <p>No mandatory deliverables have passed their due date in this workspace. Early completions are counted separately.</p>}</Dimension>
       <Dimension title="Comparable creators">{m.measurements.some(r=>r.benchmark) ? m.measurements.filter(r=>r.benchmark).map(r=><p key={r.key}><strong>{number(r.benchmark!.percentile)} percentile rank (0–100)</strong> · {r.label}
         <small>{r.benchmark!.n} comparable CCB creators, including this profile. {r.context}.</small></p>) : <p>Benchmark unavailable. At least ten distinct CCB creators must share the same measurement and period.</p>}</Dimension>
       <Dimension title="Evidence and booking"><p>Evaluated for {m.asOf}. {m.measurements.length} qualified account or format measurements and {m.audience.length} audience partitions.</p>
@@ -46,9 +47,9 @@ function Evidence({model:m}:{model:Evaluation}) {
     </div>
   </>
 }
-type Props={authenticated?:boolean;brand:string;day:string;directory:ReadonlyMap<string,ComparisonProfile>;outcomes:ReadonlyMap<string,Outcomes>;
+type Props={completed?:{done:number;total:number;agreements:number};authenticated?:boolean;brand:string;day:string;directory:ReadonlyMap<string,ComparisonProfile>;outcomes:ReadonlyMap<string,Outcomes>;
   id:string;select:(id:string)=>void;saved:string[];compared:string[];save:(id:string)=>void;compare:(id:string)=>void;open:(id:string)=>void}
-export function CreatorEvaluation({authenticated,brand,day,directory,outcomes,id,select,saved,compared,save,compare,open}:Props) {
+export function CreatorEvaluation({completed,authenticated,brand,day,directory,outcomes,id,select,saved,compared,save,compare,open}:Props) {
   const [example,setExample]=useState(false)
   const index=useMemo(()=>prepareEvaluation(brand,directory,day),[brand,directory,day])
   const model=useMemo(()=>example ? workedEvaluation() : evaluateCreator(index,id,brand,day,outcomes.get(id)),[index,brand,day,id,outcomes,example])
@@ -63,7 +64,7 @@ export function CreatorEvaluation({authenticated,brand,day,directory,outcomes,id
       {!example&&row&&<div className="b02-controls"><button className="small-button" onClick={()=>open(id)}>View profile</button>
         <button className="small-button" aria-pressed={saved.includes(id)} disabled={saved.includes(id)} onClick={()=>save(id)}>{saved.includes(id)?'Saved':'Save creator'}</button>
         <button className="small-button" aria-pressed={compared.includes(id)} onClick={()=>compare(id)}>{compared.includes(id)?'Compared':'Compare'}</button></div>}</header>
-      <Evidence model={model}/></> : <p className="empty-state">Choose a discoverable creator to view their current evidence.</p>}
+      <Evidence model={model} completed={example?undefined:completed}/></> : <p className="empty-state">Choose a discoverable creator to view their current evidence.</p>}
   </section>
 }
 

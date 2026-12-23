@@ -1,3 +1,4 @@
+import {rate} from '../engagement/statistics.ts'
 import {prepare,type Connected} from './prepare.ts'
 import {buildDays,distribution,rankedMedia,formats} from './overview.ts'
 import {reportAsOf} from './recommendations.ts'
@@ -24,6 +25,7 @@ export function privateSummary(data:Connected,allowed:{audience:boolean;content:
  const content=allowed.content?(Object.keys(rankOptions) as RankKey[]).map(metric=>({
   metric,rows:rankedMedia(data.media,'all',metric).filter(p=>p.metrics?.[metric]!=null).slice(0,3).map(p=>({
    title:p.caption?.trim().split('\n')[0].slice(0,72)||null,format:formats[p.format],date:p.published.slice(0,10),
+   engagement:allowed.performance?rate(p.metrics?.total_interactions??null,p.metrics?.reach??null):null,
    metrics:Object.fromEntries(Object.keys(rankOptions).map(k=>[k,p.metrics?.[k]??null]))
   }))
  })):null

@@ -23,9 +23,16 @@ function simulate(options={}){
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>options.expired?null:{subject:'actor'},
    serverAuth:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'session',user:{id:'actor'}}}})}})},
   '@/lib/foundation/reader':{workspacePool:()=>null,withWorkspaceReader:(_,subject,read)=>read({
-   query:async(sql,args)=>{assert.match(sql,/f69_preferences/);assert.deepEqual(args,[owner]);return {rows:[{settings:data}]}}
+   query:async(sql,args)=>{
+    if(sql.includes('f69_preview')){
+     assert.deepEqual(args,[owner])
+     if(options.evidenceError)throw Error('unavailable')
+     return {rows:[{insights:options.evidence??null,as_of:new Date()}]}
+    }
+    assert.match(sql,/f69_preferences/);assert.deepEqual(args,[owner]);return {rows:[{settings:data}]}}
   })},
   '@/lib/foundation/internal-directory.server':{internalRequestIssue:async()=>options.issue??null,internalEnabled:async()=>!options.paused},
+  '@/lib/foundation/internal-insights':{projectedInsights:raw=>({insights:raw})},
   '@/lib/foundation/joint-review':review,'@/lib/foundation/internal-policy':policy,
   '@/lib/foundation/profile.server':{identityTransaction:(subject,write)=>write({query:async(sql,args)=>{
    if(options.code)throw Object.assign(Error(),{code:options.code})
@@ -114,6 +121,27 @@ test('Conflicting history, stale revision, failed permission and timeout never r
  for(const [code,feedback] of [['22023',/Earlier/],['40001',/changed/],['42501',/eligibility/],['57014',/confirm/]]){
   const {submit,writes}=simulate({code})
   assert.match((await submit(selection)).message,feedback)
+  assert.equal(writes.length,0)
+ }
+})
+
+test('Foreground and recurring reads never mutate either category, including unavailable evidence',async()=>{
+ const data={proposed:choices(false,true),authorized:choices(false,true),effective:choices(false,true),expires:new Date(Date.now()+86400000).toISOString(),status:'authorized'}
+ for(const options of [{},{evidenceError:true},{evidence:{performance:[],audience:[{}]}},{denied:'Audience Intelligence',evidence:{performance:[],audience:[{}]}}]){
+  const {read,writes}=simulate({data,...options})
+  for(let i=0;i<3;i++){
+   const {settings}=await read()
+   assert.deepEqual(settings.proposed,data.proposed)
+   assert.deepEqual(settings.effective,data.effective)
+   assert.equal(settings.available?.audience,options.evidenceError?undefined:!!options.evidence&&!options.denied)
+  }
+  assert.equal(writes.length,0)
+ }
+})
+test('A missing same-origin attestation, another deployment or a signed-out actor cannot submit Off',async()=>{
+ for(const options of [{issue:'origin'},{issue:'address'},{issue:'configuration'},{expired:true}]){
+  const {submit,writes}=simulate(options)
+  assert.equal((await submit({intent:'performance'})).ok,false)
   assert.equal(writes.length,0)
  }
 })

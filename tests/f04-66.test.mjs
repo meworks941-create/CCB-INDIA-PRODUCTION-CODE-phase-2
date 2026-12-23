@@ -449,3 +449,11 @@ test('Preview uses bounded SQL leases, closes the pool and skips duplicate, fore
  await tick('IN')
  assert.deepEqual(log,['claim','IN','finish','sweep','closed'])
 })
+
+test('Fresh category picks precede higher traffic regional topics and stale top picks are withheld',()=>{
+ const topics=[{...topic('Sports',1),traffic:'50000+'},topic('Technology',2)]
+ const personal=personalEvidence({state:'connected',account:{},generation:1,media:[]},'Travel, Technology',rights,'IN',now)
+ const current=project({...region,items:topics},q,personal,'owner A',false)
+ assert.deepEqual(current.items.map(t=>[t.title,t.basis]),[['Technology','profile'],['Sports','regional']])
+ assert.deepEqual(project({...region,items:topics,state:'stale'},q,personal,'owner A',false).items,[])
+})

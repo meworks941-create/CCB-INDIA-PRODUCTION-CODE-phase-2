@@ -291,8 +291,8 @@ export async function retrieve(api:Instagram,token:string,id:string,cursor:Curso
   page.next=offset+n<history?next('daily',offset+n):retention>=7?{...next('daily',history),windowIndex:0}:cursor.historyDays?{...next('daily'),singleDay:0}:next('media')
  }else if(cursor.phase==='audience'){
   const dimension=dimensions[offset%4],population=populations[Math.floor(offset/4)],name=population+'_demographics'
+  const timeframe=population==='follower'?'last_30_days':'this_month'
   await partial(name+'.'+dimension,async()=>{
-   const timeframe=population==='follower'?'last_30_days':'this_month'
    const body=await api.graph(token,id+'/insights',{metric:name,period:'lifetime',metric_type:'total_value',timeframe,breakdown:dimension})
    let rows
    try{rows=breakdown(body,name,dimension)}
@@ -304,6 +304,9 @@ export async function retrieve(api:Instagram,token:string,id:string,cursor:Curso
    if(!rows.length||rows.some((row:{value:number|null})=>row.value===null))page.failures.push({key:name+'.'+dimension,status:'unavailable'})
    page.audience.push({population,dimension,timeframe,rows})
   })
+  // A handled denial/unsupported metric is a newer unavailable observation.
+  // Keep the failure code and supersede older rows in this exact dimension.
+  if(!page.audience.length&&page.failures.length)page.audience.push({population,dimension,timeframe,rows:[]})
   page.next=page.limited&&offset>=8?next('activity'):offset<11?next('audience',offset+1):next('activity')
  }else if(cursor.phase==='activity'){
   await partial('online_followers',async()=>{

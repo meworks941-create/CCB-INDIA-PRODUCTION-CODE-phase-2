@@ -36,10 +36,21 @@ export type AnalyticsPreferences=Record<Category,boolean>
 export const preferenceVersion='joint-internal-69.1'
 export type Withdrawal=Category|'all'
 export type SharingSettings={
+ available?:AnalyticsPreferences|null
  proposed:AnalyticsPreferences;authorized:AnalyticsPreferences;effective:AnalyticsPreferences
  performanceConflict:boolean;audienceConflict:boolean;formatsAllowed:boolean
  expires:string|null;status:'paused'|'missing_draft'|'ineligible'|'expired'|'save_required'|'restricted'|'authorized'
  revision:string;draftRevision:string;state:string;refreshAt:number;canSave:boolean
+}
+
+export function sharingStatus(data:SharingSettings,key:Category){
+ if(data.status==='paused')return 'Sharing paused'
+ if(data.effective[key]){
+  if(!data.available)return 'Sharing on · Data check unavailable'
+  return data.available[key]?'Sharing on':'Sharing on · No eligible data yet'
+ }
+ if(data.authorized[key])return 'Authorized · inactive'
+ return data.proposed[key]?'Saved · private':'Off'
 }
 
 export function preferenceIntent(form:FormData){

@@ -10,7 +10,7 @@ import {decision,resolveEffectivePlan,type Decision,type Reason} from '@/lib/ent
 import {changed,changeFixture,engine,localDemo,initialSubscription,ownerKey,pageDecision,scopeFor,verification} from '@/lib/entitlements/local'
 
 const messages:Record<Reason,string>={
-  available:'Available', 'plan-denied':'This feature is outside your current plan.', expired:'Your Pro access period has ended.',
+  available:'Available', 'plan-denied':'This feature is unavailable in this workspace.', expired:'Access has expired.',
   'subscription-unavailable':'Your subscription status is unavailable.', 'policy-unavailable':'Feature availability is awaiting policy approval.',
   'permission-denied':'You do not have permission to access this resource.', 'data-unavailable':'Eligible data is unavailable.',
 }
@@ -65,8 +65,6 @@ export function SubscriptionPage(){
 }
 export function PlanFeatures({scope,policy=engine,internal=true}:{scope:import('@/lib/entitlements/engine').Scope;policy?:typeof engine;internal?:boolean}){
   const {workspace}=scope.principal.owner
-  const freeScope={...scope,state:{...initialSubscription(scope.principal.owner)}}
-  const proScope={...scope,state:{...initialSubscription(scope.principal.owner),status:'active' as const,plan:`${workspace}-pro` as const,start:scope.now,end:scope.now+1}}
-  return <div className="panel panel-spaced"><h2 className="panel-title">Feature availability</h2>{policy.project(scope).map(row=><div className="notification-row" key={row.id}><strong>{definition(row.id).name}{!policy.decide(freeScope,row.id).allowed && policy.decide(proScope,row.id).allowed && <small className="data-badge">Pro</small>}</strong><span>{!internal&&definition(row.id).kind==='commercial'?'Internal grant required.':messages[row.reason]}</span></div>)}</div>
+  return <div className="panel panel-spaced"><h2 className="panel-title">Feature availability</h2>{policy.project(scope).map(row=><div className="notification-row" key={row.id}><strong>{workspace==='agent'&&row.id==='B01'?'Agency dashboard':definition(row.id).name}</strong><span>{!internal&&definition(row.id).kind==='commercial'?'Internal grant required.':messages[row.reason]}</span></div>)}</div>
 }
 export const surfaceFeature=(access:Access,page:string)=>pageIndex[access.scope.principal.owner.workspace].get(page)

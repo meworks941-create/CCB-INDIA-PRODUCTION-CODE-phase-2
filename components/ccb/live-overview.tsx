@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useMemo,useState} from 'react'
 import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
 import {buildDays,distribution,formats,rankedMedia,trendNames,type Trend} from '@/lib/instagram/overview'
@@ -11,7 +12,7 @@ import './live-overview.css'
 
 type Go=(page:string)=>void
 const number=(n:number|null|undefined)=>n==null?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2})
-const date=(s:string)=>new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
+const date=(s:string)=>displayDate(s,'Asia/Kolkata')
 const ticks={fill:'var(--muted-foreground)',fontSize:13}
 const postMetrics:Record<string,string>={views:'Views',reach:'Reach',total_interactions:'Interactions',likes:'Likes',comments:'Comments',shares:'Shares',saved:'Saves'}
 export function AccountTrends({data,go,initial='views'}:{data:Connected;go:Go;initial?:Trend}){

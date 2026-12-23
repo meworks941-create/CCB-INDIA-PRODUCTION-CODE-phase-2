@@ -1,5 +1,5 @@
 import {verifiedSubject,workspaceBinding} from '@/lib/foundation/auth.server'
-import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
+import {withWorkspaceReader,workspacePool,transient,reason} from '@/lib/foundation/reader'
 import {isUuid} from '@/lib/foundation/access'
 import {internalRuntime} from '@/lib/finance/access'
 import {accessFor,permits} from '@/lib/instagram/access'
@@ -20,7 +20,7 @@ export async function POST(request:Request){
   if(!actor)return failure(401,'expired')
   if(binding!==workspaceBinding(actor.subject,workspace))return failure(409,'changed')
   if(!internalRuntime(process.env))return failure(403,'restricted')
-  return await withWorkspaceReader(workspacePool(),actor.subject,async db=>{
+  const read=()=>withWorkspaceReader(workspacePool(),actor.subject,async db=>{
    const {rows}=await db.query<{eligible:boolean}>(
     'select exists(select 1 from ccb_api.get_workspace_access($1) where eligible) as eligible',[workspace])
    if(rows[0]?.eligible===false)return failure(403,'denied')
@@ -33,5 +33,14 @@ export async function POST(request:Request){
    if(!inbox)throw Error()
    return Response.json({inbox},{headers})
   })
- }catch{return failure(503,'unavailable')}
+  try{return await read()}catch(error){
+   const code=reason(error)
+   if(!transient.includes(code)||request.signal.aborted)throw error
+   console.warn('[CCB] Inbox read interrupted code='+code+' retry=1')
+   return await read()
+  }
+ }catch(error){
+  console.warn('[CCB] Inbox read unavailable code='+reason(error))
+  return failure(503,'unavailable')
+ }
 }

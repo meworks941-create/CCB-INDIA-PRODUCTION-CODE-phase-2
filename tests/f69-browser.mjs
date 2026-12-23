@@ -21,7 +21,7 @@ for(const key of ['creator-profile','consent-preview','creator-discovery','use-s
  mods['./'+key]=compile('components/ccb/'+key+'.tsx'.replace(key==='use-social-refresh'?/x$/:/^$/,''))
 }
 function compile(path){return ts.transpileModule(get(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText}
-for(const key of ['portfolio-disclosure','portfolio-sharing-controls','foundation/social-model'])mods['@/lib/'+key]=compile('lib/'+key+'.ts')
+for(const key of ['portfolio-disclosure','portfolio-sharing-controls','foundation/social-model','foundation/display-date'])mods['@/lib/'+key]=compile('lib/'+key+'.ts')
 mods['./growth/contracts.ts']=''
 mods['./visual-insights.css']=''
 mods['@/lib/foundation/social-input']='exports.relationshipLabels={request:"Connect",remove:"Remove",block:"Block"}'
@@ -29,11 +29,14 @@ mods['@/lib/foundation/workspace-navigation']='exports.workspaceHref=()=>"#"'
 mods['./authenticated-shortlists']='exports.SaveCreator=()=>null'
 mods['./authenticated-invitation']='exports.InviteToCampaign=()=>null'
 mods['./authenticated-safety']='exports.SafetyReportButton=()=>null'
-mods['@/app/social/actions']=''
+mods['./authenticated-messaging']=compile('components/ccb/authenticated-messaging.tsx')
+mods['./messaging.module.css']='exports.default={}'
+mods['@/lib/messaging/content']=''
+mods['@/app/social/actions']='exports.getInbox=()=>new Promise(resolve=>window.finishInbox=resolve)'
 mods['@/components/ui/button']='exports.Button="button"'
 mods['next/navigation']='exports.useSearchParams=()=>new URLSearchParams(location.search)'
 mods['./internal-sharing']=compile('components/ccb/internal-sharing.ts')
-mods['@/app/social/analytics-preferences']='exports.analyticsSettings=async()=>window.readPreferences();exports.saveAnalytics=async form=>window.savePreferences(form)'
+mods['@/app/social/analytics-preferences']='exports.analyticsSettings=async()=>window.readPreferences?.()??{ok:false};exports.saveAnalytics=async form=>window.savePreferences(form)'
 function fixture(role,surface,mode,second=false){
  const now=Date.parse('2026-12-20T10:00:00Z'),offset=n=>new Date(now-n*86400000).toISOString()
  const day=n=>offset(n).slice(0,10)
@@ -82,7 +85,10 @@ const sets=${JSON.stringify(sets)},React=require('react'),root=require('react-do
 const el=React.createElement
 window.EventSource=class extends EventTarget{close(){}}
 let role='brand',state='all',reset=0,reads=0
+const realTimer=window.setTimeout.bind(window)
+window.setTimeout=(fn,ms,...args)=>realTimer(fn,window.shorten===ms?80:ms,...args)
 window.fetch=async(path,{body})=>{
+ if(window.deny){window.deny=false;return {ok:false,status:403}}
  if(path!=='/social/creators')throw Error()
  if(window.failNext){window.failNext=false;throw Error('synthetic offline')}
  if(window.unavailable){window.unavailable--;return {ok:false,status:503}}
@@ -97,17 +103,18 @@ window.fetch=async(path,{body})=>{
  {state:'ready',rows:[strip(unit.card),strip(unit.secondCard)],total:2,locations:[],categories:[],more:false}}
 }
 const native=history.pushState.bind(history)
-const render=()=>root.render(el(require('./creator-discovery').CreatorDiscovery,{key:reset,workspace:role,binding:'test'}))
+let isPreview=false
+const render=()=>isPreview?root.render(el(require('./creator-discovery').BrandPreview,{workspace:'creator',binding:'test',key:reset})):root.render(el(require('./creator-discovery').CreatorDiscovery,{key:reset,workspace:role,binding:'test'}))
 for(const method of ['pushState','replaceState'])history[method]=(...args)=>{native(...args);render()}
 window.display=(who,selection='all')=>{
- role=who;state=selection;reset++;native(null,'',location.pathname)
+ isPreview=false;role=who;state=selection;reset++;native(null,'',location.pathname)
  document.querySelector('#role').textContent='ISOLATED TEST DATA   /   '+(who==='agent'?'AGENCY':who.toUpperCase())+' WORKSPACE'
  render()
 }
 window.revoke=()=>{state='off';window.dispatchEvent(new CustomEvent('ccb:permissions-changed',{detail:role}))}
 window.restore=()=>{state='all';window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))}
 window.preview=()=>{
- role='brand';state='all';reset++
+ isPreview=true;role='brand';state='all';reset++
  document.querySelector('#role').textContent='ISOLATED TEST DATA   /   CREATOR WORKSPACE'
  document.querySelector('#page').textContent='View as Brand'
  root.render(el(require('./creator-discovery').BrandPreview,{workspace:'creator',binding:'test',key:reset}))
@@ -117,6 +124,7 @@ window.sharing=()=>{
  document.querySelector('#page').textContent='Manage Analytics'
  let revision=1,selected={performance:true,audience:false},authorized={performance:false,audience:false}
  window.writes=[]
+ window.otherSave=()=>{revision++;selected={performance:true,audience:true};authorized=selected}
  window.readPreferences=()=>({ok:true,settings:{revision:String(revision),state:'isolated-'+revision,proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
  window.savePreferences=async form=>{
   writes.push(Object.fromEntries(form))
@@ -127,7 +135,7 @@ window.sharing=()=>{
   authorized=selected
   return {ok:true,revision:String(++revision)}
  }
- function draw(){root.render(el('div',{className:'studio-sharing'},el('div',{className:'vi-sharing'},el('aside',{style:{gridColumn:'1/-1',maxWidth:'680px'}},el(require('./sharing-preferences').SharingPreferences,{workspace:'creator',})))) )}
+ function draw(){root.render(el('div',{className:'studio-sharing'},el('div',{className:'vi-sharing'},el('aside',{style:{gridColumn:'1/-1',maxWidth:'680px'}},el(require('./sharing-preferences').SharingPreferences,{workspace:'creator',key:++reset})))) )}
  draw()
 }
 display('brand')`)
@@ -208,6 +216,19 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await check('!!document.querySelector(".creator-tile")&&!document.body.innerText.includes("125%")')
  await js('restore();true')
  await check('document.body.innerText.includes("125%")')
+ // Lose a background refresh, not the mounted identity. Expired insights
+ // must stay gone even if the timed-out response completes later.
+ await js('window.shorten=30000;window.hold=true;window.resume=null;true')
+ await new Promise(r=>setTimeout(r,800))
+ await js('window.dispatchEvent(new Event("focus"));true')
+ await check('!!window.resume&&!document.body.innerText.includes("125%")&&!!document.querySelector(".creator-tile")')
+ await js('window.shorten=0;state="off";window.resume();true')
+ await new Promise(r=>setTimeout(r,350))
+ await check('!document.body.innerText.includes("125%")&&!!document.querySelector(".creator-tile")')
+ await js('window.deny=true;window.dispatchEvent(new Event("focus"));true')
+ await check('!document.querySelector(".creator-tile")&&document.body.innerText.includes("Unable to check")')
+ await js('restore();true')
+ await check('document.body.innerText.includes("125%")')
  await js('otherTab.postMessage("logout");true')
  await check('!document.body.innerText.includes("125%")')
  await js('preview();true')
@@ -215,6 +236,11 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await click('.creator-card button','View Full Profile')
  await check('!!document.querySelector(".creator-profile")&&document.querySelectorAll(".preview-point").length===30')
  await shot('preview-profile')
+ await check('new URL(location.href).searchParams.get("surface")==="profile"')
+ await js('preview();true')
+ await check('!!document.querySelector(".creator-detail")')
+ await click('.creator-detail button','Discovery card')
+ await check('!!document.querySelector(".creator-tile")&&!new URL(location.href).searchParams.has("surface")')
  await js('sharing();true')
  await check('document.querySelectorAll("[role=switch]").length===2&&document.querySelectorAll(".consent-card button").length===3')
  const toggle=async i=>js('document.querySelectorAll("[role=switch]")['+i+'].click();true')
@@ -275,4 +301,58 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await settled()
  await check('writes[11]?.intent==="audience"&&writes[11].state!==writes[10].state&&!writes.some(w=>w.intent==="all")')
  await pair(false,false)
+ await click('.consent-card button','Save Preferences')
+ await check('writes.length===12')
+ // Clicking twice on an unsaved addition cancels the draft locally.
+ await toggle(0);await toggle(0);await pair(false,false)
+ await check('writes.length===12')
+ await js('sharing();true')
+ await pair(true,false)
+ await js('window.delayWithdrawal=true;const save=document.querySelector(".consent-card button[type=submit]");save.click();save.click();true')
+ await check('writes.length===1&&writes[0].intent==="save"')
+ await js('window.otherSave();window.completeWithdrawal();true')
+ await settled();await pair(true,true)
+ await check('writes.length===1&&document.body.innerText.includes("Stale revision")')
+ // Simulate a write whose acknowledgment arrives after our local deadline.
+ await js('window.shorten=25000;window.delayWithdrawal=true;window.completeWithdrawal=null;true')
+ await toggle(1)
+ await check('writes.length===2&&!!window.completeWithdrawal')
+ await settled()
+ await pair(true,true)
+ await js('window.shorten=0;window.completeWithdrawal();document.dispatchEvent(new Event("visibilitychange"));true')
+ await pair(true,false)
+ await check('writes.length===2&&writes[1].intent==="audience"')
+ for(const event of ['hidden','logout']){
+  await js('sharing();true')
+  await pair(true,false)
+  await toggle(1);await click('.consent-card button','Save Preferences')
+  await settled();await pair(true,true)
+  await js('window.delayWithdrawal=true;window.completeWithdrawal=null;true')
+  await toggle(1);await toggle(1);await toggle(0)
+  await check('writes.length===2&&writes[1].intent==="audience"&&!!window.completeWithdrawal')
+  await js(event==='hidden'?'Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"));true':'window.dispatchEvent(new Event("ccb:directory-logout"));true')
+  await js('window.completeWithdrawal();true')
+  await new Promise(r=>setTimeout(r,300))
+  await js('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));true')
+  await new Promise(r=>setTimeout(r,450))
+  await check('writes.length===2&&readPreferences().settings.authorized.performance')
+  if(event==='logout')await check('document.body.innerText.includes("Sign in again")')
+  else await pair(true,false)
+ }
+ for(const kind of ['brand','agent']){
+  await js('window.finishInbox=null;root.render(el(require("./authenticated-messaging").AuthenticatedMessaging,{workspace:"'+kind+'",key:++reset}));true')
+  await check('!!window.finishInbox&&document.body.innerText.includes("Loading messages")&&!document.body.innerText.includes("No conversations")')
+  await js('window.finishInbox({ok:true,value:{rows:[],more:false}});true')
+  await check('document.body.innerText.includes("No conversations in this view.")')
+  await js('window.finishInbox=null;window.dispatchEvent(new Event("online"));true')
+  await check('!!window.finishInbox')
+  await js('window.finishInbox({ok:false});true')
+  await check('document.body.innerText.includes("Messages unavailable")&&!document.body.innerText.includes("No conversations")')
+  await click('aside button','Retry')
+  await new Promise(r=>setTimeout(r,350))
+  await js('window.finishInbox({ok:true,value:{rows:[{id:"fixture",name:"Fixture",latest_at:new Date().toISOString()}],more:false}});true')
+  await check('document.body.innerText.includes("Fixture")')
+  await js('window.finishInbox=null;window.dispatchEvent(new Event("online"));true')
+  await check('!!window.finishInbox&&document.body.innerText.includes("Fixture")&&!document.body.innerText.includes("No conversations")')
+ }
 })

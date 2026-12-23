@@ -121,7 +121,7 @@ test('Shared card and full profile render with no publication and no synthetic a
  assert.match(html,/creator-tile/)
  assert.match(html,/creator-detail/)
  assert.match(html,/Instagram analytics/)
- assert.match(html,/No additional authorized measurements are available/)
+ assert.match(html,/No eligible shared measurements for this profile/)
  assert.doesNotMatch(html,/test-market|912345|Verified creator|Portfolio editor|Media kit|<img/)
  const shared=permitted.creatorProfile(source(['reach','audienceCities']),'brand',day)
  const detail=renderToStaticMarkup(createElement(FullCreatorProfile,{row:shared,publication:null}))

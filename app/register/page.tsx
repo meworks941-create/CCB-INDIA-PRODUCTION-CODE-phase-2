@@ -9,5 +9,7 @@ export default async function Register({searchParams}:{searchParams:Promise<{kin
  <form className="demo-login-form" action={signIn}><input type="hidden" name="kind" value={kind}/>
  <label className="form-field">Email<input className="form-control" name="email" type="email" required autoComplete="username"/></label>
  <label className="form-field">Password<input className="form-control" name="password" type="password" required autoComplete="current-password"/></label>
- <Button type="submit">Continue</Button></form><a href={kind==='creator'?'/login':'/'+kind+'-access'}>Back to sign-in</a></AccountAuthLayout>
+ <Button type="submit">Continue</Button></form>
+ <a href="mailto:info@ccbindia.org?subject=CCB%20India%20workspace%20invitation%20request">Request an invitation</a>
+ <a href={kind==='creator'?'/login':'/'+kind+'-access'}>Back to sign-in</a></AccountAuthLayout>
 }

@@ -1,3 +1,4 @@
+import {onlineGrid} from './signals.ts'
 import {definitions,type Context,type Observation} from '../growth/contracts.ts'
 import {definitionVersion as engagementVersion,type EngagementProfile,type AccountObservation,type MediaObservation} from '../engagement/contracts.ts'
 import {definitionVersion as contentVersion,type ContentProfile,type ContentMetadata,type ContentObservation} from '../content-intelligence/contracts.ts'
@@ -139,6 +140,6 @@ export function prepare(data:Connected){
  const quality:QualityProfile={...common,audience,content,growth:history.length?forecast:growth,engagement,events:[]}
  const daily=data.balances.filter(r=>r.key==='reach'&&r.ending&&measured(r.value)!==null&&Date.parse(r.ending)<=Date.parse(r.collected))
   .sort((a,b)=>Date.parse(b.ending!)-Date.parse(a.ending!))[0]
- return {growth,forecast,content,engagement,audience,publishing,quality,dailyReach:daily?{value:daily.value,ending:daily.ending!}:null,followers:measured(data.balances.find(r=>r.key==='followers_count'&&measured(r.value)!==null)?.value)}
+ return {growth,forecast,content,engagement,audience,publishing,quality,online:onlineGrid((data.facts??[]).filter(f=>validFact(f))),dailyReach:daily?{value:daily.value,ending:daily.ending!}:null,followers:measured(data.balances.find(r=>r.key==='followers_count'&&measured(r.value)!==null)?.value)}
 }
 export type Prepared=ReturnType<typeof prepare>

@@ -1,4 +1,6 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
+import {SharingPreferences} from './sharing-preferences'
 import {useContext,useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
 import {StudioDraftEditor,type Seed} from './studio-draft-editor'
 import {TrendExplorer} from './trend-explorer'
@@ -183,7 +185,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  const syncPanel=compact?<section className="ig-compact studio-sync" aria-label="Instagram connection">
   <details className="connection-strip"><summary>
    <strong>Connected &middot; @{data.username}</strong>
-   {updated&&<time dateTime={new Date(updated).toISOString()}>Updated {new Date(updated).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time>}
+   {updated&&<time dateTime={new Date(updated).toISOString()}>Updated {displayDate(updated,'Asia/Kolkata',true)}</time>}
    <span>{data.import?.state==='terminal-failure'?'Update failed':data.sync==='partial'?'Partial import':'Import details'}</span>
   </summary>
    <p>Instagram supplies account totals for up to 30 days at once. Daily charts use individual measurements. Only eligible posts from the retained period are included.</p>
@@ -198,7 +200,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  </section>:<section className="panel studio-sync" aria-label="Instagram connection"><div className="panel-head intelligence-panel-head"><div>
  <h2 className="panel-title">{data?.state==='connected'?'Instagram · @'+data.username:'Instagram insights'}</h2>
  <p className="panel-description" aria-live="polite">{!data?loadError||'Loading account…':syncing?'Verifying account and permissions · 0% of import stages':connected?
- 'Connected · '+(updated?'Last successful update '+new Date(updated).toLocaleString('en-IN'):'Preparing your first insights'):
+ 'Connected · '+(updated?'Last successful update '+displayDate(updated,'Asia/Kolkata',true):'Preparing your first insights'):
  (data.state==='expired'?'Authorization expired. ':'')+'Read-only access to your professional profile and insights.'}</p>
  {syncing&&<progress max={100} value={0} aria-label="Verifying Instagram connection"/>}
  {!connected&&data?.progress?.error&&<p role="status">{data.progress.error==='expired'?'Access expired.':data.progress.error==='permission-denied'?'Insights permission required.':'Check authorization before reconnecting.'}</p>}
@@ -214,10 +216,17 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  {notice&&data&&<p role="status">{notice}</p>}
  {page==='Settings'?<div className="studio-consent">
   <p>Disconnect stops future syncs. Erasing removes imported analytics, media details and growth baselines. Drafts and agreements remain.</p>
+  <SharingPreferences workspace={workspace} summary/>
+  <button type="button" className="text-action" onClick={()=>onNavigate('Sharing')}>Manage Analytics</button>
   <details><summary>How Instagram data is used</summary>
   <p>Profile, post and insight data inform private reports and recommendations. CCB does not store your photos or videos.</p>
 
-  <p>Manage disclosure separately. Commercial Instagram sharing is paused. For access or deletion requests beyond imported data, contact your account administrator.</p></details>
+  <p>Disconnecting or erasing imports does not delete your CCB account. To request account deletion, follow the deletion policy.</p>
+  <nav className="policy-links" aria-label="Instagram data policies">
+   <a href="https://www.ccbindia.org/privacy-policy">Privacy Policy</a>
+   <a href="https://www.ccbindia.org/terms-and-conditions">Terms and Conditions</a>
+   <a href="https://www.ccbindia.org/data-deletion">Account and Data Deletion</a>
+  </nav></details>
  </div>:<button className="text-action" onClick={()=>onNavigate('Settings')}>Connection & privacy settings</button>}
  </section>
 
@@ -352,7 +361,7 @@ function GrowthTools({data,save,page,workspace}:{data:Connected;save:Save;page:s
  <label>Deadline<input type="date" name="deadline" required/></label><button className="small-button" disabled={followers==null}>Save goal</button></form>
  {data.goals.map(g=>{
   const progress=followers==null?null:goalProgress(g,followers,kolkataToday())
-  return <article key={g.id+':'+g.revision}><p>{g.status} · {g.baseline} at start · {followers??'Unavailable'} now · Target {g.target} by {g.deadline} · {progress?.state==='available'?progress.displayed.toFixed(1)+'% complete · '+progress.remaining+' remaining':'Progress unavailable'}</p>
+  return <article key={g.id+':'+g.revision}><p>{g.status} · {g.baseline} at start · {followers??'Unavailable'} now · Target {g.target} by {displayDate(g.deadline)} · {progress?.state==='available'?progress.displayed.toFixed(1)+'% complete · '+progress.remaining+' remaining':'Progress unavailable'}</p>
  {['active','paused'].includes(g.status)&&<><form className="toolkit-form-grid" onSubmit={e=>save('edit-goal',fields(e),g.id,g.revision)}>
  <label>New follower target<input required type="number" name="target" min={g.baseline+1} defaultValue={g.target}/></label>
  <label>New deadline<input required type="date" name="deadline" defaultValue={g.deadline}/></label><button className="small-button">Update goal</button></form>
@@ -365,7 +374,7 @@ function GrowthTools({data,save,page,workspace}:{data:Connected;save:Save;page:s
   const slot=a.placement
   const free=slot&&!data.actions.some(x=>x.status==='planned'&&Date.parse(x.start)<slot.end&&Date.parse(x.ending)>slot.start)
   return <article key={a.id}><strong>{a.title}</strong> · {a.minutes} min<p>{a.description}</p>
-   {slot&&free?<button className="small-button" onClick={()=>save('action',{title:a.title,start:new Date(slot.start).toISOString(),ending:new Date(slot.end).toISOString()})}>Plan for {new Date(slot.start).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</button>:<small>Choose a time below after checking availability.</small>}</article>
+   {slot&&free?<button className="small-button" onClick={()=>save('action',{title:a.title,start:new Date(slot.start).toISOString(),ending:new Date(slot.end).toISOString()})}>Plan for {displayDate(new Date(slot.start).toISOString(),'Asia/Kolkata',true)}</button>:<small>Choose a time below after checking availability.</small>}</article>
  })}
  <form className="toolkit-form-grid" onSubmit={e=>{
   const f=fields(e),start=localDateTimeToInstant(f.day,f.start,'Asia/Kolkata'),ending=localDateTimeToInstant(f.day,f.ending,'Asia/Kolkata')
@@ -373,7 +382,7 @@ function GrowthTools({data,save,page,workspace}:{data:Connected;save:Save;page:s
   if((!work||work.some(w=>Date.parse(w.startAt)<Date.parse(ending)&&Date.parse(w.endAt)>Date.parse(start)))&&!confirm(work?'Overlaps a collaboration. Continue?':'Capacity unavailable. Continue?'))return
   setWarning('');void save('action',{title:f.title,start,ending,dependency:f.dependency})
  }}><label>Action<input name="title" required maxLength={140}/></label><label>Date<input type="date" name="day" required/></label><label>Start<input name="start" type="time" required/></label><label>End<input name="ending" type="time" required/></label><label>Earlier action this week<select name="dependency"><option value="">None</option>{data.actions.filter(a=>a.status==='planned').map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label><button className="small-button">Plan action</button></form>
- <p role="status">{warning}</p>{data.actions.map(a=><article key={a.id+':'+a.revision}>{a.title} · {new Date(a.start).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} · {a.status}
+ <p role="status">{warning}</p>{data.actions.map(a=><article key={a.id+':'+a.revision}>{a.title} · {displayDate(a.start,'Asia/Kolkata',true)} · {a.status}
  {a.waiting&&' · Waiting for '+a.waiting}
  {a.status==='planned'&&<><button disabled={!!a.waiting} className="small-button" onClick={()=>save('done',{},a.id,a.revision)}>Complete</button><button className="small-button" onClick={()=>save('dismissed',{},a.id,a.revision)}>Dismiss</button>
  <details><summary>Reschedule within this week</summary>

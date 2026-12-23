@@ -6,7 +6,7 @@ export type Objective=keyof typeof objectives
 export const formats=['reel','carousel','image','video'] as const
 export type Format=typeof formats[number]
 type Post={tokens:string[];tags:Set<string>;category:Category;format:string;value:number|null}
-export type Evidence={profile:Category;posts:Post[];objective:Objective|null}
+export type Evidence={profile:Category;categories?:Category[];posts:Post[];objective:Objective|null}
 type Connected=Extract<WorkspaceData,{state:'connected'}>
 type Media=Connected['media'][number]
 const hour=3600000
@@ -27,6 +27,8 @@ export function comparable(post:Media,objective:Objective,now:number){
 // p10_read joins the requested owner, current generation, p09.1, unknown paid scope and lifetime sets.
 export function personalEvidence(data:WorkspaceData,profile:string,rights:{content:boolean;engagement:boolean;planning:boolean},geo:Market,now:number):Evidence{
  const result:Evidence={profile:labelCategory(profile,geo),posts:[],objective:null}
+ const labels=profile.split(/[,;|\n]/).map(name=>labelCategory(name.trim(),geo)).filter(c=>c!=='other')
+ if(labels.length>1)result.categories=[...new Set(labels)]
  if(data.state!=='connected'||!rights.content||!data.account||!Number.isSafeInteger(data.generation))return result
  const obj=data.preferences?.objective
  if(rights.planning&&obj&&Object.hasOwn(objectives,obj)&&(obj!=='interactions'||rights.engagement))result.objective=obj as Objective

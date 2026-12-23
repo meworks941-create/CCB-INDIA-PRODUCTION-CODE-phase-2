@@ -34,7 +34,8 @@ async function command<T>(run:(subject:string)=>Promise<T>) {
 }
 import {commercialInstagramDisclosure} from '@/lib/release-scope'
 export async function commercialOverview(workspace:string){
-  return command(subject=>withWorkspaceReader(workspacePool(),subject,async db=>{
+  return command(async subject=>{
+   const read=()=>withWorkspaceReader(workspacePool(),subject,async db=>{
     type Summary=Record<keyof BrandDashboardProjection['summary'],number>&{
       pendingInvitations:number;offersAwaitingResponse:number;agreementsAwaitingConfirmation:number;confirmedCollaborations:number
       expiries:number;committed:string;budget:string|null;campaigns:BrandDashboardProjection['campaigns']}
@@ -50,12 +51,19 @@ export async function commercialOverview(workspace:string){
     if(Number.isSafeInteger(Number(stats.budget)))view.specifiedCampaignBudgets={availability:'available',totals:stats.budget?[{currency:'INR',minorUnits:Number(stats.budget)}]:[]}
     const access=await accessFor(db,workspace)
     if(!permits(access,'Overview'))throw Error()
-    const directory=permits(access,'Discover Creators')?await browse(db,workspace,'',0):null
+    const directory=permits(access,'Discover Creators')?await browse(db,workspace,'',0).catch(()=>null):null
     const coverage=directory?{profiles:directory.total}:null
     return {view,coverage,negotiations:{pendingInvitations:stats.pendingInvitations,offersAwaitingResponse:stats.offersAwaitingResponse,
       agreementsAwaitingConfirmation:stats.agreementsAwaitingConfirmation,confirmedCollaborations:stats.confirmedCollaborations,
       upcomingDeadlines:stats.expiries,committed:stats.committed}}
-  }))
+   })
+   try{return await read()}catch(error){
+    const code=reason(error)
+    if(!transient.includes(code))throw error
+    console.warn('[CCB] Overview read interrupted code='+code+' retry=1')
+    return read()
+   }
+  })
 }
 export async function campaignHistory(workspace:string,id:string,before:string|null){
   return command(subject=>withWorkspaceReader(workspacePool(),subject,async db=>{
@@ -250,9 +258,8 @@ import {rankDirectory,planningDirectory,checkList,matchesQuery,resultPage,direct
 import {planningSpec,prepareDirectory,prepareOffers} from '@/lib/planning/prepare'
 import {analyze} from '@/lib/planning/analysis'
 import {restorePreferences} from '@/lib/planning/preferences'
-import {attachCards,internalRequestIssue,previewEnabled,readInternalProfile,viewerEnabled} from '@/lib/foundation/internal-directory.server'
+import {attachCards,previewEnabled,readInternalProfile,viewerEnabled} from '@/lib/foundation/internal-directory.server'
 import {projectedInsights} from '@/lib/foundation/internal-insights'
-import {ownerDirectory} from '@/lib/instagram/owner-directory'
 async function browse(db:PoolClient,id:string,term:string,offset:number,category='',location='',connected=false,order='name'){
  if(!Number.isSafeInteger(offset)||offset<0||offset%directorySize||typeof connected!=='boolean'||![category,location].every(s=>typeof s==='string'&&s.length<=500)||!['name','reverse','connected'].includes(order))throw Error()
  const page=(await db.query<{page:DirectoryPage}>('select ccb_private.f01_discovery($1,$2,$3,$4,$5,$6,$7) page',[id,searchText(term),category,location,connected,order,offset])).rows[0].page
@@ -325,6 +332,7 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
    if(transient.includes(reason(error)))throw error
    if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
+   console.warn('[CCB] Directory projection unavailable code='+reason(error))
    return read(false)
   }
  })
@@ -337,7 +345,7 @@ async function profilePublication(db:PoolClient,id:string,owner:string){
  return publication?.viewer_kind==='brand'&&publication.snapshot.owner===owner?safePortfolioProjection(publication):null
 }
 
-export async function previewCreator(workspace:string,surface:'card'|'profile'='card',privateDraft?:unknown,binding?:string){
+export async function previewCreator(workspace:string,surface:'card'|'profile'='card',_privateDraft?:unknown,binding?:string){
  return directoryCommand(workspace,binding,async subject=>{
   if(surface!=='card'&&surface!=='profile')throw Error()
   const id=requiredId(workspace)
@@ -361,10 +369,6 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
      if(!permits(access,'Audience Intelligence'))insights.audience=[]
      if(insights.performance.length||insights.audience.length||insights.content)Object.assign(result.row,{insights,validUntil,validForMs})
     }
-   }
-   if(canPreview&&!active&&await internalRequestIssue()===null){
-    const insights=await ownerDirectory(db,id,access,surface,privateDraft)
-    if(insights)Object.assign(result.row,{insights,validUntil:Date.now()+30000})
    }
    return {...result,sharing,privateOnly:!active}
   })
@@ -419,6 +423,28 @@ export async function commercialFeatures(workspace:string,page:string,requested:
   if(!commercialInstagramDisclosure)for(const row of rows){row.followers=null;row.observed=null}
   if(access.kind!=='brand')for(const row of rows){row.followers=null;row.observed=null}
   if(page!=='Creator Evaluation')for(const row of rows)delete row.outcomes
+  // Evaluation's due-date cohort excludes early completions. Keep the CRM
+  // totals separate. Never match on a display name or count a contract twice.
+  if(page==='Creator Evaluation'&&ids.length&&permits(access,'Collaborations')&&permits(access,access.kind==='agent'?'Creator CRM':'Relationships')){
+   const {rows:agreements}=await db.query<NegotiationRow>('select * from ccb_private.p06_agreements($1,null)',[id])
+   const record=await db.query<{data:{rows:import('@/lib/foundation/contract-history').ContractRow[]}}>(
+    "select ccb_private.f01_contracts($1,'activity','',null,null,'completed',0) data",[id])
+   const seen=new Set<string>()
+   // A truncated identity set cannot establish a unique join.
+   if(agreements.length<=20)for(const contract of record.rows[0]?.data?.rows??[]){
+    if(seen.has(contract.id)||contract.lifecycle!=='completed')continue
+    const matches=agreements.filter(r=>r.application.campaignId===contract.campaignId&&
+     r.negotiation.agreement?.offerVersion===contract.agreementVersion&&r.negotiation.agreement.acceptedAt===contract.acceptedAt)
+    if(matches.length!==1)continue
+    const row=rows.find(r=>r.id===matches[0].application.creatorId)
+    if(!row)continue
+    seen.add(contract.id)
+    const work=row.completedWork??={done:0,total:0,agreements:0}
+    work.done+=contract.progress.completed
+    work.total+=contract.progress.total
+    work.agreements++
+   }
+  }
   const index=new Map(rows.map(row=>[row.id,row]))
   const total=ranked?.total??unranked!.total
   return {rows:ids.flatMap(key=>index.get(key)??[]),visible,total,more:offset+directorySize<total,

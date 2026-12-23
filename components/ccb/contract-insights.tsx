@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useSearchParams} from 'next/navigation'
 import {useState,useEffect} from 'react'
 import {DeliveryReport} from './delivery-report'
@@ -13,7 +14,7 @@ export function ContractInsights({workspace,page,go}:{workspace:string;page:stri
  const [campaign,selectCampaign]=useState(requested)
  const [rows,setRows]=useState<Records|null>(null),[issue,setIssue]=useState(''),[revision,reload]=useState(0)
  const [after,move]=useState(0),[name,search]=useState(''),[from,start]=useState(''),[through,end]=useState(''),[status,choose]=useState('')
- const passport=page==='Passport',rates=page==='Rate intelligence',conflicts=page==='Conflicts',report=page==='Campaign reporting'||page==='Affiliate & Attribution'
+ const passport=page==='Passport',rates=page==='Rate intelligence',conflicts=page==='Conflicts',report=page==='Campaign Analytics'||page==='Campaign reporting'||page==='Affiliate & Attribution'
  useEffect(()=>{
   let live=true
   setRows(null);setIssue('')
@@ -50,13 +51,13 @@ export function ContractInsights({workspace,page,go}:{workspace:string;page:stri
    <strong>{x.progress[focus]} / {x.progress.total}</strong></a>)}
  </section>}
  {shown.map(x=><article id={'agreement-'+x.id} key={x.id}><h3>{x.campaign} · {x.partner}</h3>
- <p className="contract-date">{indiaDay(new Date(x.acceptedAt))} · Agreement v{x.agreementVersion} · {x.lifecycle}</p>
+ <p className="contract-date">{displayDate(x.acceptedAt)} · Agreement v{x.agreementVersion} · {x.lifecycle}</p>
  {(page==='Relationships'||page==='Creator CRM')&&<p>{x.finished} completed of {x.agreements} matching agreements with this creator</p>}
  {report&&<button type="button" className="small-button" onClick={()=>selectCampaign(x.campaignId)}>View campaign report</button>}
- {x.deadline&&<p>Next outstanding deadline · {x.deadline}</p>}
+ {x.deadline&&<p>Next outstanding deadline · {displayDate(x.deadline)}</p>}
  {rates&&x.amount!==null?<p>₹{rupees(x.amount)} agreed · {x.progress.total} deliverables</p>:<dl className="delivery-stats">{[['Fulfilled',x.progress.completed+' of '+x.progress.total],['Approved',x.progress.approved],['Published',x.progress.published],['Overdue',x.overdue]].map(([name,total])=><div key={name}><dt>{name}</dt><dd>{total}</dd></div>)}</dl>}
- {report&&<p>Commercial Instagram data withheld pending provider review.</p>}
- {!rates&&<details open={conflicts}><summary>Delivery details</summary>{x.units.map(u=><p key={u.id}>{u.title} · {u.state} · {u.dueDate??'No deadline'} {conflicts&&u.dueDate&&u.simultaneous>1?' · Multiple commitments on this date':''}</p>)}</details>}</article>)}
+ {page==='Affiliate & Attribution'&&<p>Instagram attribution requires a separate campaign release. Creator discovery access does not include campaign results.</p>}
+ {!rates&&<details open={conflicts}><summary>Delivery details</summary>{x.units.map(u=><p key={u.id}>{u.title} · {u.state} · {u.dueDate?displayDate(u.dueDate):'No deadline'} {conflicts&&u.dueDate&&u.simultaneous>1?' · Multiple commitments on this date':''}</p>)}</details>}</article>)}
  <div className="campaign-card-actions">{after>0&&<button className="small-button" onClick={()=>move(after-10)}>Previous agreements</button>}
  {rows?.more&&<button className="small-button" onClick={()=>move(after+10)}>Next agreements</button>}
  <button className="small-button" onClick={()=>reload(x=>x+1)}>Refresh history</button>

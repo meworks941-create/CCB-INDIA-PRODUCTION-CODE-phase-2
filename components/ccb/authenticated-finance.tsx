@@ -1,17 +1,17 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useRef,useState} from 'react'
 import {monthRange} from '@/lib/foundation/professional'
 import {financeCommand,statement,historyPage} from '@/app/finance/actions'
 import type {Request,Statement,Obligation} from '@/lib/finance/model'
 import {engine,toScope} from '@/lib/finance/access'
-import {plans} from '@/lib/entitlements/catalog'
 import {PlanFeatures} from './subscription'
 import {formatCampaignMoney} from './campaign-payments'
 import styles from './campaign-payments.module.css'
 import layout from '../trust-access/financial-management.module.css'
 
 export const money=(n?:string|null)=>n==null?'—':(BigInt(n)<0?'-'+formatCampaignMoney(-BigInt(n)):formatCampaignMoney(BigInt(n)))
-export const date=(s:string)=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
+export const date=(s:string)=>displayDate(s,undefined,true)
 function History({workspace,view}:{workspace:string;view:string}){
  const [query,search]=useState(''),[status,select]=useState(''),[oldest,sort]=useState(false),[page,move]=useState(0)
  const [[from,to],range]=useState(['',''])
@@ -87,15 +87,11 @@ function Obligations({rows,select,internal}:{rows:Obligation[];select:(s:Selecti
   {!visible.length&&<p role="status">{rows.length?'No matching obligations on this page.':'No obligations on this page.'}</p>}
   {visible.map(r=>{
    const key={id:r.id,revision:r.revision},detail='Agreement · '+money(r.agreed)+' · '+date(r.created)+' IST'
-   const canOrder=!!r.due&&r.payer&&!r.funded&&internal&&r.state==='unpaid'&&(!r.request||['failed','abandoned'].includes(r.request))
    return <article key={r.id} className={layout.card}>
     <div className="panel-head"><strong>{detail}</strong><small className="data-badge">{r.funded?'Collection applied':r.state}</small></div>
     <p className="panel-description">Reference {r.agreement.slice(0,8)} · {r.request??'No payment request'}{r.dispute&&' · Dispute '+r.dispute}</p>
     <dl className={styles.totals}>{(r.payer?[['Payer total',r.due],['Refundable',r.refundable]]:[['Creator allocation',r.allocation],['Recognized',r.recognized],['Reversed',r.reversed],['Settled',r.settled],['Unresolved recovery',r.recovery]]).map(([k,n])=><div key={k}><dt>{k}</dt><dd>{money(n)}</dd></div>)}</dl>
     <div className={layout.controls}>
-     <button className="small-button" onClick={()=>select({...key,action:'order',blocked:!canOrder,title:canOrder?'Reserve payment':'Payment details',
-      detail:detail+(canOrder?' · Reserve '+money(r.due)+' under frozen test terms.':!r.allocation?' · Financial terms are pending. Checkout is unavailable.':' · '+(r.request??r.state)+'. Collection and bank settlement are separate.')})}>{canOrder?'Review payment':'View payment details'}</button>
-     {r.collection&&BigInt(r.refundable??0)>0&&<button className="small-button" onClick={()=>select({...key,id:r.collection!,title:'Request refund',action:'refund',detail:detail+' · Available '+money(r.refundable)})}>Request refund</button>}
      {!r.dispute&&<button className="small-button" onClick={()=>select({...key,title:'Open financial dispute',detail,action:'dispute'})}>Raise dispute</button>}
     </div>
    </article>
@@ -123,33 +119,20 @@ export function AuthenticatedFinance({workspace,page}:{workspace:string;page:str
  },[workspace,page,cursor,rev,detailOffset])
  const reload=()=>{set(undefined);refresh(i=>i+1)}
  if(!data)return <p role="status">{message||'Checking workspace access…'}{message&&<button className="small-button" onClick={()=>{notify('');reload()}}>Retry</button>}</p>
- const {scope,subscriptions,obligations}=data
+ const {scope,obligations}=data
+ if(billing)return <section aria-label="Workspace access" className={layout.workspace}>
+  <PlanFeatures scope={toScope(scope,workspace)} policy={engine} internal={scope.internal}/>
+  <button type="button" className="small-button" onClick={reload}>Refresh access</button>
+ </section>
  return <section aria-label="Financial workspace" data-finance={page} className={layout.workspace}>
-  <div className="panel panel-spaced"><div className="panel-head"><h2 className="panel-title">{billing?scope.plan?plans[scope.plan]:'Plan unavailable':scope.kind==='creator'?'Creator earnings':'Campaign expenditure'}</h2>
+  <div className="panel panel-spaced"><div className="panel-head"><h2 className="panel-title">{scope.kind==='creator'?'Creator earnings':'Campaign expenditure'}</h2>
    <button className="small-button" onClick={reload}>Refresh</button></div>
-   <p className="panel-description">Test mode &middot; INR &middot; No external transactions</p>
+   <p className="panel-description">INR · Records only. CCB does not collect or hold funds.</p>
    {message&&<p role="status">{message}</p>}
-   {billing&&<><p>Coverage · {scope.status}{scope.end&&' · Period ends '+date(scope.end)+' IST'}</p>
-    <p>Test access &middot; {scope.internal?'Active':'Unavailable'} &middot; Independent of payment</p>
-    {!scope.manage&&<p>Only the workspace owner can manage billing.</p>}</>}
    {data.totals.map(row=><dl className={styles.totals} key={row.purpose}>{(row.purpose==='earnings'?[['Net recognized',row.recognized],['Settled',row.settled],['Unresolved recovery',row.recovery]]:[['Collected',row.collected],['Refunded',row.refunded],['Net collected',String(BigInt(row.collected)-BigInt(row.refunded))],['Commission',row.commission]]).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>)}
    {!data.totals.length&&<p>No verified financial activity available.</p>}
   </div>
-  {billing&&scope.manage&&<div className="panel panel-spaced">
-   <h2 className="panel-title">Billing and renewal</h2>
-   <p className="panel-description">Controlled offers only. Public pricing is pending approval. A reservation does not activate Pro.</p>
-   {data.offers.map(o=><div key={o.id} className={layout.row}><strong>{plans[o.plan]} · {money(o.amount)} / {o.interval}</strong>
-    <button className="small-button" disabled={detailOffset>0||!scope.internal||!['free','expired'].includes(scope.status)||subscriptions.some(s=>!s.closed)}
-     onClick={()=>select({action:'subscribe',id:o.id,revision:o.version,terms:o.terms,title:'Review checkout',detail:plans[o.plan]+' · '+money(o.amount)+' per '+o.interval+' · Recurring test terms '+o.terms+' · Offer v'+o.version})}>Review checkout</button></div>)}
-   {subscriptions.slice(0,25).map(s=><article className={layout.card} key={s.id}><strong>{money(s.amount)} / {s.interval} · {date(s.created)} IST</strong>
-    <p>Checkout {s.checkout} · Mandate {s.mandate} · Commitment {s.commitment}</p>
-    <p>Payment {s.payment??'unconfirmed'} · {s.cycles} funded periods · {s.terms}</p>
-    {!s.closed&&['reserved','authorized'].includes(s.commitment)&&<button className="small-button" onClick={()=>select({id:s.id,revision:s.revision,
-     action:s.commitment==='reserved'?'abandon':'cancel',title:s.commitment==='reserved'?'Abandon checkout':'Request cancellation',detail:'Existing eligible purchased time is preserved. Cancellation requires confirmation.'})}>{s.commitment==='reserved'?'Abandon checkout':'Request cancellation'}</button>}
-   </article>)}
-   <p>Subscription refunds are disabled pending policy approval.</p>
-  </div>}
-  {!billing&&<>
+  {<>
    <Obligations rows={obligations.slice(0,20)} select={select} internal={scope.internal}/>
    {cursor&&<button className="small-button" onClick={()=>{move(null);reload()}}>Latest</button>}
    {obligations.length>20&&<button className="small-button" onClick={()=>{move(obligations[19].id);reload()}}>Older obligations</button>}
@@ -159,7 +142,7 @@ export function AuthenticatedFinance({workspace,page}:{workspace:string;page:str
   </>}
   {scope.manage&&<div className="campaign-card-actions">
    {detailOffset>0&&<button className="small-button" onClick={()=>{seek(detailOffset-(billing?25:30));reload()}}>Newer {billing?'subscriptions':'refund requests'}</button>}
-   {(billing?subscriptions.length>25:data.refunds.length>30)&&<button className="small-button" onClick={()=>{seek(detailOffset+(billing?25:30));reload()}}>Older {billing?'subscriptions':'refund requests'}</button>}
+   {(data.refunds.length>30)&&<button className="small-button" onClick={()=>{seek(detailOffset+(billing?25:30));reload()}}>Older {billing?'subscriptions':'refund requests'}</button>}
   </div>}
   <div className="panel panel-spaced"><h2 className="panel-title">{billing?'Billing history':'Payment history'}</h2>
    {scope.manage&&<History workspace={workspace} view={page}/>}

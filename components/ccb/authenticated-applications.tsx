@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useWorkspaceDialog} from './use-workspace-dialog'
 import {useEffect,useState} from 'react'
 import {applicantRanking,applicationPage,decideApplications,changeInvitation} from '@/app/commercial/actions'
@@ -84,7 +85,7 @@ export function AuthenticatedApplications({workspace,creator,editable}:{workspac
  {selectedRows.length>0&&<div className="campaign-card-actions">{selectedRows.length} selected <button className="small-button" onClick={()=>setSelected([])}>Clear selection</button>{!choices(selectedRows).length&&<span>Select applications from the same campaign and stage with an available action.</span>} {choices(selectedRows).map(next=><button className="small-button" key={next} onClick={()=>open(selectedRows,next)}>{next}</button>)}</div>}
  {result?.rows.length?<div className="table-wrap"><table className="data-table application-rows"><thead><tr>{!creator&&editable&&<th>Select</th>}<th>Campaign</th><th>{creator?'Organization':'Creator'}</th><th data-numeric="">Proposed fee</th><th>Status</th><th>Next step</th></tr></thead>
  <tbody>{result.rows.map(row=><tr key={row.id}>{!creator&&editable&&<td data-field="Select"><input type="checkbox" aria-label={'Select '+row.creator_name+' for '+row.campaign_title} checked={selected.includes(row.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,row.id]:old.filter(id=>id!==row.id))}/></td>}
- <td data-field="Campaign"><strong>{row.campaign_title}</strong>{!creator&&<button className="small-button" onClick={()=>compare(row.campaign_id)}>Compare applicants</button>}<details><summary>View status history</summary><ol>{row.history.map(entry=><li key={entry.at+entry.stage}>{entry.stage} · {new Date(entry.at).toLocaleDateString('en-IN')}</li>)}</ol></details></td>
+ <td data-field="Campaign"><strong>{row.campaign_title}</strong>{!creator&&<button className="small-button" onClick={()=>compare(row.campaign_id)}>Compare applicants</button>}<details><summary>View status history</summary><ol>{row.history.map(entry=><li key={entry.at+entry.stage}>{entry.stage} · {displayDate(entry.at)}</li>)}</ol></details></td>
  <td data-field={creator?'Organization':'Creator'}>{creator?row.organization_name:row.creator_name}</td><td data-numeric="" data-field="Proposed fee">{row.fee===null?'Unavailable':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(row.fee)/100)}</td>
  <td data-field="Status"><span className="status-pill">{row.state}</span></td><td data-field="Next step">{editable&&row.state==='Invited'&&<>{creator&&<p>Commercial terms are agreed separately.</p>}
  {(creator?['accept','decline'] as const:['withdraw'] as const).map(action=><button key={action} className="small-button" disabled={busy} onClick={()=>respond(row,action)}>{action[0].toUpperCase()+action.slice(1)} invitation</button>)}</>}

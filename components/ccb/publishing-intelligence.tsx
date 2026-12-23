@@ -150,7 +150,7 @@ function Diverging({ rows, label, kind }: { rows: readonly DivRow[]; label: stri
 
 function SlotPerformance({ a, view }: { a: PublishingAnalysis; view: 'time' | 'day' }) {
   const kind = kindOf(a), local = a.activity.frame?.kind === 'local'
-  const note = (posts: number, n: number, tier: Tier) => n === 0 ? (posts ? posts + ' post' + (posts === 1 ? '' : 's') + ', too new to compare' : 'No posts yet') : n + ' post' + (n === 1 ? '' : 's') + ' · ' + supportText[tier]
+  const note = (posts: number, n: number, tier: Tier) => !posts?'No posts yet':n<2?'Not enough posts to compare':n+' posts · '+supportText[tier]
   if (view === 'day') {
     const rows: DivRow[] = a.weekdays.map((w, d) => ({ id: 'd' + d, label: weekdayLabels[d], d: delta(w.median, kind), display: w.n ? shortResult(w.median, kind) : '—', note: note(w.posts, w.n, w.tier), muted: w.tier === 'insufficient' }))
     const combos = [...a.weekdaySlots].sort((x, y) => (y.median ?? -Infinity) - (x.median ?? -Infinity)).slice(0, 5)
@@ -346,7 +346,9 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
 
   const act = a.activity, local = act.frame?.kind === 'local', rec = a.recommendation, f = a.frequency, kind = kindOf(a), goal = goals[objective]
   const hasActivity = act.state === 'available', hasPosts = a.posts.length > 0, hasFreq = f.state === 'available'
-  const nothing = !hasActivity && !hasPosts && !hasFreq
+  const grid=live?.online
+  const reported=!hasActivity&&grid?.peak
+  const nothing = !reported && !hasActivity && !hasPosts && !hasFreq
   const flat = act.windows?.flat ?? false
   const best = rec.primary ?? rec.alternatives[0] ?? rec.experimental[0] ?? null
   const zoneText = zoneLabel(a.zone, now)
@@ -373,6 +375,11 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
   }
 
   const peak = act.raw.reduce<number | null>((b, v, h) => v !== null && (b === null || v > act.raw[b]!) ? h : b, null)
+  if(reported&&!rec.primary){
+    title='Peak follower activity · Reported hour '+reported.hour
+    why='Highest average across '+reported.days+' measured days. The provider time zone is unverified.'
+    next='Compare future posts after confirming the time zone. Follower activity alone does not measure post performance.'
+  }
   const shown = best && best.n ? best : null
   const metrics: MetricItem[] = [
     ...(hasActivity && peak !== null ? [{ label: 'Busiest hour', value: hourLabel(a, peak), note: flat ? 'Activity is fairly even all day' : local ? 'Most followers online' : 'In reported hours, timezone unknown' }] : []),
@@ -383,7 +390,7 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
   ]
   const items = toItems(insights, a, !!best)
   const needs = [
-    !hasActivity && 'Hourly follower activity, with the timezone it was recorded in',
+    !reported && !hasActivity && 'Hourly follower activity, with the timezone it was recorded in',
     !hasPosts && 'The date and time each post was published',
     !hasPosts && 'Post results measured at a fixed age, such as the first 7 days',
     !hasFreq && 'A complete list of your posts, so gaps between them can be measured',
@@ -420,7 +427,11 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
               <p>Highlighted bars are your busiest stretch of the day, found after evening out small hour-to-hour swings. Hatched bars are hours with no data.</p>
               <p>The same follower can be online in many hours, so these numbers show when people are around and are never added up into a follower count.</p>
             </Explainer>
-          </> : <EmptyState compact title="No audience activity for this period" body="We don&rsquo;t have hourly follower activity for these days, so this chart is empty rather than estimated." />}
+          </> : reported&&grid ? <>
+           <p>Highest average at reported hour {reported.hour} · {reported.days} measured days. Hours are not converted to local time.</p>
+           <div className="reported-hours">{grid.hours.map(h=><div key={h.hour} title={h.days+' measured days'}>
+            <span>{String(h.hour).padStart(2,'0')}</span>{h.average===null?'—':<><meter max={Math.max(1,reported.average??0)} value={h.average} aria-label={'Reported hour '+h.hour}/><b>{Math.round(h.average)}</b></>}
+           </div>)}</div></> : <EmptyState compact title="No audience activity for this period" body="We don&rsquo;t have hourly follower activity for these days, so this chart is empty rather than estimated." />}
         </Section>
         <Section id="pub-windows" title="Your posting windows" subtitle="Your best-supported times, plus alternatives and times worth testing.">
           <Windows a={a} />

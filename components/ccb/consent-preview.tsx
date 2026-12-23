@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 
 import {useId,useState} from 'react'
 import {ChartNoAxesCombined,UsersRound} from 'lucide-react'
@@ -115,10 +116,10 @@ export function DirectoryHighlights({data,privateOnly=false}:{data:Insights;priv
   {!!(visible.length||data.followers||reel)&&<dl className="creator-numbers">
    {data.followers&&<div><dt>Followers</dt><dd>{counts.format(data.followers.value)}</dd><small>{date(data.followers.date)}</small></div>}
    {visible.map(m=><div key={m.key}><dt>{titles[m.key]}</dt><dd>{metricValue(m,m.value!)}</dd>
-    {dates.length>1&&<small>{m.measured}</small>}{scopes.size>1&&<small>{m.scope}</small>}</div>)}
+    {dates.length>1&&<small>{m.measured&&displayDate(m.measured)}</small>}{scopes.size>1&&<small>{m.scope}</small>}</div>)}
    {reel&&<div><dt>Median Reel views</dt><dd>{counts.format(reel.value)}</dd><small>At seven days</small></div>}
   </dl>}
-  {range&&visible.length>0&&<p className="measure-note">30 days · {range.current} IST{dates.length===1?' · Measured '+dates[0]:''}
+  {range&&visible.length>0&&<p className="measure-note">30 days · {range.current} IST{dates.length===1?' · Measured '+displayDate(dates[0]??''):''}
    {scopes.size===1&&visible[0].scope&&<><br/>{visible[0].scope}</>}</p>}
   {reel?.context&&!sharedReelNote&&<p className="measure-note">{reel.context}</p>}
   {privateOnly&&!!data.audience.length&&<p className="measure-note">Audience · Share of reported categories</p>}
@@ -165,7 +166,7 @@ function Measurements({preview,selected,full,internal=false,render}:{
     {m.delta!=null&&<small data-up={m.delta>=0}>{m.delta>0?'+':''}{m.key==='engagementPerReach'?counts.format(m.delta)+' pp':percents.format(m.delta/100)}</small>}
    </button>)}
   </div>
-  {internal&&<div className="measure-note">{[...new Set(range.metrics.map(m=>m.scope+' · Measured '+m.measured))].map(note=><p key={note}>
+  {internal&&<div className="measure-note">{[...new Set(range.metrics.map(m=>m.scope+' · Measured '+displayDate(m.measured??'')))].map(note=><p key={note}>
    {range.metrics.some(m=>m.scope+' · Measured '+m.measured!==note)&&range.metrics.filter(m=>m.scope+' · Measured '+m.measured===note).map(m=>titles[m.key]).join(', ')+' · '}
    {note}
   </p>)}</div>}

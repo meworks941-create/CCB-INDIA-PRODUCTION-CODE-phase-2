@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 
 import { releaseScope, isReleasedWorkspacePage } from '@/lib/release-scope'
 import { commercialIntelligenceTab } from '@/lib/participants/commercial-navigation'
@@ -203,8 +204,9 @@ function formatCommitted(minor:string) {
   return '₹'+(amount/BigInt(100)).toLocaleString('en-IN')+'.'+String(amount%BigInt(100)).padStart(2,'0')
 }
 import {StudioLead} from './studio'
-export function BrandOverview({ brandName, dashboard, campaigns, applications, negotiationRecords, now, onNavigate, canonicalNegotiations, canonicalSide }: {
+export function BrandOverview({ history,brandName, dashboard, campaigns, applications, negotiationRecords, now, onNavigate, canonicalNegotiations, canonicalSide }: {
   canonicalNegotiations?: {pendingInvitations:number;offersAwaitingResponse:number;agreementsAwaitingConfirmation:number;confirmedCollaborations:number;upcomingDeadlines:number;committed:string}
+  history?: import('react').ReactNode
   canonicalSide?: 'brand' | 'agent'
   brandName: string
   dashboard: BrandDashboardProjection | null
@@ -231,6 +233,22 @@ export function BrandOverview({ brandName, dashboard, campaigns, applications, n
     && dashboard.campaigns.length === 0 && dashboard.summary.receivedApplications.value === 0
   const campaignRows = dashboard.campaigns.slice(0, 5)
   const activityState = dashboard.sources.activity
+  const tasks = [
+    {label:'Applications',page:'Applications',metric:dashboard.summary.applicationsAwaitingDecision},
+    {label:'Content approvals',page:'Content Approvals',metric:dashboard.summary.awaitingContentReview},
+  ]
+  const actionsList=[
+    ...tasks.map(t=>({label:t.label,page:t.page,count:t.metric.availability==='available'?t.metric.value:null})),
+    {label:'Offers awaiting response',page:'Collaborations',count:canonicalNegotiations?.offersAwaitingResponse},
+    {label:'Agreements to confirm',page:'Collaborations',count:canonicalNegotiations?.agreementsAwaitingConfirmation},
+    {label:'Upcoming deadlines',page:'Content Calendar',count:canonicalNegotiations?.upcomingDeadlines},
+  ]
+  const actionable=actionsList.filter(item=>item.count!=null&&item.count>0)
+  const incomplete=actionsList.some(item=>item.count==null||!Number.isSafeInteger(item.count)||item.count<0)
+  const actions=<div className="b01-action-list">
+   {actionable.map(item=><button key={item.label} type="button" className="text-action" onClick={()=>onNavigate(item.page)}>{item.label} · {item.count}</button>)}
+   {incomplete?'Some action records are unavailable.':!actionable.length?'Nothing needs action.':null}
+  </div>
   return <>
     {canonicalSide?<StudioLead side={canonicalSide} go={onNavigate} queue={dashboard.summary.applicationsAwaitingDecision.value}/>:<PageTitle eyebrow={workspaceLabel+" / Overview"} title={brandName} description="Campaigns, creator activity and decisions that need your attention." action={<Button variant="outline" size="sm" onClick={() => onNavigate('Campaigns')}>View campaigns <ArrowRight data-icon="inline-end" /></Button>} />}
     <div className="b01-demo-notice" hidden={!!canonicalSide}><span>{canonicalSide ? 'Authenticated workspace' : 'Local demo workspace'}</span>{canonicalSide ? <span>Campaigns and agreements reflect current workspace records.</span> : <span>Summaries use shared campaign and application records. {agent ? 'No live provider account is connected.' : 'No live Brand provider account is connected.'}</span>}</div>
@@ -248,14 +266,14 @@ export function BrandOverview({ brandName, dashboard, campaigns, applications, n
             <button type="button" className="b01-campaign-main" onClick={() => onNavigate('Campaigns')}><strong>{campaign.title}</strong><span>{campaign.creatorCount === null ? 'Creator participation unavailable' : `${campaign.creatorCount} creator${campaign.creatorCount === 1 ? '' : 's'} in the pipeline`}{campaign.awaitingDecisionCount ? ` · ${campaign.awaitingDecisionCount} awaiting a decision` : ''}</span>
               {canonicalSide&&campaign.deliveryProgress&&campaign.deliveryProgress.total>0&&<progress aria-label="Deliverables completed" value={campaign.deliveryProgress.completed} max={campaign.deliveryProgress.total}/>}
               <small>{campaign.deliveryProgress ? `${campaign.deliveryProgress.completed} of ${campaign.deliveryProgress.total} agreed deliverables complete` : campaign.ongoingCollaborationCount === null ? 'Progress unavailable' : campaign.ongoingCollaborationCount ? `${campaign.ongoingCollaborationCount} ongoing collaboration${campaign.ongoingCollaborationCount === 1 ? '' : 's'} · delivery progress unavailable` : 'Delivery progress unavailable'}</small></button>
-            <span className="b01-campaign-state"><span className={`status-pill ${campaign.status.toLowerCase()}`}>{campaign.status}</span>{['Open', 'Active'].includes(campaign.status) && <button className="small-button" onClick={() => onNavigate('Saved Creators')}>Manage shortlist</button>}<small>{campaign.deadline ? campaign.deadlineState === 'overdue' ? `Overdue · ${campaign.deadline}` : campaign.deadlineState === 'terminal' ? `Closed · ${campaign.deadline}` : `Due · ${campaign.deadline}` : 'Deadline unavailable'}</small></span>
+            <span className="b01-campaign-state"><span className={`status-pill ${campaign.status.toLowerCase()}`}>{campaign.status}</span>{['Open', 'Active'].includes(campaign.status) && <button className="small-button" onClick={() => onNavigate('Saved Creators')}>Manage shortlist</button>}<small>{campaign.deadline ? campaign.deadlineState === 'overdue' ? `Overdue · ${displayDate(campaign.deadline)}` : campaign.deadlineState === 'terminal' ? `Closed · ${displayDate(campaign.deadline)}` : `Due · ${displayDate(campaign.deadline)}` : 'Deadline unavailable'}</small></span>
           </div>)}</div> : <div className="b01-compact-empty">No campaign records are available for this Brand yet.</div>}
       </section>
       <section className="panel b01-panel">
         <div className="panel-head"><div><h2 className="panel-title">Attention & actions</h2><p className="panel-description">Deadlines first, followed by outstanding {agent ? 'Agency' : 'Brand'} decisions.</p></div><button className="text-action" onClick={() => onNavigate('Applications')}>Applications <ArrowRight size={13} /></button></div>
         {dashboard.actions.length ? <div className="b01-action-list">{dashboard.actions.slice(0, 6).map((action) => <button type="button" className={`b01-action urgency-${action.urgency}`} key={action.id} onClick={() => onNavigate(action.destination)}>
           <span className="b01-action-marker" aria-hidden="true" /><span className="b01-action-copy"><strong>{action.title}</strong><small>{action.detail}</small></span><span className="b01-action-date">{action.deadline ?? 'Review'}</span><ArrowRight size={14} aria-hidden="true" />
-        </button>)}</div> : <div className="b01-compact-empty">{canonicalSide?'Action records are unavailable.':'No outstanding actions in the available records.'}</div>}
+        </button>)}</div> : <div className="b01-compact-empty">{canonicalSide?actions:'No outstanding actions in the available records.'}</div>}
       </section>
     </div>
     <section className="panel b01-panel" aria-label="Invitation and agreement summary" data-testid="b10-summary">
@@ -292,9 +310,9 @@ export function BrandOverview({ brandName, dashboard, campaigns, applications, n
         </div>
       </section>
       <section className="panel b01-panel">
-        <div className="panel-head"><div><h2 className="panel-title">Recent activity</h2><p className="panel-description">Timestamped application and collaboration events.</p></div></div>
-        {dashboard.activity.length ? <ol className="b01-activity-list">{dashboard.activity.slice(0, 5).map((event) => <li key={event.id}><span><strong>{event.title}</strong><small>{event.detail}</small></span><time dateTime={event.at}>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</time></li>)}</ol>
-          : <div className="b01-compact-empty">{activityState === 'available' ? 'No timestamped activity has been recorded yet.' : activityState === 'partial' ? 'Some activity sources are unavailable.' : 'Activity records are unavailable.'}</div>}
+        <div className="panel-head"><div><h2 className="panel-title">Recent activity</h2><p className="panel-description">{canonicalSide?'Accepted agreements and current completion status.':'Timestamped application and collaboration events.'}</p></div></div>
+        {history??(dashboard.activity.length ? <ol className="b01-activity-list">{dashboard.activity.slice(0, 5).map((event) => <li key={event.id}><span><strong>{event.title}</strong><small>{event.detail}</small></span><time dateTime={event.at}>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</time></li>)}</ol>
+          : <div className="b01-compact-empty">{activityState === 'available' ? 'No timestamped activity has been recorded yet.' : activityState === 'partial' ? 'Some activity sources are unavailable.' : 'Activity records are unavailable.'}</div>)}
       </section>
     </div>
   </>

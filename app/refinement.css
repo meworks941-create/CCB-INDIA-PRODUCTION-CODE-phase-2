@@ -325,3 +325,21 @@ body .app-shell .creator-directory .extra-measures{display:flex;flex-wrap:wrap;g
  .app-shell .profile-layout .authenticated-profile{grid-row:1}
  .app-shell .profile-layout .authenticated-profile form button{width:100%}
 }
+
+/* Reserve the native/custom chevron edge even on compact workspaces. */
+body .app-shell :is(.studio-page,.ix-root,.b01-panel,.b05-dimension,.ig-controls,.module-toolbar) select,
+body .app-shell .page-wrap select:not([multiple]),
+body .app-shell .vi-visuals select:not([multiple]) {
+  min-width:0; max-width:100%; box-sizing:border-box;
+  /* Keep the native text box clear of the shared chevron, including in compact toolbars. */
+  padding-right:2.5rem!important;
+  text-overflow:ellipsis; min-height:2.55rem; line-height:1.35;
+}
+body .app-shell select:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+body .app-shell :is(.ig-controls,.module-toolbar,.toolkit-form-grid) label {min-width:0;max-width:100%}
+.policy-links,.sharing-summary {display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-block:.75rem}
+.policy-links a {color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.sharing-summary {font-size:.84rem;color:var(--muted-foreground)}
+.reported-hours {display:grid;grid-template-columns:repeat(auto-fit,minmax(5.75rem,1fr));gap:.5rem}
+.reported-hours>div {display:grid;gap:.2rem;padding:.5rem;border:1px solid var(--border);border-radius:.6rem}
+.reported-hours meter {width:100%}

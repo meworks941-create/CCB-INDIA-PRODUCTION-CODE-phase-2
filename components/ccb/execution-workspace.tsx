@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 
 import { useState, type FormEvent,type ReactNode } from 'react'
 import { formatCampaignMoney } from '@/lib/campaigns/money'
@@ -123,7 +124,7 @@ export function ExecutionWorkspace({ role, commercialSide = 'brand', records, on
           return <article key={unit.id} data-testid="b11-unit" className={styles.unit}>
             <div className={styles.heading}><h4>{unit.title}</h4><strong>{unit.next === 'review' ? 'Awaiting ' + reviewer + ' review' : nextLabel[unit.next]}</strong></div>
             <p>{unit.requirements}</p>
-            <p>{unit.dueDate ? `Agreed deadline ${unit.dueDate}` : 'Agreed deadline unavailable'}
+            <p>{unit.dueDate ? `Agreed deadline ${displayDate(unit.dueDate)}` : 'Agreed deadline unavailable'}
               {unit.deadline === 'overdue' ? ' · Overdue' : unit.deadline === 'approaching' ? ' · Due within three days' : ''}
               {unit.deadline !== 'overdue' && unit.deliveryStatus === 'overdue' && unit.next !== 'fulfilled' ? ' · Overall delivery deadline passed' : ''}
               {unit.pendingHours !== null && unit.pendingHours >= 1 ? ` · Waiting ${Math.floor(unit.pendingHours)} h` : ''}</p>

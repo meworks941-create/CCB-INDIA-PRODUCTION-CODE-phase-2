@@ -1,5 +1,6 @@
 export const historyModes:Readonly<Record<string,string>>=Object.freeze({
  Passport:'passport',Relationships:'activity','Creator CRM':'activity',Conflicts:'conflicts',
+ 'Campaign Analytics':'reports','Content Calendar':'feed','Overview':'activity',
  'Rate intelligence':'rates','Campaign reporting':'reports','Affiliate & Attribution':'reports','Intelligence feed':'feed'
 })
 export type ContractRow={

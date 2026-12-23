@@ -114,7 +114,7 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
  <button className="small-button" onClick={()=>{open('');void save(detail)}}>Save creator</button>
  <button className="small-button" onClick={()=>open('')}>Close</button></section></div>}
  </section>
- {page==='Creator Evaluation'&&<CreatorEvaluation authenticated directory={directory} brand={workspace} day={day} id={directory.has(evaluation)?evaluation:''} select={evaluate}
+ {page==='Creator Evaluation'&&<CreatorEvaluation completed={people.find(p=>p.id===evaluation)?.completedWork} authenticated directory={directory} brand={workspace} day={day} id={directory.has(evaluation)?evaluation:''} select={evaluate}
   outcomes={new Map(people.flatMap(p=>p.outcomes?[[p.id,p.outcomes] as const]:[]))} saved={people.filter(p=>p.saved).map(p=>p.id)} compared={selection} open={open} compare={id=>select(old=>changeComparison(old,directory,id))} save={save}/>}
  <CreatorComparison authenticated directory={directory} selected={selection.filter(id=>directory.has(id))} saved={people.filter(p=>p.saved).map(p=>p.id)} day={day}
  toggle={(id,replace)=>select(old=>changeComparison(old,directory,id,replace))} save={save} open={open}

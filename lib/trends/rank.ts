@@ -44,7 +44,7 @@ export function rank(items:Topic[],geo:Market,e:Evidence,personal=true){
    if(!p.tags.has(key)&&matches(p.tokens,tokens))phrase.push(p)
   }
   const relevant=personal&&category!=='other'
-  const profile=Number(relevant&&category===e.profile)
+  const profile=Number(relevant&&(category===e.profile||!!e.categories?.includes(category)))
   const related=relevant?byCategory.get(category)??[]:[]
   const basis=phrase.length?'phrase':profile?'profile':related.length?'category':'regional'
   const entry={...t,category,basis,count:phrase.length||(!profile?related.length:0),

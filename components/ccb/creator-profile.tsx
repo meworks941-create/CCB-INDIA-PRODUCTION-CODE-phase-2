@@ -118,7 +118,7 @@ export function FullCreatorProfile({row,actions,publication,children,ownerPrevie
     <h3 id="directory-analytics-title">Instagram analytics</h3>{children}
    </section>:!ownerPreview&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>
-    <p>No additional authorized measurements are available.</p>
+    <p>No eligible shared measurements for this profile.</p>
    </section>}
   </article>
   <Audience metrics={row.metrics.filter(m=>m.distribution)}/>

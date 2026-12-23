@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useRef,useState} from 'react'
 import {Bell} from 'lucide-react'
 import {categories,optionalCategories,policies,type Category} from '@/lib/notifications/policy'
@@ -13,7 +14,7 @@ const labels:Record<Category,string>={network:'Professional network',campaign:'C
 export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string){
  const [access,restrict]=useState<'changed'|'expired'|'denied'|null>(null)
  const pending=useRef(false)
- const {version,connected,refresh}=useSocialRefresh(workspace,pending)
+ const {version,connected,refresh}=useSocialRefresh(workspace,pending,page==='Notifications'?25000:29000)
  const [category,setCategory]=useState<Category|''>(''),[unread,setUnread]=useState(false),[offset,setOffset]=useState(0)
  const [response,set]=useState<{key:string;data:Inbox}|null>(null),[issue,notify]=useState(''),[busy,lock]=useState(false)
  const key=JSON.stringify([workspace,category,unread,offset])
@@ -30,7 +31,7 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
   const hide=()=>{if(document.hidden)cancel()}
   const load=async()=>{
    pending.current=true
-   const timeout=setTimeout(cancel,30000)
+   const timeout=setTimeout(()=>{cancel();set(null);notify('Notifications timed out. Select Refresh to try again.')},30000)
    try{
     const response=await fetch('/social/inbox',{method:'POST',cache:'no-store',signal:controller.signal,
       headers:{'content-type':'application/json'},body:JSON.stringify({workspace,binding,category,unread,offset})})
@@ -83,14 +84,14 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
   lock(false);refresh()
  }
  function rows(items:Notice[],preview=false){
-  if(!data)return <p role="status">{issue||'Loading notifications…'}</p>
+  if(!data)return <p role="status">{issue||'Loading notifications…'} {issue&&<button className="text-action" onClick={refresh}>Retry</button>}</p>
   if(!items.length)return <p>No notifications in this view.</p>
   return <ul className={styles.rows}>{items.map(row=>{
    const policy=policies[row.kind]
    return <li key={row.id} className={styles.row} data-unread={!row.read}>
     <strong>{policy.title}{row.count>1&&' ('+row.count+')'}</strong>
     {!preview&&<p>{policy.body}</p>}
-    <small>{labels[policy.category]} · {new Date(row.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})}</small>
+    <small>{labels[policy.category]} · {displayDate(row.created,undefined,true)}</small>
     <div className={styles.actions}><button disabled={busy} className="small-button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');void change({cmd:'open',id:row.id,seq:row.seq})}}>Open</button>
      {!preview&&<button disabled={busy} className="small-button" onClick={()=>void change({cmd:row.read?'unread':'read',id:row.id,seq:row.seq})}>{row.read?'Mark unread':'Mark read'}</button>}
     </div>

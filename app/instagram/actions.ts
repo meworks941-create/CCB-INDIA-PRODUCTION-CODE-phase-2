@@ -11,7 +11,7 @@ import {verifiedSubject} from '@/lib/foundation/auth.server'
 import {requiredId} from '@/lib/foundation/social-input'
 import {identityTransaction} from '@/lib/foundation/profile.server'
 import {permits,accessFor,tools} from '@/lib/instagram/access'
-import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
+import {withWorkspaceReader,workspacePool,reason,transient} from '@/lib/foundation/reader'
 import {sessionProof} from '@/lib/instagram/session.server'
 import {relayOrigin,relay,WorkerFailure} from '@/lib/instagram/relay'
 import {authorizationURL,ProviderError,oauthBinding,oauthConfig} from '@/lib/instagram/provider'
@@ -50,7 +50,7 @@ export async function sharingInsights(p:string){
 export async function instagramPage(p:string,page:string){
  return action(async sub=>{
   const internal=internalEnabled(process.env)
-  const data=await withWorkspaceReader(workspacePool(),sub,async db=>{
+  const read=()=>withWorkspaceReader(workspacePool(),sub,async db=>{
    const access=await accessFor(db,requiredId(p))
    if(access?.kind!=='creator'||!permits(access,page))throw Error()
    const value=(await db.query<{data:WorkspaceData}>('select ccb_private.p10_read($1) data',[p])).rows[0].data
@@ -74,6 +74,13 @@ export async function instagramPage(p:string,page:string){
    if(!show('Overview','Content Studio','Content Analytics','Engagement Analytics','Posting Intelligence','Audience Quality','Potential Market Finder','Areas to Improve','Experiment lab','Weekly plan','Growth & experiments','Reports','Reports & portfolio'))value.media=[]
    return value
   })
+  // Replay only the read-only transaction. Never retry a denial or a job.
+  const data=await read().catch(async error=>{
+   const code=reason(error)
+   console.warn('[instagram-page] reader',code)
+   if(!transient.includes(code))throw error
+   return read()
+  })
   // A resume hint is emitted only for an existing, owner-authorized, due
   // checkpoint. Never enqueue new work from a read or send job IDs to a client.
   const resume=data.import?.resume
@@ -81,7 +88,7 @@ export async function instagramPage(p:string,page:string){
   const oauth=process.env.CCB_INSTAGRAM_CONNECTION_MODE==='oauth'
   const preview=hosted(process.env)&&!oauth&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN
   const issue=preview?previewIssue(process.env):null
-  if(resume&&internal&&!oauth&&!issue&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
+  if(resume&&!(process.env.NODE_ENV==='development'&&process.env.CCB_LOCAL_SKIP_JOBS==='1')&&internal&&!oauth&&!issue&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
    const slot=await slotFor(p,process.env,workerQuery).catch(()=>null)
    const account=slot&&process.env['INSTAGRAM_TEST_'+slot+'_ACCOUNT_ID']?.trim()
    if(account)after(async()=>{

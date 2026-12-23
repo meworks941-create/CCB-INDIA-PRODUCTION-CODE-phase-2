@@ -1,4 +1,5 @@
 'use client'
+import {cityEvidence,cityLabel} from '@/lib/foundation/review-display'
 import {commercialInstagramDisclosure} from '@/lib/release-scope'
 import {useState,useMemo,useEffect} from 'react'
 import {evaluateMarkets,explainOpportunity} from '@/lib/market-finder/engine'
@@ -50,7 +51,11 @@ export function PrivateInsights({workspace,data,prepared,page,save,navigate}:{na
  },[data,workspace,market,prepared,interest,listings])
  const groups=result.markets?.groups.flatMap(group=>{
   if(familyFilter&&familyFilter!==group.family)return []
-  const opportunities=group.opportunities.filter(o=>!savedOnly||data.savedMarkets.includes(o.id))
+  const opportunities=group.opportunities.filter(o=>{
+   if(savedOnly&&!data.savedMarkets.includes(o.id))return false
+   if(o.choice.dimension!=='city')return true
+   return cityEvidence(o.audience)
+  })
   return opportunities.length?[{...group,opportunities}]:[]
  })??[]
  const anchors=new Map(data.savedFindings.map(key=>[key,savedAnchor(key,data.generation)]))
@@ -70,7 +75,7 @@ export function PrivateInsights({workspace,data,prepared,page,save,navigate}:{na
  <p>These are opportunities to investigate. Audience composition cannot establish market demand.</p>
  <p>{listings?'Campaign demand covers open listings in the current opportunity '+(listings.more?'sample of 20 only.':'directory.'):'Current CCB campaign demand unavailable.'}</p>
  <p>To classify posts, add a category or a tag such as language=Hindi or country=IN in Content Analytics.</p>
- {!result.markets.groups.length&&<p>Insufficient compatible audience or content observations.</p>}
+ {(!groups.length||(!familyFilter||familyFilter==='geography')&&result.markets.groups.some(g=>g.opportunities.some(o=>o.choice.dimension==='city'))&&!groups.some(g=>g.opportunities.some(o=>o.choice.dimension==='city')))&&<p>Not enough data yet{groups.length?' for cities':''}.</p>}
  {!!result.markets.groups.length&&<div className="module-toolbar">
   <label className="form-field">Market group<select className="form-control" value={familyFilter} onChange={e=>filterFamily(e.target.value)}>
    <option value="">All groups</option>{result.markets.groups.map(g=><option key={g.family} value={g.family}>{g.label}</option>)}
@@ -81,7 +86,7 @@ export function PrivateInsights({workspace,data,prepared,page,save,navigate}:{na
  </div>}
  {groups.map(g=><article key={g.family}><h3>{g.label}</h3>{g.opportunities.map(o=>{
   const info=explainOpportunity(o,{})
-  return <section className="vi-finding" key={o.id}><h4>{o.choice.label} · <span>{o.grade}</span></h4>
+  return <section className="vi-finding" key={o.id}><h4>{o.choice.dimension==='city'?cityLabel(o.choice.label):o.choice.label} · <span>{o.grade}</span></h4>
   <p>{info.reason}</p><p>{info.facts.join(' ')}</p><small>{info.limitations.join(' ')}</small><p>{info.next}</p>{bookmark(o.id)}{o.demand&&<button className="small-button" onClick={()=>navigate('Opportunities')}>See opportunities</button>}</section>
  })}</article>)}</>}
  {result.improvements&&<><h2 className="panel-title">Private improvement priorities</h2>

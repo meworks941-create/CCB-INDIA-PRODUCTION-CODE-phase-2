@@ -1,4 +1,5 @@
 'use server'
+import {projectedInsights} from '@/lib/foundation/internal-insights'
 import {serverAuth,verifiedSubject} from '@/lib/foundation/auth.server'
 import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
 import {identityTransaction} from '@/lib/foundation/profile.server'
@@ -40,11 +41,27 @@ export async function analyticsSettings(workspace:string){
    const started=Date.now()
    const data=(await db.query('select ccb_private.f69_preferences($1) as settings',[scope.owner])).rows[0]?.settings
    let enabled=false
+   let previewAccess:Awaited<ReturnType<typeof requireFeature>>|null=null
    if(data?.enabled&&reviewedCatalog()){
     const access=await requireFeature(db,scope.owner,'Sharing').catch(()=>null)
+    if(access&&permits(access,'View as Brand')&&permits(access,'Overview'))previewAccess=access
     enabled=!!access&&access.kind==='creator'&&access.source?.owner===scope.owner&&await internalEnabled(db,access)
    }
-   return issueSettings(data,scope,enabled,started)
+   const settings=issueSettings(data,scope,enabled,started)
+   if(previewAccess&&(settings.effective.performance||settings.effective.audience)){
+    // Check the same approved projection as View as Brand. A failed evidence
+    // read must never prevent the owner from withdrawing an existing grant.
+    const begin=Date.now()
+    try{
+     const row=(await db.query("select ccb_private.f69_preview($1,'profile') as insights,statement_timestamp() as as_of",[scope.owner])).rows[0]
+     const parsed=projectedInsights(row.insights,'profile',row.as_of,begin).insights
+     settings.available=row.insights!=null&&!parsed?null:{
+      performance:!!parsed?.performance.length&&permits(previewAccess,'Engagement Analytics')||
+       !!parsed?.content&&permits(previewAccess,'Content Analytics'),
+      audience:!!parsed?.audience.length&&permits(previewAccess,'Audience Intelligence')}
+    }catch{settings.available=null}
+   }
+   return settings
   })
   return {ok:true as const,settings}
  }catch(error){return {ok:false as const,message:message(error)}}

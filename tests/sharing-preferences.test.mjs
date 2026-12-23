@@ -11,6 +11,7 @@ import * as controls from '../lib/portfolio-sharing-controls.ts'
 const require=createRequire(import.meta.url)
 let settings
 const modules={
+ '@/lib/foundation/display-date':await import('../lib/foundation/display-date.ts'),
  react:{...require('react'),useState:value=>[value===undefined?settings:value,()=>{}]},
  './use-social-refresh':{useSocialRefresh:()=>({version:0})},
  './internal-sharing':{},'@/app/social/analytics-preferences':{},
@@ -51,7 +52,7 @@ test('Legacy Performance can be saved without toggling and rendering alone never
  assert.match(legacy,/total engagement, engagement rate/)
  assert.doesNotMatch(legacy,/disabled|value="interactions"/)
  assert.doesNotMatch(legacy,/value="engagementPerReach"/)
- assert.match(legacy,/On · private/)
+ assert.match(legacy,/Saved · private/)
  assert.equal(controls.previewGrants(new Set(controls.primarySharing[0].ids),()=>true).has('interactions'),false)
 })
 test('Each group can be enabled or disabled without replacing a partial preference or the eight independent permissions',()=>{

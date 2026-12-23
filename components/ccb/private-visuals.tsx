@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useState} from 'react'
 import {ArrowUpRight,BarChart3,ChartNoAxesCombined,Clapperboard,Image as Photo,LockKeyhole,UsersRound} from 'lucide-react'
 import {sharingInsights} from '@/app/instagram/actions'
@@ -7,13 +8,13 @@ import {InsightDialog} from './insight-dialog'
 import './visual-insights.css'
 
 const fmt=(n?:number|null)=>n==null?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2})
-const date=(s:string)=>new Date(s).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short'})
+const date=(s:string)=>displayDate(s,'UTC')
 const tones=['violet','blue','mint']
 type Segment=NonNullable<PrivateSummary['audience']>[number]['groups'][number]
 
 function Segments({group,all=false}:{group:Segment;all?:boolean}){
  const [pick,choose]=useState(-1)
- const rows=all?group.rows:group.rows.slice(0,4)
+ const rows=all||group.dimension==='age'?group.rows:group.rows.slice(0,4)
  return <div className="vi-segments">
   {rows.map(({count,label,share},i)=><button key={label} className="vi-control" type="button" aria-pressed={pick===i}
    aria-label={label+' · '+fmt(count)+' accounts · '+fmt(share)+'%'} title={label+' - '+fmt(count)+' accounts'}
@@ -58,13 +59,14 @@ function Rankings({items}:{items:NonNullable<PrivateSummary['content']>}){
    const Icon=row.format==='Reel'?Clapperboard:Photo
    return <button type="button" className="vi-post" key={i} onClick={()=>open(row)}>
     <span>{i+1}</span><i><Icon size={19}/></i>
-    <span><strong>{row.title||row.format+' · '+date(row.date)}</strong><small>{fmt(row.metrics[metric])} {rankOptions[metric].toLowerCase()} · {date(row.date)}</small></span>
+    <span><strong>{row.title||row.format+' · '+date(row.date)}</strong><small>{fmt(row.metrics[metric])} {rankOptions[metric].toLowerCase()} · {date(row.date)}</small>{row.engagement!=null&&<small>{fmt(row.engagement)}% of post reach</small>}</span>
     <ArrowUpRight size={15}/>
    </button>
   })}
   {!rows.length&&<p>No eligible posts with this measurement.</p>}
   {post&&<InsightDialog title={post.format+' · '+date(post.date)} close={()=>open(undefined)}>
-   <p>{post.title}</p><dl className="vi-facts">{Object.entries(rankOptions).map(([k,label])=><div key={k}><dt>{label}</dt><dd>{fmt(post.metrics[k])}</dd></div>)}</dl>
+   <p>{post.title}</p>
+   {post.engagement!=null&&<p>Post engagement rate · {fmt(post.engagement)}% ({fmt(post.metrics.total_interactions)} lifetime interactions ÷ {fmt(post.metrics.reach)} accounts reached). Paid activity may be included.</p>}<dl className="vi-facts">{Object.entries(rankOptions).map(([k,label])=><div key={k}><dt>{label}</dt><dd>{fmt(post.metrics[k])}</dd></div>)}</dl>
   </InsightDialog>}
  </section>
 }
@@ -77,7 +79,8 @@ function Performance({items}:{items:NonNullable<PrivateSummary['performance']>})
  return <section className="panel vi-performance">
   <header><h2><ChartNoAxesCombined/>Performance</h2><select aria-label="Performance range" value={days} onChange={e=>{set(+e.target.value);inspect(undefined)}}>
    {items.map(w=><option key={w.period} value={w.period}>{w.period} days</option>)}</select></header>
-  <p>{current} IST</p>
+  <p>{current} IST · Totals may include paid activity.</p>
+  {row.key==='intensity'&&row.value!=null&&<p>Account engagement rate · {fmt(metrics.find(m=>m.key==='total_interactions')?.value??null)} interactions ÷ {fmt(metrics.find(m=>m.key==='reach')?.value??null)} accounts reached over {days} days, as a percentage. Each post has its own reach.</p>}
   <select className="vi-metric" aria-label="Performance metric" value={metric} onChange={e=>{select(+e.target.value);inspect(undefined)}}>
    {metrics.map((m,i)=><option key={m.key} value={i}>{m.label}</option>)}</select>
   <div className="vi-hero"><strong>{row.value==null?'—':fmt(row.value)+unit}</strong>
@@ -116,7 +119,7 @@ export function PrivateVisuals({workspace}:{workspace:string}){
   {failed&&<button className="small-button" onClick={()=>reload(n=>n+1)}>Try again</button>}
  </section>
  return <div className="vi-visuals">
-  <div className="vi-owner"><span><LockKeyhole size={14}/>Only you can see these insights</span>{snapshot.updated&&<time dateTime={snapshot.updated}>Updated {date(snapshot.updated)}</time>}</div>
+  <div className="vi-owner"><span><LockKeyhole size={14}/>Private analytics · This panel is visible only to you</span>{snapshot.updated&&<time dateTime={snapshot.updated}>Updated {date(snapshot.updated)}</time>}</div>
   {snapshot.audience&&<Audience items={snapshot.audience}/>}
   <div className="vi-pair">{snapshot.content&&<Rankings items={snapshot.content}/>}{snapshot.performance&&<Performance items={snapshot.performance}/>}</div>
  </div>

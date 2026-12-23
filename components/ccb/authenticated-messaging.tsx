@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import { SafetyReportButton } from './authenticated-safety'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {useSearchParams} from 'next/navigation'
@@ -17,6 +18,7 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
  const relationship=useSearchParams().get('relationship')??undefined
  const [selected,setSelected]=useState<Selection|null>(relationship?{relationship}:null)
  const [query,setQuery]=useState(''),[unread,setUnread]=useState(false),[cursors,setCursors]=useState<(InboxCursor|null)[]>([null])
+ const [list,setList]=useState<{key:string;error:boolean}>()
  const [inbox,setInbox]=useState<ConversationRow[]>([]),[more,setMore]=useState(false)
  const [chooser,setChooser]=useState(false),[recipients,setRecipients]=useState<NetworkPerson[]>([])
  const [recipientCursor,setRecipientCursor]=useState<(string|null)[]>([null]),[recipientMore,setRecipientMore]=useState(false)
@@ -29,6 +31,8 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
  const acknowledged=useRef('')
  const command=useRef<{value:string;id:string}|null>(null)
  const historyGeneration=useRef(0)
+ const listKey=JSON.stringify([workspace,query,unread,chooser,chooser?recipientCursor:cursors])
+ const loaded=list?.key===listKey
  const selectionKey=selected?.conversation??selected?.relationship??''
  const readKey=thread?.summary?.id
  const rows=thread?mergeMessagePages(older,thread.messages):[]
@@ -36,14 +40,18 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
   let active=true
   const timer=setTimeout(async()=>{
    const result=await getInbox(workspace,query,unread,cursors.at(-1)??null).catch(()=>null)
-   if(active){setInbox(result?.ok?result.value.rows:[]);setMore(result?.ok?result.value.more:false)}
+   if(active&&!chooser){
+    setList({key:listKey,error:!result?.ok})
+    if(result?.ok){setInbox(result.value.rows);setMore(result.value.more)}
+    else{setInbox([]);setMore(false)}
+   }
    if(chooser){
     const eligible=await getNetwork(workspace,'recipient','all',query,recipientCursor.at(-1)??null).catch(()=>null)
-    if(active){setRecipients(eligible?.ok?eligible.value.rows:[]);setRecipientMore(eligible?.ok?eligible.value.more:false)}
+    if(active){setList({key:listKey,error:!eligible?.ok});setRecipients(eligible?.ok?eligible.value.rows:[]);setRecipientMore(eligible?.ok?eligible.value.more:false)}
    }
   },query?180:0)
   return()=>{active=false;clearTimeout(timer)}
- },[workspace,query,unread,cursors,version,chooser,recipientCursor])
+ },[workspace,query,unread,cursors,version,chooser,recipientCursor,listKey])
  useEffect(()=>{
   if(!selected)return
   let active=true
@@ -124,11 +132,11 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
    <label className={styles.search}>Search by participant<input type="search" value={query} maxLength={120} onChange={e=>{setQuery(e.target.value);setCursors([null]);setRecipientCursor([null])}}/></label>
    {!chooser&&<label className={styles.filter}><input type="checkbox" checked={unread} onChange={e=>{setUnread(e.target.checked);setCursors([null])}}/> Unread only</label>}
    <div className={styles.list}>
-    {chooser?recipients.map(row=><button key={row.participant_id} className={styles.row} onClick={()=>{choose({relationship:row.relationship_id!});setChooser(false);setQuery('')}}><span className={styles.avatar}>{row.name.slice(0,2)}</span><span className={styles.summary}><strong>{row.name}</strong><span>Connected {row.kind}</span></span></button>):
+    {!loaded?<p role="status">Loading messages…</p>:list?.error?<p role="status">Messages unavailable. <button className="text-action" onClick={refresh}>Retry</button></p>:chooser?recipients.map(row=><button key={row.participant_id} className={styles.row} onClick={()=>{choose({relationship:row.relationship_id!});setChooser(false);setQuery('')}}><span className={styles.avatar}>{row.name.slice(0,2)}</span><span className={styles.summary}><strong>{row.name}</strong><span>Connected {row.kind}</span></span></button>):
      inbox.map(row=><button key={row.id} className={styles.row} aria-current={thread?.summary?.id===row.id?'true':undefined} onClick={()=>choose({conversation:row.id})}>
       <span className={styles.avatar}>{row.name.slice(0,2)}</span><span className={styles.summary}><strong>{row.name}</strong><span>{row.preview}</span>{!row.can_send&&<small>Read-only</small>}</span>
       <span className={styles.indicators}><time dateTime={row.latest_at}>{time.format(new Date(row.latest_at))}</time>{Number(row.count_unread)>0&&<span className={styles.unread}>{row.count_unread}<span className="sr-only"> unread</span></span>}</span></button>)}
-    {!(chooser?recipients:inbox).length&&<p>{chooser?'No eligible connected recipients.':'No conversations in this view.'}</p>}
+    {loaded&&!list?.error&&!(chooser?recipients:inbox).length&&<p>{chooser?'No eligible connected recipients.':'No conversations in this view.'}</p>}
    </div>
    {((chooser?recipientCursor:cursors).length>1||(chooser?recipientMore:more))&&<nav className={styles.pages} aria-label="Inbox pages">
     <button className="small-button" disabled={(chooser?recipientCursor:cursors).length===1} onClick={()=>chooser?setRecipientCursor(recipientCursor.slice(0,-1)):setCursors(cursors.slice(0,-1))}>Previous</button>
@@ -149,7 +157,7 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
        onChange={e=>setEvidence(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/>{m.body.slice(0,100)}</label>)}</fieldset>
      {!!evidence.length&&<SafetyReportButton workspace={workspace} target={{kind:'conversation',conversation:thread.summary.id,messages:evidence}} title="conversation"/>}</details>}
     {(oldMore??thread?.more)&&<button className="small-button" onClick={()=>void loadOlder()}>Load older messages</button>}
-    {rows.filter(x=>x.body.toLowerCase().includes(find.toLowerCase())).map(row=><article key={row.id} className={styles.bubble} data-own={row.sender_participant_id===workspace}><p>{messageParts(row.body).map((part,index)=>part.href?<a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>:<span key={index}>{part.text}</span>)}</p><time dateTime={new Date(row.created_at).toISOString()}>{new Date(row.created_at).toLocaleDateString('en-IN')} · {time.format(new Date(row.created_at))}</time>
+    {rows.filter(x=>x.body.toLowerCase().includes(find.toLowerCase())).map(row=><article key={row.id} className={styles.bubble} data-own={row.sender_participant_id===workspace}><p>{messageParts(row.body).map((part,index)=>part.href?<a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>:<span key={index}>{part.text}</span>)}</p><time dateTime={new Date(row.created_at).toISOString()}>{displayDate(row.created_at.toISOString(),time.resolvedOptions().timeZone)} · {time.format(new Date(row.created_at))}</time>
     {row.sender_participant_id===workspace&&<small> · {prefs?.seen&&BigInt(prefs.seen)>=BigInt(row.sequence)?'Seen':'Sent'} </small>}
     <button className="small-button" onClick={async()=>{try{await navigator.clipboard.writeText(row.body);setStatus('Message copied.')}catch{setStatus('Select the message text to copy it manually.')}}}>Copy message</button>{row.sender_participant_id!==workspace && thread?.summary && <SafetyReportButton workspace={workspace} target={{kind:'message',conversation:thread.summary.id,message:row.id}} title="message"/>}</article>)}
    </div>

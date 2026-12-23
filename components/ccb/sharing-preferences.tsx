@@ -1,13 +1,14 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useRef,useState} from 'react'
 import {Shield,LoaderCircle} from 'lucide-react'
-import {categories,preferenceVersion,primarySharing,type Category,type AnalyticsPreferences,type SharingSettings} from '@/lib/portfolio-sharing-controls'
+import {categories,sharingStatus,preferenceVersion,primarySharing,type Category,type AnalyticsPreferences,type SharingSettings} from '@/lib/portfolio-sharing-controls'
 import {analyticsSettings,saveAnalytics} from '@/app/social/analytics-preferences'
-import {invalidateDirectory,privateChoice,readPrivateChoice} from './internal-sharing'
+import {invalidateDirectory,privateChoice} from './internal-sharing'
 import {useSocialRefresh} from './use-social-refresh'
 
 function description(data:SharingSettings,choices:AnalyticsPreferences){
- if(data.status==='paused')return 'Sharing paused. Save for private preview in this tab only.'
+ if(data.status==='paused')return 'Sharing is paused. You can still turn off saved categories.'
  if(data.status==='missing_draft')return 'Set up your Creator profile before sharing.'
  if(data.status==='ineligible')return 'Check your Instagram connection and workspace eligibility.'
  if(choices.performance&&data.performanceConflict)return 'Earlier interaction sharing restricts Performance. Turn it off to save Audience separately.'
@@ -15,10 +16,20 @@ function description(data:SharingSettings,choices:AnalyticsPreferences){
  if(!choices.performance&&!choices.audience)return 'Both categories are private.'
  if(data.status==='expired')return 'Sharing expired. Save to authorize another 30 days.'
  if(categories.some(k=>choices[k]!==data.effective[k]))return 'Save to authorize the selected categories.'
- return data.expires?'Access expires '+new Date(data.expires).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'})+'. Only available insights appear.':'Only available insights appear.'
+ return data.expires?'Access expires '+displayDate(data.expires)+'. Only available insights appear.':'Only available insights appear.'
 }
 
-export function SharingPreferences({workspace,binding}:{workspace:string;binding:string}){
+const readSettings=(workspace:string)=>bounded(analyticsSettings(workspace),25000)
+async function bounded<T>(pending:Promise<T>,ms:number){
+ let timer:ReturnType<typeof setTimeout>|undefined
+ try{
+  return await Promise.race([pending,new Promise<never>((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('Request timeout')),ms)
+  })])
+ }finally{clearTimeout(timer)}
+}
+
+export function SharingPreferences({workspace,binding=workspace,summary=false}:{workspace:string;binding?:string;summary?:boolean}){
  const [data,set]=useState<SharingSettings>()
  const [draft,edit]=useState<Partial<AnalyticsPreferences>>({})
  const [message,tell]=useState('')
@@ -33,26 +44,54 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
  const confirmed=useRef<SharingSettings|null>(null)
  const failedRead=useRef(false)
  const {version}=useSocialRefresh(workspace,writing)
+ const session=useRef(0)
+ const signedOut=useRef(false)
+ useEffect(()=>{
+  signedOut.current=false
+  const end=()=>{
+   session.current++;generation.current++;signedOut.current=true
+   queued.current=null;confirmed.current=null;inflight.current=null
+   set(undefined);remember(null);edit({});mark([]);lock(false);tell('Sign in again to manage analytics.')
+  }
+  // A second opt-out is bound to the currently visible form. Never start
+  // another mutation from a hidden, abandoned or signed-out document.
+  const leave=()=>{
+   if(queued.current)tell('The second change was interrupted. Check both switches before retrying.')
+   queued.current=null
+  }
+  const hide=()=>{if(document.hidden)leave()}
+  const channel=typeof BroadcastChannel==='undefined'?null:new BroadcastChannel('ccb-directory-change')
+  if(channel)channel.onmessage=event=>{if(event.data==='logout')end()}
+  window.addEventListener('ccb:directory-logout',end)
+  window.addEventListener('pagehide',leave)
+  document.addEventListener('visibilitychange',hide)
+  return ()=>{
+   session.current++;queued.current=null;writing.current=false;channel?.close()
+   window.removeEventListener('ccb:directory-logout',end)
+   window.removeEventListener('pagehide',leave)
+   document.removeEventListener('visibilitychange',hide)
+  }
+ },[workspace,binding])
  useEffect(()=>{
   if(busy)return
   let timer:ReturnType<typeof setTimeout>
   const load=async()=>{
-   if(writing.current||document.hidden)return
+   if(writing.current||document.hidden||signedOut.current)return
    const request=++generation.current
    // An offline poll can arrive while the previous server action is still
    // queued. Join that read instead of starting another serialized action.
    let pending=inflight.current
    if(!pending||pending.workspace!==workspace||pending.binding!==binding){
-    pending={workspace,binding,read:analyticsSettings(workspace)}
+    pending={workspace,binding,read:readSettings(workspace)}
     inflight.current=pending
    }
    const result=await pending.read.catch(()=>null)
    if(inflight.current===pending)inflight.current=null
    if(request!==generation.current||writing.current)return
-   if(!result?.ok){failedRead.current=true;set(undefined);tell(result?.message??'Could not load settings.');return}
+   if(!result?.ok){failedRead.current=true;set(undefined);tell(result?.message??'Could not check sharing. Reload settings or sign in again.');return}
    if(failedRead.current){failedRead.current=false;remember(null);tell('')}
    const next=result.settings
-   if(next.status!=='paused')privateChoice(binding,next)
+   privateChoice(binding,next)
    // Once another tab commits a pending addition, a subsequent withdrawal
    // must not be masked by this tab's old draft.
    edit(current=>next.status==='paused'?current:Object.fromEntries(categories.filter(k=>current[k]&&!next.proposed[k]).map(k=>[k,true])))
@@ -71,23 +110,22 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
   document.addEventListener('visibilitychange',visibility)
   return ()=>{generation.current++;clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
  },[workspace,binding,version,busy,retry])
- const local=data?.status==='paused'?readPrivateChoice(binding):undefined
- const base=local&&local.revision===data?.revision&&local.draftRevision===data.draftRevision?local:data?.proposed
+ const base=data?.proposed
  const choices=base?{performance:draft.performance??base.performance,audience:draft.audience??base.audience}:undefined
  async function persist(remove?:Category){
-  if(!data||!choices||writing.current)return
-  if(!remove&&data.status==='paused'){
-   if(!privateChoice(binding,data,choices)){tell('Enable session storage to keep a private preview.');return}
-   edit({});tell('Private preview saved for 30 minutes in this tab. Nothing was shared.')
+  if(!data||!choices||writing.current||signedOut.current||document.hidden)return
+  if(!remove&&categories.every(k=>!choices[k]&&!data.proposed[k]&&!data.authorized[k])){
+   tell('Both categories are private.')
    return
   }
+  const owner=session.current
+  if(!remove&&data.status==='paused'&&(choices.performance||choices.audience))return
   writing.current=true
   inflight.current=null
   generation.current++
   lock(true);tell('')
   if(remove)mark([remove])
   let snapshot=data
-  let preview=base
   try{
    do{
     // A switch can withdraw only its own category. Only an explicit Save
@@ -96,9 +134,11 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
     const intent=remove??(choices.performance||choices.audience?'save':'all')
     form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',preferenceVersion);form.set('workspace',workspace)
     if(intent==='save')for(const key of categories)form.set(key,choices[key]?'on':'off')
-    const result=await saveAnalytics(form).catch(()=>null)
+    const result=await bounded(saveAnalytics(form),25000).catch(()=>null)
+    if(owner!==session.current)return
     invalidateDirectory(workspace)
-    const latest=await analyticsSettings(workspace).catch(()=>null)
+    const latest=await readSettings(workspace).catch(()=>null)
+    if(owner!==session.current)return
     if(!latest?.ok){
      failedRead.current=true;remember(snapshot.proposed);set(undefined);tell('Could not verify the change. Reload settings before retrying.');return
     }
@@ -112,17 +152,13 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
     if(result.revision!==snapshot.revision){edit({});tell('Settings changed elsewhere. Check the latest switches.');return}
     if(!remove){edit({});break}
     const key=remove
-    if(snapshot.status==='paused'){
-     preview={...(preview??snapshot.proposed),[key]:false}
-     privateChoice(binding,snapshot,preview)
-    }
     // Keep edits made to the other switch while the server was responding.
     edit(current=>{const next={...current};delete next[key];return next})
-    remove=queued.current??undefined
+    remove=document.hidden?undefined:queued.current??undefined
     queued.current=null
    }while(remove)
    confirmed.current=snapshot
-  }finally{queued.current=null;writing.current=false;mark([]);lock(false)}
+  }finally{if(owner===session.current){queued.current=null;writing.current=false;mark([]);lock(false)}}
  }
  function toggle(key:Category){
   if(!data||!choices||withdrawing.includes(key)||busy&&!withdrawing.length)return
@@ -141,6 +177,10 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
    return next
   })
  }
+ if(summary)return <div className="sharing-summary" role="status">
+  {data?categories.map((key,i)=><span key={key}>{primarySharing[i].name} · {sharingStatus(data,key)}</span>):
+    message?<>{message} <button type="button" className="text-action" onClick={()=>{tell('');refresh(n=>n+1)}}>Retry</button></>:'Checking sharing…'}
+ </div>
  return <section className="panel consent-card" aria-labelledby="sharing-heading">
   <header><h2 id="sharing-heading"><Shield aria-hidden="true" size={21}/>Analytics sharing</h2></header>
   <p>Share selected insights on cards and profiles with eligible internal Brands and Agencies for 30 days, even without a connection. Totals may include paid activity. Turning off takes effect immediately.</p>
@@ -152,15 +192,15 @@ export function SharingPreferences({workspace,binding}:{workspace:string;binding
     return <div key={key} className="vi-category">
      <div className="vi-control"><strong>{name}</strong>
       <span id={'description-'+key}>{description}</span>
-      <small>{!data?message?'Unverified':'Checking…':removing?'Turning off…':data.effective[key]?'Sharing enabled':data.authorized[key]?'Authorized · inactive':enabled?'On · private':'Off'}</small>
+      <small>{!data?message?'Unverified':'Checking…':removing?'Turning off…':enabled!==data.proposed[key]?(enabled?'On · private':'Off'):sharingStatus(data,key)}</small>
      </div>
-     <button type="button" role="switch" disabled={removing||busy&&!withdrawing.length||!data||!enabled&&!data.canSave&&data.status!=='paused'} aria-checked={enabled}
+     <button type="button" role="switch" disabled={removing||busy&&!withdrawing.length||!data||!enabled&&!data.canSave} aria-checked={enabled}
       aria-label={name} aria-describedby={'description-'+key} onClick={()=>toggle(key)}/>
     </div>
    })}</div>
    <div className="preference-footer">
     <span role="status">{busy?'Checking preferences…':message||(data&&choices?description(data,choices):'Loading preferences…')}</span>
-    <button type="submit" className="small-button primary" disabled={busy||(!data?!message:data.status!=='paused'&&!data.canSave&&!!(choices?.performance||choices?.audience))}>
+    <button type="submit" className="small-button primary" disabled={busy||(!data?!message:!data.canSave&&!!(choices?.performance||choices?.audience))}>
      {busy&&<LoaderCircle className="animate-spin" size={16} aria-hidden="true"/>}{!data&&message?'Reload settings':'Save Preferences'}</button>
    </div>
   </form>

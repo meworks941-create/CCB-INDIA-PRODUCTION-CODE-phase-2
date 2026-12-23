@@ -1,4 +1,5 @@
 'use client'
+import {Fragment} from 'react'
 import {useEffect,useState,type ReactNode} from 'react'
 import {ArrowRight,ArrowUpRight,BookmarkPlus,CalendarPlus,ChartNoAxesColumn,ChevronLeft,ChevronRight,Clock3,Globe2,History,Info,Search,TrendingUp} from 'lucide-react'
 import {trendExplorer} from '@/app/instagram/trends'
@@ -153,7 +154,7 @@ function Explorer(props:Props){
  const update=(patch:Partial<Query>)=>{query({...q,geo,...patch});move([]);choose('');open(null)}
  const name=top&&personal?'Top picks':geo?'Google Search in '+markets[geo]:'Google Search'
  if(result?.status==='disabled')return compact?null:<section className="panel te-paused"><TrendingUp size={18}/><strong>Trend Explorer</strong><span>Google Search trends are paused.</span></section>
- const headline=compact?(personal?'Top trends for you':name):'Trend Explorer'
+ const headline=compact?(personal?'Matches and regional trends':name):'Trend Explorer'
  const source=geo&&<small className="te-source"><a href={attribution(geo)} rel="noopener noreferrer" target="_blank">Google Trends · Google Search <ArrowUpRight size={12}/></a>
   {' · '+markets[geo]}{view?.asOf&&' · Checked '+when(view.asOf)}</small>
  const selector=geo&&options.length>0&&<label className="te-country"><Globe2 size={16}/><select aria-label="Trend market" disabled={options.length===1} value={geo} onChange={e=>update({geo:e.target.value as Market})}>
@@ -189,11 +190,13 @@ function Explorer(props:Props){
    <div className="te-grid">
     <div>
      <div className="te-label"><span>{top?name:view.total+(view.total===1?' topic':' topics')}</span><span>Approx. searches</span></div>
-     {rows.map((t,i)=><button key={t.id} className="te-row" data-category={t.category} aria-pressed={t===selected} onClick={e=>{
+     {rows.map((t,i)=><Fragment key={t.id}>
+      {fresh&&(i===0||(t.basis==='regional')!==(rows[i-1].basis==='regional'))&&<h3 className="te-label">{t.basis==='regional'?'Regional Google Trends':'Matches from your profile or posts'}</h3>}
+      <button key={t.id} className="te-row" data-category={t.category} aria-pressed={t===selected} onClick={e=>{
       choose(t.id)
       if(!e.currentTarget.closest('.te-grid')?.querySelector<HTMLElement>('.te-side')?.offsetWidth)open('detail')
      }}><b>{String(i+1+(view.reset?0:stack.length*20)).padStart(2,'0')}</b><span className="te-name">{t.title}<small>{categories[t.category]} · {t.left?'Absent':!fresh?'Last known':basis(t)}</small></span>
-      <span className="te-volume">{t.traffic?traffic(t.traffic):'—'}{!!peak&&t.traffic!==null&&<span><i style={{width:(100*Number(t.traffic.slice(0,-1))/peak)+'%'}}/></span>}</span><ChevronRight size={15}/></button>)}
+      <span className="te-volume">{t.traffic?traffic(t.traffic):'—'}{!!peak&&t.traffic!==null&&<span><i style={{width:(100*Number(t.traffic.slice(0,-1))/peak)+'%'}}/></span>}</span><ChevronRight size={15}/></button></Fragment>)}
      {!top&&<Pager stack={stack} reset={view.reset} next={view.next} move={s=>{choose('');move(s)}}/>}
     </div>
     <div className="te-side" aria-live="polite">{detail}</div>

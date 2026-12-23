@@ -1,16 +1,18 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {useState,useMemo} from 'react'
 import {compareFacts,detailAsOf,display,onlineGrid} from '@/lib/instagram/signals'
 import {mediaIndex,type Fact} from '@/lib/instagram/measurements'
 import type {Connected} from '@/lib/instagram/prepare'
-import {formats} from '@/lib/instagram/overview'
+import {prepare} from '@/lib/instagram/prepare'
+import {formats,distribution} from '@/lib/instagram/overview'
 import {kolkataToday} from './insight-kit'
 import {PeriodComparison} from './period-comparison'
 import {Bars} from './live-overview'
 import './instagram-signals.css'
 
 const number=(n:number)=>n.toLocaleString('en-IN',{maximumFractionDigits:2})
-const date=(s:string)=>new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'})
+const date=(s:string)=>displayDate(s,'UTC')
 const options={
  actions:'Interaction mix',follows:'Follows and unfollows',visits:'Profile actions',people:'Audience response',
  viewers:'Daily viewers',discovery:'Followers and non-followers',formats:'Performance by format',
@@ -81,7 +83,9 @@ function Outcomes({data,shared}:{data:Connected;shared:boolean}){
  {p.values.media_audio_type!=null&&(p.values.media_audio_type?' · Music':' · Original audio')}</p>)}
  </details></>}</>
 }
-function Distribution({facts}:{facts:Fact[]}){
+function Distribution({data}:{data:Connected}){
+ const facts=data.facts??[]
+ const age=useMemo(()=>distribution(prepare(data),'followers','age'),[data])
  const [key,choose]=useState('follower_demographics_percentage'),[dimension,select]=useState('age')
  const groups=['follower_demographics_percentage','reached_audience_demographics','engaged_audience_demographics']
  const rows=facts.filter(f=>f.group==='audience'&&f.key===key&&f.dimension===dimension).sort((a,b)=>b.value-a.value)
@@ -90,7 +94,10 @@ function Distribution({facts}:{facts:Fact[]}){
  <select aria-label="Audience population" value={key} onChange={e=>choose(e.target.value)}>
  {groups.map((g,i)=><option key={g} value={g}>{['Followers · 30 days','Reached · this week','Engaged · this week'][i]}</option>)}
  </select><Picker label="Audience grouping" values={['age','gender','country','city']} selected={dimension} change={select}/></div>
- {rows.length?<><p>{key===groups[0]?'Meta’s reported percentages may exclude unclassified accounts.':'Accounts reported by Meta for this group.'}</p>
+ {key===groups[0]&&dimension==='age'&&age?.shares.length?<><p>Share of reported follower age counts · All returned ages.</p>
+ <Bars rows={age.shares.map(r=>({label:r.label,value:Number((r.reportedShare*100).toFixed(2)),extra:'%'}))}/>
+ {!!rows.length&&<details><summary>Separate percentages supplied by Instagram</summary><p>Instagram may include a different set of ages. Its denominator is unavailable.</p>
+ <Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:'%'}))}/></details>}</>:rows.length?<><p>{key===groups[0]?'Meta’s reported percentages may exclude unclassified accounts.':'Accounts reported by Meta for this group.'}</p>
  <Bars rows={rows.slice(0,8).map(f=>({label:f.bucket!,value:f.value,extra:key===groups[0]?'%':''}))}/>
  {rows.length>8&&<details><summary>All {rows.length} reported groups</summary><Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:key===groups[0]?'%':''}))}/></details>}</>:<p>Meta returned no eligible breakdown for this group. Try another population or grouping.</p>}
  </>
@@ -128,7 +135,7 @@ export function InstagramSignals({data,page}:{data:Connected;page:string}){
  <div className="ig-head"><h2 className="panel-title">Instagram insights</h2>
  <select aria-label="Explore Instagram data" value={view} onChange={e=>select(e.target.value as View)}>
  {choices.map(k=><option key={k} value={k}>{options[k]}</option>)}</select></div>
- {view==='hours'?<History facts={data.facts}/>:view==='demographics'?<Distribution facts={data.facts}/>:
+ {view==='hours'?<History facts={data.facts}/>:view==='demographics'?<Distribution data={data}/>:
  view==='owned'||view==='shared'?<Outcomes key={view} data={data} shared={view==='shared'}/>:
  view==='viewers'?<ViewerHistory facts={data.facts}/>:<Breakdown key={view} facts={data.facts} view={view}/>}
  </section>

@@ -85,11 +85,15 @@ test('A known membership without an access summary is an incomplete read. Explic
  assert.equal((await workspaceContext(db,id,'creator')).current.participant_id,id)
  assert.equal(await workspaceContext(db,id,'agent'),null)
 })
-function endpoint(state){
+function endpoint(state,attempts=[]){
  const api=isolated('app/social/inbox/route.ts',{
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>state==='expired'?null:{subject:id},workspaceBinding:()=>state==='changed'?'other':'same'},
   '@/lib/foundation/access':require('../lib/foundation/access.ts'),
-  '@/lib/foundation/reader':{workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>fn({query:async sql=>{
+  '@/lib/foundation/reader':{...require('../lib/foundation/reader.ts'),workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>fn({query:async sql=>{
+   if(sql.includes('get_workspace_access')){
+    attempts.push(state)
+    if(state==='timeout'||state==='recover'&&attempts.length===1)throw Error('Query read timeout')
+   }
    if(state==='offline')throw Error('sensitive')
    return {rows:sql.includes('get_workspace_access')?[{eligible:state!=='denied'}]:[{data:{total:0}}]}
   }})},
@@ -107,5 +111,12 @@ test('Background refresh distinguishes offline, account replacement, expired ses
   const body=await response.json()
   if(code===200)assert.equal(body.inbox.total,0)
   else assert.deepEqual(body,{state:state==='offline'?'unavailable':state})
+ }
+})
+test('Preview inbox retries one transient read and never replays a refusal',async()=>{
+ for(const [state,expected,reads] of [['timeout',503,2],['recover',200,2],['denied',403,1],['feature',403,1],['expired',401,0]]){
+  const calls=[]
+  assert.equal((await endpoint(state,calls)).status,expected)
+  assert.equal(calls.length,reads)
  }
 })

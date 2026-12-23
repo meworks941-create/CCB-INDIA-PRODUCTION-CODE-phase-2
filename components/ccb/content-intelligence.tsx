@@ -429,7 +429,8 @@ export function ContentIntelligence({ period, onPeriod }: { period: Period; onPe
     cov.reels && (cov.duration < cov.reels || cov.avgWatchTime < cov.reels) ? 'Of your ' + cov.reels + ' Reels, ' + cov.duration + ' have a recorded length and ' + cov.avgWatchTime + ' have watch time.' : '',
     a.portfolio.categories.unclassified ? a.portfolio.categories.unclassified + ' post' + (a.portfolio.categories.unclassified === 1 ? ' doesn’t' : 's don’t') + ' have a topic yet.' : '',
   ].filter(Boolean)
-  const mapped = insights.map(i => insightItem(i, a, objective, unequal, gaps)).filter((x): x is InsightItem => x !== null)
+  const comparable=overall.ranked.length>=2
+  const mapped = (comparable?insights:[]).map(i => insightItem(i, a, objective, unequal, gaps)).filter((x): x is InsightItem => x !== null)
   const lead = mapped.find(i => i.kind !== 'gap')
   const goal = goals[objective]
 
@@ -468,17 +469,17 @@ export function ContentIntelligence({ period, onPeriod }: { period: Period; onPe
     </div>
   }
 
-  const typical = median(overall.ranked.map(i => i.values[objective]))
+  const typical = comparable?median(overall.ranked.map(i => i.values[objective])):null
   const top = overall.ranked[0] ?? null
   const topVal = top?.values[objective] ?? null
-  const ratio = top && typical !== null && typical > 0 && objectives[objective].direction === 'max' ? topVal! / typical : null
-  const title = !top ? 'None of these posts has ' + goal.label.toLowerCase().replace(/\breel\b/, 'Reel') + ' yet'
+  const ratio = comparable && top && typical !== null && typical > 0 && objectives[objective].direction === 'max' ? topVal! / typical : null
+  const title = !comparable && top ? 'Not enough posts to compare' : !top ? 'None of these posts has ' + goal.label.toLowerCase().replace(/\breel\b/, 'Reel') + ' yet'
     : objectives[objective].direction === 'min' ? nameOf(top) + ' had your lowest skip rate: ' + show(objective, topVal) + ', against ' + val(objective, typical) + ' for your typical Reel'
     : ratio !== null && ratio >= 1.15 ? nameOf(top) + ' got ' + times(ratio) + ' ' + goal.phrase + ' of your typical post'
     : 'Your posts perform evenly: your best got ' + show(objective, topVal) + ', close to your typical ' + val(objective, typical)
   const tone: Tone = !top ? 'empty' : mapped.some(i => i.kind === 'opportunity') ? 'positive' : 'neutral'
-  const why = lead ? lead.body : top ? 'Knowing how far your best posts are from your typical post shows what is worth repeating.' : 'Some goals, like watch time, are only available for Reels.'
-  const next = lead?.action ?? (top ? 'Look at what your top posts have in common, and plan your next posts around it.' : 'Pick a different goal, or record this number for your posts.')
+  const why = !comparable?'Only posts with the same measurement can be compared.':lead ? lead.body : top ? 'Knowing how far your best posts are from your typical post shows what is worth repeating.' : 'Some goals, like watch time, are only available for Reels.'
+  const next = !comparable?'Review individual results while more posts are measured.':lead?.action ?? (top ? 'Look at what your top posts have in common, and plan your next posts around it.' : 'Pick a different goal, or record this number for your posts.')
   const formatsPresent = [...new Set(a.cohort.map(i => i.format))].sort()
   const topicsPresent = [...new Set(a.cohort.map(i => i.category ?? 'Unclassified'))].sort()
   const mix = formatsPresent.map(f => a.cohort.filter(i => i.format === f).length + ' ' + word(f, true)).join(' · ')

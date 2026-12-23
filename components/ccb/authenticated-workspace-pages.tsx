@@ -1,6 +1,7 @@
 import {CreatorDiscovery,BrandPreview} from './creator-discovery'
 import { useActionState,useMemo,useEffect,useState } from 'react'
 import {PublicationActivity,WorkspaceGuide} from './workspace-guide'
+import {DeadlineCalendar,OverviewHistory} from './deadline-calendar'
 import {ContractInsights,insightPages} from './contract-insights'
 import {ProfessionalNotes} from './professional-tools'
 import {financialPages} from '@/lib/finance/model'
@@ -47,6 +48,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  const {current,page,profile}=context
  const name=profile?.display_name??current.display_name
  const now=useMemo(()=>new Date().toISOString(),[])
+ const [attempt,retryOverview]=useState(0)
  const [overviewFailed,failed]=useState(false)
  const [overview,setOverview]=useState<Extract<Awaited<ReturnType<typeof commercialOverview>>,{ok:true}>['value']|null>(null)
  useEffect(()=>{
@@ -61,7 +63,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
   load()
   window.addEventListener('focus',load)
   return ()=>{live=false;window.removeEventListener('focus',load)}
- },[current.participant_id,current.kind,page])
+ },[current.participant_id,current.kind,page,attempt])
  const portfolio=['My Portfolio','Portfolio Builder','Media Kit','Sharing'].includes(page)
  const network=needsProfessionalDirectory(page)
  const campaigns=page==='Campaigns' && current.kind!=='creator'
@@ -69,7 +71,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  const applications=page===(current.kind==='creator'?'My Applications':'Applications')
  const negotiations=page==='Collaborations'
  const calendar=current.kind==='creator'&&['Capacity','Deals & availability'].includes(page)
- const execution=['Collaborations','Content Approvals','Deliverable reviews','Reviews','Campaign execution','Content Studio','Deals & availability','Campaign Analytics','Health monitor'].includes(page)
+ const execution=['Collaborations','Content Approvals','Deliverable reviews','Reviews','Campaign execution','Content Studio','Deals & availability','Health monitor'].includes(page)
  const shortlists=page==='Saved Creators'&&current.kind!=='creator'
  const planning=current.kind!=='creator'&&(page==='Forecasts'||commercialIntelligenceTab(page)==='Budget optimizer')
  const analytics=current.kind==='creator'&&instagramViews.includes(page)
@@ -77,12 +79,18 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  const finance=financialPages.includes(page)
  const notes=current.kind==='creator'?
   page==='Templates'?'template':page==='Profitability'?'expense':['Pricing & quotes','Quotations','Pricing'].includes(page)?'quotation':null:
-  ['Content Studio','Drafts','Content Calendar'].includes(page)?'brief':null
+  ['Content Studio','Drafts'].includes(page)?'brief':null
  const integrated=page==='View as Brand'||page==='Portfolio activity'||page==='Copilot'||insightPages.includes(page)||notes||page==='Notifications'||finance||compare||analytics||portfolio||network||shortlists||planning||calendar||page==='Messages'||page==='Safety reports'||campaigns||opportunities||applications||negotiations||execution&&page!=='Content Studio'
  if(page==='Overview'){
   if(current.kind==='creator')return <InstagramWorkspace key={'InstagramWorkspace:'+current.participant_id} workspace={current.participant_id} page={page} onNavigate={onNavigate}/>
-  if(!overview)return <section className="panel panel-spaced studio-load" aria-busy={!overviewFailed} role="status">{overviewFailed?'Workspace overview unavailable. Refresh to try again.':'Loading workspace overview…'}</section>
-  return <><BrandOverview canonicalSide={current.kind} canonicalNegotiations={overview?.negotiations} brandName={name} dashboard={overview.view} campaigns={[]} applications={[]} negotiationRecords={[]} now={now} onNavigate={onNavigate}/>
+  if(!overview)return <>
+   <section className="panel panel-spaced studio-load" aria-busy={!overviewFailed} role="status">
+    {overviewFailed?<>Workspace overview unavailable. <button className="text-action" onClick={()=>retryOverview(n=>n+1)}>Retry</button></>:'Loading workspace overview…'}
+   </section>
+   {overviewFailed&&<section className="panel panel-spaced"><h2 className="panel-title">Recent activity</h2>
+    <OverviewHistory workspace={current.participant_id} go={onNavigate}/></section>}
+  </>
+  return <><BrandOverview history={<OverviewHistory workspace={current.participant_id} go={onNavigate}/>} canonicalSide={current.kind} canonicalNegotiations={overview?.negotiations} brandName={name} dashboard={overview.view} campaigns={[]} applications={[]} negotiationRecords={[]} now={now} onNavigate={onNavigate}/>
    {overview.coverage&&<section className="panel panel-spaced"><div className="panel-head intelligence-panel-head"><div>
     <h2 className="panel-title">Creator discovery</h2>
     <p className="panel-description">{overview.coverage.profiles} eligible {overview.coverage.profiles===1?'creator':'creators'}</p></div>
@@ -104,7 +112,8 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
   {page==='Settings' && <ProfessionalSettings key={profile?.revision} context={context}/>}
   {page==='Portfolio activity'&&<PublicationActivity workspace={current.participant_id} go={onNavigate}/>}
   {page==='Copilot'&&<WorkspaceGuide kind={current.kind} go={onNavigate}/>}
-  {insightPages.includes(page)&&<ContractInsights page={page} workspace={current.participant_id} go={onNavigate}/>}
+  {current.kind!=='creator'&&page==='Content Calendar'&&<DeadlineCalendar workspace={current.participant_id}/>}
+  {insightPages.includes(page)&&!['Content Calendar','Overview'].includes(page)&&<ContractInsights key={current.participant_id+page} page={page} workspace={current.participant_id} go={onNavigate}/>}
   {page==='Content Studio'&&<nav className="studio-context" aria-label="Content workflow">
    <button className="small-button" onClick={()=>onNavigate('Drafts')}>Drafts</button>
    <button className="small-button" onClick={()=>onNavigate('Content Calendar')}>Calendar</button>
