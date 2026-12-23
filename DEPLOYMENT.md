@@ -55,15 +55,17 @@ Use the Supabase session pooler on port 5432 with database `postgres`, username 
 
 ## Migration 69
 
-Scope these server variables to **Preview → internal-preview**. Restrict the branch to trusted code before exposing credentials. Use the protected branch address for sign-in, discovery and settings.
+Scope these server variables to **Preview → internal-preview**. Restrict the branch to trusted code before exposing credentials. Sign in and use discovery and settings on the same protected branch or deployment address.
 
 | Variable | Source |
 | --- | --- |
 | `CCB_F05_INTERNAL_DIRECTORY_69` | `1` for the approved internal release, `0` for a deliberate pause. The former 68 flag has no effect. |
-| `CCB_F05_PROTECTED_PREVIEW_HOST` | The exact Vercel branch alias from `VERCEL_BRANCH_URL`, without protocol, slash or path. The toolbar link and unique build URL will fail the origin check. |
+| `CCB_F05_PROTECTED_PREVIEW_HOST` | Set once to the stable branch alias from `VERCEL_BRANCH_URL`, without protocol, slash or path. Leave this value unchanged across deployments. |
 | `CCB_F05_REVIEW_SECRET` | Existing stable, independent, random server secret of at least 32 characters. Mark sensitive. Changing it invalidates open forms. |
 
-Keep Vercel Authentication enabled. Vercel supplies the branch, target and host variables. Never set them manually. The build checks the release configuration. Requests independently check the HTTPS origin, session, membership, entitlements and SQL grant. The build cannot verify provider approval, database activation or individual consent. Keep operator credentials off Preview and leave database grants untouched.
+Keep Vercel Authentication and system variables enabled. Vercel supplies `VERCEL_BRANCH_URL` and `VERCEL_URL` automatically. Each Preview accepts its pinned branch alias and its own exact generated deployment hostname. If the deployment hostname is absent or malformed, only the pinned alias works. A missing or mismatched branch pin disables both. Open a direct HTTPS link and sign in on that host. A different deployment, toolbar address or cross-host Origin cannot authorize a request.
+
+The build checks the release configuration. Requests independently check the HTTPS origin, session, membership, entitlements and SQL grant. The build cannot verify provider approval, database activation or individual consent. Keep operator credentials off Preview and leave database grants untouched.
 
 ## Assigned Instagram on Vercel and Supabase
 

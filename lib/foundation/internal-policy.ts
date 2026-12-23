@@ -30,7 +30,11 @@ export function internalHostIssue(env:NodeJS.ProcessEnv,branch:string|undefined,
   if(!alias||!/^[a-z0-9-]+\.vercel\.app$/.test(alias)||
      env.CCB_F05_PROTECTED_PREVIEW_HOST?.toLowerCase()!==alias)return 'configuration'
   if(headers.get('x-forwarded-proto')!=='https'||headers.get('origin')!=='https://'+host)return 'origin'
-  return host===alias?null:'address'
+  if(host===alias)return null
+  // Trust only Vercel's exact generated hostname for this protected Preview build.
+  const deployment=env.VERCEL_URL?.toLowerCase()
+  return deployment && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(deployment) &&
+   host===deployment ? null : 'address'
  }
  if(env.NODE_ENV!=='development'||env.DEPLOYMENT_ENV)return 'environment'
  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(host)&&headers.get('origin')==='http://'+host?null:'origin'

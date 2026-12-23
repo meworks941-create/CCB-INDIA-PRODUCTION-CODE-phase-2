@@ -321,9 +321,9 @@ function envelope(surface,performance,audience,now=Date.now()){
  return {data,version:'a'.repeat(64),validUntil:new Date(now+29000).toISOString()}
 }
 const helpers=require('../lib/foundation/internal-insights.ts')
-function server(){
+function server(request=()=>new Headers({host:'localhost:3000',origin:'http://localhost:3000'})){
  return isolated('lib/foundation/internal-directory.server.ts',{
-  'server-only':{},'next/headers':{headers:async()=>new Headers({host:'localhost:3000',origin:'http://localhost:3000'})},
+  'server-only':{},'next/headers':{headers:async()=>request()},
   './internal-policy.ts':require('../lib/foundation/internal-policy.ts'),'./internal-insights.ts':helpers
  })
 }
@@ -369,16 +369,95 @@ test('69 uses the statement clock on skewed hosts and never extends an earlier d
   assert.deepEqual(helpers.projectedInsights(e,'card',undefined,now),{})
  }
 })
-function gated(t){
+function gated(t,overrides={}){
  for(const [key,value] of Object.entries({NODE_ENV:'development',CCB_NEW_PROJECT_REF:'xwywyiinrwjelzcwwgyb',
   NEXT_PUBLIC_SUPABASE_URL:'https://xwywyiinrwjelzcwwgyb.supabase.co',CCB_ENVIRONMENT:'internal_test',
-  CCB_F05_BUILD_BRANCH:'internal-preview',CCB_F05_INTERNAL_DIRECTORY_69:'1',VERCEL:'',VERCEL_ENV:'',DEPLOYMENT_ENV:''})){
+  CCB_F05_BUILD_BRANCH:'internal-preview',CCB_F05_INTERNAL_DIRECTORY_69:'1',VERCEL:'',VERCEL_ENV:'',DEPLOYMENT_ENV:'',...overrides})){
   const old=process.env[key]
   t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old})
   process.env[key]=value
  }
 }
 const source69={owner:brand,internal:true,policy:'e07.1-internal'}
+test('69 protected branch and rotating deployment hosts enforce the same Save, preview and recipient gates',async t=>{
+ const alias='ccb-git-internal-preview-fixture.vercel.app'
+ const build='ccb-current-fixture.vercel.app'
+ gated(t,{NODE_ENV:'production',VERCEL:'1',VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'internal-preview',
+  CCB_F05_PROTECTED_PREVIEW_HOST:alias,VERCEL_BRANCH_URL:alias,VERCEL_URL:build,CCB_F05_REVIEW_SECRET:'x'.repeat(32)})
+ let host=alias
+ const gate=server(()=>new Headers({host,origin:'https://'+host,'x-forwarded-host':host,
+  'x-forwarded-proto':'https','sec-fetch-site':'same-origin'}))
+ const controls=require('../lib/portfolio-sharing-controls.ts')
+ const owner={...source69,owner:creator}
+ const identity={...row,participant_id:creator,state:'none'}
+ const off={performance:false,audience:false}
+ let selected=off,writes=0
+ // Simulate SQL, authenticated access and headers. Exercise the real action,
+ // signed form, request gate and projection on both authorized hosts.
+ const query=async(sql,args)=>{
+  if(sql.includes('has_function_privilege'))return {rows:[{enabled:true}]}
+  if(sql.includes('f69_preferences'))return {rows:[{settings:{
+   proposed:selected,authorized:selected,effective:selected,performanceConflict:false,audienceConflict:false,
+   formatsAllowed:true,expires:new Date(Date.now()+60000).toISOString(),notice:controls.preferenceVersion,
+   review:'b'.repeat(64),enabled:true,issued:String(Math.floor(Date.now()/1000)),
+   revision:String(writes),draftRevision:'7',status:'authorized'}}]}
+  if(sql.includes('f69_save')||sql.includes('f69_withdraw')){
+   assert.equal(args[0],creator)
+   assert.equal(args[2],String(writes))
+   selected=sql.includes('f69_save')?{performance:args[6],audience:args[7]}:off
+   return {rows:[{revision:String(++writes)}]}
+  }
+  const project=surface=>projectedRow(surface,selected.performance,selected.audience)
+  if(sql.includes('p03_portfolio_projection'))return {rows:[]}
+  if(sql.includes('f69_preview'))return {rows:[project(args[1])]}
+  if(sql.includes('f01_discovery'))return {rows:[{page:{activeOnly:true,rows:[identity],categories:[],locations:[],total:1}}]}
+  if(sql.includes('unnest'))return {rows:[{id:creator,...project('card')}]}
+  if(sql.includes('f05_profile'))return {rows:[{profile:identity,...(sql.includes('f69_insights')?project('profile'):{})}]}
+  throw Error('Unexpected SQL in Preview fixture')
+ }
+ const settings=isolated('app/social/analytics-preferences.ts',{
+  '@/lib/foundation/auth.server':{verifiedSubject:async()=>({subject:creator}),
+   serverAuth:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})}})},
+  '@/lib/foundation/reader':{workspacePool:()=>null,withWorkspaceReader:(_,subject,read)=>read({query})},
+  '@/lib/foundation/profile.server':{identityTransaction:(subject,write)=>write({query})},
+  '@/lib/foundation/social-input':require('../lib/foundation/social-input.ts'),
+  '@/lib/instagram/access':{requireFeature:async()=>({kind:'creator',source:owner}),permits:()=>true},
+  '@/lib/foundation/internal-directory.server':gate,'@/lib/foundation/internal-insights':helpers,
+  '@/lib/foundation/internal-policy':require('../lib/foundation/internal-policy.ts'),
+  '@/lib/foundation/joint-review':require('../lib/foundation/joint-review.ts'),'@/lib/portfolio-sharing-controls':controls
+ })
+ const preview=actions('app/commercial/actions.ts','creator',query,undefined,owner,gate)
+ const viewers=['brand','agent'].map(role=>actions('app/commercial/actions.ts',role,query,undefined,source69,gate))
+ for(host of [alias,build]){
+  for(const [performance,audience] of [[true,false],[true,true],[false,true],[false,false]]){
+   const current=await settings.analyticsSettings(creator)
+   assert.ok(current.settings?.canSave)
+   const form=new FormData()
+   for(const [k,v] of Object.entries({workspace:creator,state:current.settings.state,notice:controls.preferenceVersion,
+    intent:'save',performance:performance?'on':'off',audience:audience?'on':'off'}))form.set(k,v)
+   assert.ok((await settings.saveAnalytics(form)).ok)
+   assert.deepEqual((await settings.analyticsSettings(creator)).settings.effective,{performance,audience})
+   for(const surface of ['card','profile']){
+    const verify=record=>{
+     assert.ok(record)
+     assert.equal(!!record.insights?.performance.length,performance)
+     assert.equal(!!record.insights?.audience.length,audience)
+    }
+    verify((await preview.previewCreator(creator,surface)).value.row)
+    for(const viewer of viewers){
+     const result=await viewer.discoverCreators(brand,'',0,'','',false,'name',surface==='profile'?creator:undefined)
+     verify(surface==='card'?result.value.rows[0]:result.value.row)
+    }
+   }
+  }
+ }
+ process.env.VERCEL_URL='ccb-next-fixture.vercel.app'
+ host=build
+ assert.equal((await settings.analyticsSettings(creator)).ok,false)
+ host=process.env.VERCEL_URL
+ assert.ok((await settings.analyticsSettings(creator)).settings.canSave)
+ assert.equal(writes,8)
+})
 for(const role of ['brand','agent'])for(const state of ['none','accepted'])
  for(const perf of [false,true])for(const aud of [false,true]){
  test('69 card and direct profile '+[role,state,perf,aud].join(' / '),async t=>{

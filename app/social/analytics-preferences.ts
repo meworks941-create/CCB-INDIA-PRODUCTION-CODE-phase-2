@@ -27,7 +27,7 @@ function message(error:unknown){
   case '22023':return 'Earlier sharing limits this combination. Switch off the restricted category to save the other.'
   case '42501':return 'Check your Instagram connection and workspace eligibility.'
   case 'session':return 'Sign in again to manage analytics.'
-  case 'address':return 'Open the protected internal-preview branch address.'
+  case 'address':return 'Open the protected internal-preview deployment or branch link.'
   case 'configuration':return 'The protected Preview address is not configured.'
   case 'environment':case 'origin':return 'Open the approved internal workspace directly.'
   default:return 'Unable to confirm preferences. Check the current status before retrying.'
