@@ -9,7 +9,11 @@ import * as disclosure from '../lib/portfolio-disclosure.ts'
 import * as controls from '../lib/portfolio-sharing-controls.ts'
 
 const require=createRequire(import.meta.url)
+let settings
 const modules={
+ react:{...require('react'),useState:value=>[value===undefined?settings:value,()=>{}]},
+ './use-social-refresh':{useSocialRefresh:()=>({version:0})},
+ './internal-sharing':{},'@/app/social/analytics-preferences':{},
  '@/lib/portfolio-disclosure':disclosure,
  '@/lib/portfolio-sharing-controls':controls,
  '@/components/ui/button':{Button:'button'},
@@ -25,31 +29,30 @@ for(const name of ['insight-dialog','sharing-preferences']){
  modules['./'+name]=exports
 }
 const {SharingPreferences}=modules['./sharing-preferences']
-test('Sharing renders only two switches, two information buttons and one save action, preserving the existing granular payload',()=>{
- for(const initial of [[],['reach'],['audienceCities'],['reach','audienceCities','followers','completedCollaborations'],disclosure.metricIds]){
-  const html=renderToStaticMarkup(createElement(SharingPreferences,{workspace:'controlled',revision:2,initial,busy:false,status:''}))
+test('Manage Analytics shows two switches and one save with no recipient or individual permissions',()=>{
+ for(const performance of [false,true])for(const audience of [false,true]){
+  settings={proposed:{performance,audience},effective:{performance:false,audience:false},authorized:{performance:false,audience:false},canSave:true}
+  const html=renderToStaticMarkup(createElement(SharingPreferences,{workspace:'controlled'}))
   assert.equal(html.match(/role="switch"/g)?.length,2)
-  assert.equal(html.match(/aria-haspopup="dialog"/g)?.length,2)
-  assert.equal(html.match(/<button /g)?.length,5)
-  assert.equal(html.match(/Save preferences/g)?.length,1)
+  assert.doesNotMatch(html,/dialog|<select|type="hidden"|review each|approval|recipient/i)
+  assert.equal(html.match(/<button /g)?.length,3)
+  assert.equal(html.match(/Save Preferences/g)?.length,1)
+  assert.match(html,/eligible internal Brands and Agencies.*without a connection/)
   assert.doesNotMatch(html,/type="checkbox"|Withdraw all|Other preferences|Clear category|Select all|Choose individual/)
   assert.doesNotMatch(html,/Partial|data-mixed|aria-checked="mixed"/)
-  const expected=controls.primarySharing.map(group=>group.ids.some(id=>initial.includes(id)))
+  const expected=[performance,audience]
   assert.deepEqual(Array.from(html.matchAll(/aria-checked="(true|false)"/g),m=>m[1]==='true'),expected)
-  assert.deepEqual(Array.from(html.matchAll(/<small[^>]*>(On|Off)<\/small>/g),m=>m[1]),expected.map(value=>value?'On':'Off'))
-  const submitted=Array.from(html.matchAll(/name="metrics" value="([^"]+)"/g),m=>m[1])
-  assert.deepEqual(submitted.sort(),[...initial].sort())
+  assert.doesNotMatch(html,/name="metrics"/)
  }
 })
-test('Existing six-measurement preferences distinguish active Performance from consent to engagement',()=>{
- const render=initial=>renderToStaticMarkup(createElement(SharingPreferences,{workspace:'controlled',revision:2,initial,busy:false,status:''}))
- const legacy=render(controls.primarySharing[0].ids)
- assert.match(legacy,/Engagement rate is off/)
- assert.match(legacy,/6 selected/)
+test('Legacy Performance can be saved without toggling and rendering alone never grants engagement',()=>{
+ settings={proposed:{performance:true,audience:false},effective:{performance:false,audience:false},authorized:{performance:false,audience:false},canSave:true}
+ const legacy=renderToStaticMarkup(createElement(SharingPreferences,{workspace:'controlled'}))
+ assert.match(legacy,/total engagement, engagement rate/)
+ assert.doesNotMatch(legacy,/disabled|value="interactions"/)
  assert.doesNotMatch(legacy,/value="engagementPerReach"/)
- const explicit=render([...controls.primarySharing[0].ids,...controls.engagementKeys])
- assert.match(explicit,/Includes total engagement and engagement rate/)
- assert.match(explicit,/8 selected/)
+ assert.match(legacy,/On · private/)
+ assert.equal(controls.previewGrants(new Set(controls.primarySharing[0].ids),()=>true).has('interactions'),false)
 })
 test('Each group can be enabled or disabled without replacing a partial preference or the eight independent permissions',()=>{
  for(const group of controls.primarySharing){

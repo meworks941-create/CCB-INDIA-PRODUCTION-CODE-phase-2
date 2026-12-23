@@ -1,6 +1,5 @@
 'use client'
 import {commercialInstagramDisclosure} from '@/lib/release-scope'
-import {BrandPermissions} from './brand-permissions'
 import { SafetyReportButton } from './authenticated-safety'
 import {InviteToCampaign} from './authenticated-invitation'
 import {SaveCreator} from './authenticated-shortlists'
@@ -53,7 +52,6 @@ export function AuthorizedConnections({workspace,side,page}:{workspace:string;si
   finally{setBusy(false)}
  }
  return <section className="panel e02-workspace" aria-label="Professional connections">
-  {side==='brand'&&page==='Connections'&&<BrandPermissions key={workspace} workspace={workspace} side="brand"/>}
   {page==='Connections' && <div className="audience-tabs" aria-label="Connection lists">{tabs.map(([key,label])=><button key={key} className={list===key?'selected':''} aria-pressed={list===key} onClick={()=>select(key)}>{label}</button>)}</div>}
   <div className="module-toolbar">
    <label className="form-field">{fixed==='brand'?'Search brands':fixed==='agent'?'Search agencies':'Search professionals'}<input placeholder="Name or specialty" className="form-control" value={query} maxLength={120} onChange={e=>{setQuery(e.target.value);setCursor([null]);expand('')}}/></label>

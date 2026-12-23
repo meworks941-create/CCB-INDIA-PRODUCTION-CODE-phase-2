@@ -23,7 +23,7 @@ export function WorkspaceGuide({kind,go}:{kind:Workspace;go:(page:string)=>void}
   'Growth Analytics':'Check measurement coverage before comparing follower counts.',
   'Goal planner':'Set a goal, review progress or pause it.',
   Drafts:'Create a private draft, find saved work or plan a date.',
-  Sharing:'Choose what Brands may request and review pending access.',
+  Sharing:'Manage performance and audience preferences for eligible Brands and Agencies.',
   'Content Approvals':'Review the latest version and request a change or approve it.',
   Applications:'Compare applicants and review proposals.',
   'Campaigns':'Review opportunities or manage campaigns available in this workspace.'

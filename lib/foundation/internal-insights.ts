@@ -65,7 +65,12 @@ function performance(raw:unknown,card:boolean,now:number):Insights['performance'
   if(id==='engagementPerReach'){
    const reach=index.get(['reach',period,days,end].join('/'))
    const total=index.get(['interactions',period,days,end].join('/'))
-   if(!reach||!total||total.scope!==r.scope||reach.scope!==r.scope||rate(total.value,reach.value)!==r.value)return
+   if(!reach||!total||total.scope!==r.scope||reach.scope!==r.scope)return
+   const calculated=rate(total.value,reach.value)
+   // PostgreSQL jsonb can serialize float8 to 15 significant digits.
+   // Require the exact C03 value or its exact wire representation.
+   if(calculated===null||r.value!==calculated&&r.value!==Number(calculated.toPrecision(15)))return
+   return {...r,value:calculated}
   }
   return r
  }
@@ -112,7 +117,7 @@ function audience(raw:unknown,card:boolean,now:number):Insights['audience']{
  })
 }
 
-// This accepts only the viewer-bound f68_insights result. Never adapt owner data here.
+// Shared measurement parser. The active directory must first validate the 69 envelope.
 export function internalInsights(raw:unknown,surface:'card'|'profile',now=Date.now()):InternalResult{
  if(!object(raw))return {}
  const card=surface==='card'
@@ -137,4 +142,42 @@ export function internalInsights(raw:unknown,surface:'card'|'profile',now=Date.n
  }
  if(data.performance.length||data.audience.length||data.followers||data.content)result.insights=data
  return result
+}
+
+const fields={
+ performance:['id','days','value','period','start','endExclusive','scope','collectedAt','zone','unit'],
+ formats:['format','unit','scope','count','median','basisHours','publicationDays','zone','latestCollection'],
+ audience:['id','unit','timeframe','collectedAt','cells']
+}
+function exact(value:unknown,names:string[]):value is Record<string,unknown>{
+ return object(value)&&Object.keys(value).length===names.length&&names.every(key=>Object.hasOwn(value,key))
+}
+export function jointInsights(raw:unknown,surface:'card'|'profile',now=Date.now()):{insights?:Insights;validUntil?:number}{
+ if(!exact(raw,['data','version','validUntil'])||!object(raw.data)||
+  typeof raw.version!=='string'||!/^[a-f0-9]{64}$/.test(raw.version)||
+  !stamp(raw.validUntil,now+31000,1))return {}
+ const until=Date.parse(raw.validUntil)
+ if(until<=now)return {}
+ for(const [name,rows] of Object.entries(raw.data)){
+  if(!Object.hasOwn(fields,name)||!Array.isArray(rows)||rows.length>320)return {}
+  for(const row of rows){
+   if(!exact(row,fields[name as keyof typeof fields]))return {}
+   if(name==='audience'&&(!Array.isArray(row.cells)||row.cells.length>300||
+    !row.cells.every(c=>exact(c,['label','share'])&&typeof c.label==='string'&&!/(?:https?:|www\.|\/\/)/i.test(c.label))))return {}
+  }
+ }
+ const {insights}=internalInsights(raw.data,surface,now)
+ return insights?{insights,validUntil:Math.min(until,now+30000)}:{}
+}
+
+// f69_project timestamps the envelope at statement start. Use that same clock
+// for validation, then charge query time against the remaining lifetime.
+export function projectedInsights(raw:unknown,surface:'card'|'profile',asOf:Date,started:number){
+ if(!(asOf instanceof Date)||!Number.isFinite(asOf.getTime()))return {}
+ const {insights,validUntil}=jointInsights(raw,surface,asOf.getTime())
+ if(!insights||!validUntil)return {}
+ const validForMs=validUntil-asOf.getTime()
+ const deadline=started+validForMs
+ if(deadline<=Date.now())return {}
+ return {insights,validUntil:deadline,validForMs}
 }

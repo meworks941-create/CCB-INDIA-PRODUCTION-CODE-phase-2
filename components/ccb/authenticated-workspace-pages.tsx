@@ -1,5 +1,5 @@
 import {CreatorDiscovery,BrandPreview} from './creator-discovery'
-import { useMemo,useEffect,useState } from 'react'
+import { useActionState,useMemo,useEffect,useState } from 'react'
 import {PublicationActivity,WorkspaceGuide} from './workspace-guide'
 import {ContractInsights,insightPages} from './contract-insights'
 import {ProfessionalNotes} from './professional-tools'
@@ -38,9 +38,10 @@ const businessAliases:Record<string,typeof creatorBusinessTabs[number]> = {
   'Goal planner':'Growth & experiments','Weekly plan':'Growth & experiments','Experiment lab':'Growth & experiments','Capacity':'Deals & availability',
 }
 import {AppearancePicker} from './appearance'
-const titles:Record<string,string>={Settings:'Account settings','Creator matching':'Creator matching','Access requests':'Brand access requests'}
+const titles:Record<string,string>={Settings:'Account settings',Sharing:'Manage Analytics','Creator matching':'Creator matching','Access requests':'Brand access requests'}
 
-export function AuthenticatedWorkspacePages({context,onNavigate}:{
+export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
+ binding:string
  context:AuthenticatedWorkspaceContext;onNavigate:(page:string)=>void
 }){
  const {current,page,profile}=context
@@ -100,7 +101,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
   {page==='Messages'||page==='Notifications'?<h1 className="sr-only">{page}</h1>:<PageTitle title={titles[page]??page}/>}
   {commercial && <WorkspaceTabs label="Commercial intelligence" items={commercialIntelligenceTabs} active={commercial} currentLabel={page!==commercial?page:undefined} onSelect={tab=>onNavigate(tab==='Creator matching'?'Recommended Creators':tab)}/>}
   {creatorTab && <WorkspaceTabs label="Creator professional toolkit" items={creatorBusinessTabs} active={creatorTab} currentLabel={page!==creatorTab?page:undefined} onSelect={onNavigate}/>}
-  {page==='Settings' && <ProfessionalSettings context={context}/>} 
+  {page==='Settings' && <ProfessionalSettings key={profile?.revision} context={context}/>}
   {page==='Portfolio activity'&&<PublicationActivity workspace={current.participant_id} go={onNavigate}/>}
   {page==='Copilot'&&<WorkspaceGuide kind={current.kind} go={onNavigate}/>}
   {insightPages.includes(page)&&<ContractInsights page={page} workspace={current.participant_id} go={onNavigate}/>}
@@ -112,7 +113,7 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
   {notes&&<ProfessionalNotes key={'ProfessionalNotes:'+current.participant_id+notes} workspace={current.participant_id} kind={notes}/>}
   {compare&&<CommercialAnalytics workspace={current.participant_id} page={page} key={current.participant_id+page} navigate={onNavigate}/>}
   {analytics&&<InstagramWorkspace key={'InstagramWorkspace:'+current.participant_id+page} workspace={current.participant_id} page={page} onNavigate={onNavigate}/>}
-  {portfolio && <AuthenticatedPortfolio key={'AuthenticatedPortfolio:'+current.participant_id+page} workspace={current.participant_id} page={page}/>}
+  {portfolio && <AuthenticatedPortfolio key={'AuthenticatedPortfolio:'+current.participant_id+page} workspace={current.participant_id} binding={binding} page={page}/>}
   {page==='Safety reports' && <AuthenticatedSafety creator={current.kind==='creator'} key={current.participant_id} workspace={current.participant_id}/>}
   {shortlists&&<AuthenticatedShortlists key={'AuthenticatedShortlists:'+current.participant_id} workspace={current.participant_id} editable={current.member_role==='owner'}/>}
   {planning&&<AuthenticatedPlanning key={'AuthenticatedPlanning:'+current.participant_id} workspace={current.participant_id} navigate={onNavigate}/>}
@@ -122,8 +123,8 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
   {negotiations && <AuthenticatedNegotiations key={'AuthenticatedNegotiations:'+current.participant_id} workspace={current.participant_id} creator={current.kind==='creator'} name={name}/>}
   {page==='Content Studio'?<details className="panel studio-review"><summary>Collaboration work and approvals</summary>{executionPanel}</details>:executionPanel}
   {campaigns && <AuthenticatedCampaigns key={'AuthenticatedCampaigns:'+current.participant_id} workspace={current.participant_id} name={name} side={current.kind as 'brand'|'agent'} canEdit={current.member_role==='owner'}/>}
-  {page==='View as Brand'&&current.kind==='creator'&&<BrandPreview workspace={current.participant_id}/>}
-  {page==='Discover Creators'&&current.kind!=='creator'&&<CreatorDiscovery workspace={current.participant_id}/>}
+  {page==='View as Brand'&&current.kind==='creator'&&<BrandPreview workspace={current.participant_id} binding={binding}/>}
+  {page==='Discover Creators'&&current.kind!=='creator'&&<CreatorDiscovery workspace={current.participant_id} binding={binding}/>}
   {network && page!=='Discover Creators' && <AuthorizedConnections workspace={current.participant_id} side={current.kind} page={page}/>}
   {page==='Messages' && <AuthenticatedMessaging workspace={current.participant_id}/>}
   {finance&&<AuthenticatedFinance key={'AuthenticatedFinance:'+current.participant_id+page} workspace={current.participant_id} page={page}/>} 
@@ -136,6 +137,9 @@ export function AuthenticatedWorkspacePages({context,onNavigate}:{
 
 function ProfessionalSettings({context}:{context:AuthenticatedWorkspaceContext}){
  const {current,profile}=context
+ const [message,submit,pending]=useActionState(updateProfile,'')
+ const [fields,setFields]=useState({name:profile?.display_name??'',category:profile?.category??'',location:profile?.location??'',url:profile?.professional_url??'',description:profile?.description??''})
+ const readOnly=current.member_role!=='owner'||pending
  return <div className="authenticated-panels">
   <section className="panel studio-settings">
    <h2 className="panel-title">Appearance</h2>
@@ -148,18 +152,18 @@ function ProfessionalSettings({context}:{context:AuthenticatedWorkspaceContext})
    <section className="ig-privacy"><h2 className="panel-title">Privacy & permissions</h2>
     <div className="campaign-card-actions">
      {['Connections','Messages','Notifications',...(current.kind==='creator'?['Sharing','My Portfolio','View as Brand']:[])].map(page=>
-      <a key={page} className="small-button" href={workspaceHref(current.participant_id,page)}>{page==='Sharing'?'Analytics permissions':page==='My Portfolio'?'Portfolio visibility':page==='Connections'?'Connections & blocking':page==='Messages'?'Chat preferences':page}</a>)}
+      <a key={page} className="small-button" href={workspaceHref(current.participant_id,page)}>{page==='Sharing'?'Manage Analytics':page==='My Portfolio'?'Portfolio visibility':page==='Connections'?'Connections & blocking':page==='Messages'?'Chat preferences':page}</a>)}
     </div>
-    {current.kind!=='creator'&&<p>Creator analytics appear when sharing permission and recipient authorization are current.</p>}
    </section>
   </section>
-  <section className="panel authenticated-profile"><div className="panel-head"><h2 className="panel-title">Professional profile</h2></div>
-   {profile?<form className="demo-login-form" action={updateProfile}>
+  <section id="professional-profile" className="panel authenticated-profile"><div className="panel-head"><h2 className="panel-title">{current.kind==='creator'?'Professional':current.kind==='brand'?'Brand':'Agency'} profile</h2></div>
+   {profile?<form className="demo-login-form" action={submit} aria-busy={pending}>
     <input type="hidden" name="participant" value={current.participant_id}/><input type="hidden" name="revision" value={profile.revision}/>
-    {([['name','Display name',profile.display_name,140],['category','Professional category',profile.category,100],['location','Location',profile.location,200],['url','Professional link',profile.professional_url,512]] as const).map(([name,label,value,max])=>
-     <label key={name} className="form-field">{label}<input className="form-control" name={name} defaultValue={value??''} required={name==='name'} maxLength={max} readOnly={current.member_role!=='owner'}/></label>)}
-    <label className="form-field">Description<textarea className="form-control" name="description" defaultValue={profile.description} maxLength={4000} readOnly={current.member_role!=='owner'}/></label>
-    {current.member_role==='owner' && <Button type="submit">Save profile</Button>}
+    {([['name','Display name',140],['category','Professional category',100],['location','Location',200],['url','Professional link',512]] as const).map(([name,label,max])=>
+     <label key={name} className="form-field">{label}<input className="form-control" name={name} type={name==='url'?'url':'text'} placeholder={name==='url'?'https://':undefined} value={fields[name]} onChange={e=>setFields({...fields,[name]:e.target.value})} required={name==='name'} maxLength={max} readOnly={readOnly}/></label>)}
+    <label className="form-field">Description<textarea className="form-control" name="description" value={fields.description} onChange={e=>setFields({...fields,description:e.target.value})} maxLength={4000} readOnly={readOnly}/></label>
+    {message&&<p role="alert">{message}</p>}
+    {current.member_role==='owner' && <Button disabled={pending} type="submit">{pending?'Saving…':'Save profile'}</Button>}
    </form>:<p>A professional profile is unavailable for this workspace.</p>}
   </section></div>
  </div>

@@ -105,7 +105,8 @@ export function PrivateVisuals({workspace}:{workspace:string}){
    fail(!result?.ok)
    show(result?.ok?result.value:null)
   }
-  void load()
+  // Let the consent form request run before this heavier secondary read.
+  queueMicrotask(()=>{if(live)void load()})
   const timer=setInterval(load,120000)
   document.addEventListener('visibilitychange',load)
   return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',load)}

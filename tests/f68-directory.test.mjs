@@ -6,7 +6,7 @@ import ts from 'typescript'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {internalInsights} from '../lib/foundation/internal-insights.ts'
-import {internalHost,reviewedCatalog,releaseKeys,ownerState} from '../lib/foundation/internal-policy.ts'
+import {internalHost,internalHostIssue,reviewedCatalog,releaseKeys,ownerState} from '../lib/foundation/internal-policy.ts'
 import {issueReview,matchesReview} from '../lib/foundation/internal-review.ts'
 import {allowed} from '../lib/finance/access.ts'
 import {metricIds} from '../lib/portfolio-disclosure.ts'
@@ -23,10 +23,32 @@ test('F68 requires pinned project, environment, branch and same-origin host',()=
   {CCB_ENVIRONMENT:'prod'},{VERCEL_ENV:'production'},{VERCEL:'1'},{CCB_ENVIRONMENT:undefined}])assert.equal(check(patch),false)
  assert.equal(check({},{},'main'),false)
  for(const headers of [{host:'invalid'},{origin:'null'},{'x-forwarded-host':'attacker.test'}])assert.equal(check({},headers),false)
- const host='example.vercel.app',preview={VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:branch}
+ const host='ccb-git-internal-preview-example.vercel.app'
+ const preview={VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:'ccb-unique-build-example.vercel.app',
+  VERCEL_BRANCH_URL:host,VERCEL_GIT_COMMIT_REF:branch}
  const h={origin:'https://'+host,host,'x-forwarded-proto':'https'}
  assert.equal(check(preview,h),false)
  assert.equal(check({...preview,CCB_F05_PROTECTED_PREVIEW_HOST:host},h),true)
+ assert.equal(check({...preview,CCB_F05_PROTECTED_PREVIEW_HOST:preview.VERCEL_URL},h),false)
+ assert.equal(check({...preview,CCB_F05_PROTECTED_PREVIEW_HOST:host,VERCEL_BRANCH_URL:'other.vercel.app'},h),false)
+ assert.equal(check({...preview,CCB_F05_PROTECTED_PREVIEW_HOST:host},{...h,origin:'https://ccb-unique-build-example.vercel.app'}),false)
+})
+test('F68 accepts successive builds on the pinned alias and explains rejected Preview requests',()=>{
+ const alias='ccb-git-in-abc123-team.vercel.app'
+ const first='ccb-build1-team.vercel.app',second='ccb-build2-team.vercel.app'
+ const preview={...env,NODE_ENV:'production',VERCEL:'1',VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:branch,
+  VERCEL_BRANCH_URL:alias,CCB_F05_PROTECTED_PREVIEW_HOST:alias,VERCEL_URL:first}
+ const issue=(overrides={},host=alias,extra={})=>internalHostIssue({...preview,...overrides},branch,
+  new Headers({host,origin:'https://'+host,'x-forwarded-host':host,'x-forwarded-proto':'https',...extra}))
+ assert.equal(issue(),null)
+ assert.equal(issue({VERCEL_URL:second}),null)
+ assert.equal(issue({VERCEL_URL:second},second),'address')
+ assert.equal(issue({CCB_F05_PROTECTED_PREVIEW_HOST:first},first),'configuration')
+ assert.equal(issue({VERCEL_BRANCH_URL:undefined}),'configuration')
+ assert.equal(issue({VERCEL_GIT_COMMIT_REF:'main'}),'environment')
+ assert.equal(issue({VERCEL_ENV:'production'}),'environment')
+ assert.equal(issue({},alias,{'x-forwarded-host':first}),'origin')
+ assert.equal(issue({},alias,{origin:'https://'+first}),'origin')
 })
 test('F68 real access catalog grants both internal viewer kinds and creator features on Free and Pro',()=>{
  assert.equal(reviewedCatalog(),true)

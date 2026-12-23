@@ -16,7 +16,7 @@ function subscribeChanges(workspace:string){
  streams.set(workspace,entry)
  return entry
 }
-export function useSocialRefresh(workspace:string){
+export function useSocialRefresh(workspace:string,pending?:{current:boolean}){
  const [version,refresh]=useState(0)
  const [connected,setConnected]=useState(false)
  useEffect(()=>{
@@ -37,9 +37,11 @@ export function useSocialRefresh(workspace:string){
   stream.addEventListener('invalidate',update)
   stream.addEventListener('denied',denied)
   stream.addEventListener('error',offline)
-  const poll=setInterval(()=>{if(!online)update()},7000)
+  // A periodic tick must not cancel and duplicate an already-running read.
+  // Permission events, restoration and explicit refresh still take priority.
+  const poll=setInterval(()=>{if(!online&&!pending?.current)update()},7000)
   // Recheck visibility and access even while a channel is healthy.
-  const reauthorize=setInterval(()=>{if(online)update()},25_000)
+  const reauthorize=setInterval(()=>{if(online&&!pending?.current)update()},25_000)
   document.addEventListener('visibilitychange',update)
   window.addEventListener('online',update)
   return ()=>{
@@ -52,7 +54,7 @@ export function useSocialRefresh(workspace:string){
    document.removeEventListener('visibilitychange',update)
    window.removeEventListener('online',update)
   }
- },[workspace])
+ },[workspace,pending])
  const request=useCallback(()=>refresh(value=>value+1),[])
  return {version,connected,refresh:request}
 }

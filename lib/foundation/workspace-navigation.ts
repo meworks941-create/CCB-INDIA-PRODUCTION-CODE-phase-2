@@ -9,6 +9,7 @@ export function authenticatedPages(side: Workspace) {
     .filter(page=>isReleasedWorkspacePage(page)&&!routeActions.has(page))
 }
 export function authenticatedPage(side: Workspace, page?: string) {
+  if(side!=='creator'&&page&&['profile','my profile','professional profile',side==='agent'?'agency profile':'brand profile'].includes(page.trim().toLowerCase()))return 'Settings'
   return page && authenticatedPages(side).includes(page) ? page : 'Overview'
 }
 export function workspaceHref(id: string, page = 'Overview') {

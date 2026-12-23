@@ -12,7 +12,8 @@ const labels:Record<Category,string>={network:'Professional network',campaign:'C
 
 export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string){
  const [access,restrict]=useState<'changed'|'expired'|'denied'|null>(null)
- const {version,connected,refresh}=useSocialRefresh(workspace)
+ const pending=useRef(false)
+ const {version,connected,refresh}=useSocialRefresh(workspace,pending)
  const [category,setCategory]=useState<Category|''>(''),[unread,setUnread]=useState(false),[offset,setOffset]=useState(0)
  const [response,set]=useState<{key:string;data:Inbox}|null>(null),[issue,notify]=useState(''),[busy,lock]=useState(false)
  const key=JSON.stringify([workspace,category,unread,offset])
@@ -25,9 +26,11 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
  useEffect(()=>{
   if(busy||document.hidden||access)return
   const controller=new AbortController()
-  const cancel=()=>controller.abort()
+  const cancel=()=>{pending.current=false;controller.abort()}
   const hide=()=>{if(document.hidden)cancel()}
   const load=async()=>{
+   pending.current=true
+   const timeout=setTimeout(cancel,30000)
    try{
     const response=await fetch('/social/inbox',{method:'POST',cache:'no-store',signal:controller.signal,
       headers:{'content-type':'application/json'},body:JSON.stringify({workspace,binding,category,unread,offset})})
@@ -51,6 +54,9 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
     if(controller.signal.aborted)return
     set(null)
     notify('Notifications temporarily unavailable.')
+   }finally{
+    clearTimeout(timeout)
+    if(!controller.signal.aborted)pending.current=false
    }
   }
   const start=setTimeout(load,0)

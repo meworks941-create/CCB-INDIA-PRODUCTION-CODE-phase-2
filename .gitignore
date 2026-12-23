@@ -46,3 +46,16 @@ docs/**/*.json
 docs/**/*.jsonl
 docs/ccb-engineering/F*/**/*.csv
 docs/ccb-engineering/P02-identity-provisioning/
+docs/ccb-engineering/F05-68/TWO-SWITCHES.md
+docs/ccb-engineering/F05-69/
+**/.ccb-private/
+*.jwk
+*.local.json.*
+*.storage-state.json
+/screenshots/
+/reports/
+/artifacts/
+/*.zip
+/*.png
+/*.jpg
+/*.webp

@@ -1,0 +1,240 @@
+import {verifyBrandBrowser} from '../scripts/brand-browser-harness.mjs'
+import {createRequire} from 'node:module'
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
+import {resolve,dirname} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import ts from 'typescript'
+import {jointInsights} from '../lib/foundation/internal-insights.ts'
+import {mkdirSync} from 'node:fs'
+// Offline component harness. Only synthetic SQL envelopes are passed to the real parser.
+mkdirSync('.tmp',{recursive:true})
+const require=createRequire(import.meta.url)
+const get=p=>readFileSync(p,'utf8')
+const mods={}
+for(const [key,file] of Object.entries({'react':'react','react/jsx-runtime':'react-jsx-runtime','react-dom':'react-dom','react-dom/client':'react-dom-client','scheduler':'scheduler'})){
+ const root=key==='scheduler'?createRequire(require.resolve('react-dom/client')).resolve(key):require.resolve(key)
+ mods[key]=get(resolve(dirname(root),'cjs',file+'.production.js'))
+}
+mods['lucide-react']=get(require.resolve('lucide-react'))
+mods['./safe-portfolio']='exports.SafePortfolio=()=>null'
+for(const key of ['creator-profile','consent-preview','creator-discovery','use-social-refresh','insight-dialog','sharing-preferences']){
+ mods['./'+key]=compile('components/ccb/'+key+'.tsx'.replace(key==='use-social-refresh'?/x$/:/^$/,''))
+}
+function compile(path){return ts.transpileModule(get(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText}
+for(const key of ['portfolio-disclosure','portfolio-sharing-controls','foundation/social-model'])mods['@/lib/'+key]=compile('lib/'+key+'.ts')
+mods['./growth/contracts.ts']=''
+mods['./visual-insights.css']=''
+mods['@/lib/foundation/social-input']='exports.relationshipLabels={request:"Connect",remove:"Remove",block:"Block"}'
+mods['@/lib/foundation/workspace-navigation']='exports.workspaceHref=()=>"#"'
+mods['./authenticated-shortlists']='exports.SaveCreator=()=>null'
+mods['./authenticated-invitation']='exports.InviteToCampaign=()=>null'
+mods['./authenticated-safety']='exports.SafetyReportButton=()=>null'
+mods['@/app/social/actions']=''
+mods['@/components/ui/button']='exports.Button="button"'
+mods['next/navigation']='exports.useSearchParams=()=>new URLSearchParams(location.search)'
+mods['./internal-sharing']=compile('components/ccb/internal-sharing.ts')
+mods['@/app/social/analytics-preferences']='exports.analyticsSettings=async()=>window.readPreferences();exports.saveAnalytics=async form=>window.savePreferences(form)'
+function fixture(role,surface,mode,second=false){
+ const now=Date.parse('2026-12-20T10:00:00Z'),offset=n=>new Date(now-n*86400000).toISOString()
+ const day=n=>offset(n).slice(0,10)
+ const collectedAt=offset(0),card=surface==='card'
+ const data={}
+ if(mode!=='audience'){
+  const rows=[]
+  function add(period,days,end,reach,actions,views){
+   for(const [id,unit,value] of [['reach','accounts',reach],['views','views',views],['interactions','actions',actions],['engagementPerReach','%',100*actions/reach]]){
+    rows.push({id,unit,value,period,days,scope:'unknown',start:day(end+days),endExclusive:day(end),collectedAt,zone:'Asia/Kolkata'})
+   }
+  }
+  add('current',30,0,second?600:400,second?180:500,second?1420:1830)
+  if(!card){
+   add('previous',30,30,360,450,1600)
+   add('current',7,0,125,115,390)
+   add('previous',7,7,115,110,386)
+   for(let d=0;d<30;d++)if(d!==11)add('day',1,d,17+d%5,14+d%7,40+d%13)
+  }
+  data.performance=rows
+  data.formats=[{format:'reel',unit:'views',scope:'unknown',count:3,median:second?116:200,basisHours:168,publicationDays:30,zone:'Asia/Kolkata',latestCollection:collectedAt}]
+ }
+ if(mode!=='performance'){
+  data.audience=[['audienceAges','25–34','35–44'],['audienceCities','City A','City B'],['audienceCountries','Country A','Country B']].map(([id,a,b])=>({
+   id,unit:'fraction',timeframe:'last_30_days',collectedAt,cells:[{label:a,share:.6},{label:b,share:.4}].slice(0,card?1:2)
+  }))
+ }
+ const projected=jointInsights({version:'b'.repeat(64),validUntil:new Date(now+29000).toISOString(),data},surface,now)
+ const connected=second?role==='brand':role==='agent'
+ return {participant_id:'10000000-0000-4000-a000-00000000000'+(second?4:3),name:second?'Creator 04':'Creator 03',
+  category:second?'Travel':'Music',location:second?'City B':'City A',description:null,revision:'1',state:connected?'accepted':'none',
+  sender:null,relationship_id:connected?'fixture':null,kind:'creator',own_block:false,can_message:connected,username:null,
+  photo:null,verified:false,languages:['English'],metrics:[],...projected}
+}
+const sets={}
+for(const role of ['brand','agent'])for(const mode of ['all','performance','audience']){
+ sets[role+'-'+mode]={card:fixture(role,'card',mode),profile:fixture(role,'profile',mode),
+ secondCard:fixture(role,'card',mode,true),secondProfile:fixture(role,'profile',mode,true)}
+}
+const css=readdirSync('.next/static/chunks').filter(f=>f.endsWith('.css')).map(f=>'<link rel="stylesheet" href="../.next/static/chunks/'+f+'">').join('')
+writeFileSync('.tmp/f69-browser.html','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+css+'<div class="app-shell" style="display:block"><section class="page-wrap studio-page" style="margin:0"><p style="font-size:14px;font-weight:650;color:var(--muted-foreground);margin:8px 0" id="role"></p><h1 id="page" style="font-size:30px; font-weight:700; margin:6px 0 14px">Discover Creators</h1><div id="root" class="creator-directory"></div></section></div><script src="./f69-browser.js"></script>')
+writeFileSync('.tmp/f69-browser.js',`const process={env:{NODE_ENV:'production'}},mods={},done={}
+function require(k){if(done[k])return done[k];const exports=done[k]={};mods[k](exports,require);return exports}
+`+Object.entries(mods).map(([k,v])=>'mods['+JSON.stringify(k)+']=function(exports,require){'+v+'\n}\n').join('')+`
+const sets=${JSON.stringify(sets)},React=require('react'),root=require('react-dom/client').createRoot(document.getElementById('root'))
+const el=React.createElement
+window.EventSource=class extends EventTarget{close(){}}
+let role='brand',state='all',reset=0,reads=0
+window.fetch=async(path,{body})=>{
+ if(path!=='/social/creators')throw Error()
+ if(window.failNext){window.failNext=false;throw Error('synthetic offline')}
+ if(window.unavailable){window.unavailable--;return {ok:false,status:503}}
+ ++reads
+ const unit=sets[role+'-'+(state==='off'?'all':state)]
+ const input=JSON.parse(body)
+ const strip=r=>({...r,username:null,insights:state==='off'?undefined:{...r.insights,followers:undefined,growth:undefined},validUntil:Date.now()+(window.life||29000)+(window.clockOffset||0),validForMs:window.life||29000})
+ const second=unit.secondProfile
+ if(window.hold){window.hold=false;await new Promise(done=>window.resume=done)}
+ return {ok:true,json:async()=>input.preview?{sharing:true,row:strip(unit[input.surface]),publication:null}:input.target?
+ {state:'profile',row:strip(input.target===unit.profile.participant_id?unit.profile:second),publication:null}:
+ {state:'ready',rows:[strip(unit.card),strip(unit.secondCard)],total:2,locations:[],categories:[],more:false}}
+}
+const native=history.pushState.bind(history)
+const render=()=>root.render(el(require('./creator-discovery').CreatorDiscovery,{key:reset,workspace:role,binding:'test'}))
+for(const method of ['pushState','replaceState'])history[method]=(...args)=>{native(...args);render()}
+window.display=(who,selection='all')=>{
+ role=who;state=selection;reset++;native(null,'',location.pathname)
+ document.querySelector('#role').textContent='ISOLATED TEST DATA   /   '+(who==='agent'?'AGENCY':who.toUpperCase())+' WORKSPACE'
+ render()
+}
+window.revoke=()=>{state='off';window.dispatchEvent(new CustomEvent('ccb:permissions-changed',{detail:role}))}
+window.restore=()=>{state='all';window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))}
+window.preview=()=>{
+ role='brand';state='all';reset++
+ document.querySelector('#role').textContent='ISOLATED TEST DATA   /   CREATOR WORKSPACE'
+ document.querySelector('#page').textContent='View as Brand'
+ root.render(el(require('./creator-discovery').BrandPreview,{workspace:'creator',binding:'test',key:reset}))
+}
+window.sharing=()=>{
+ document.querySelector('#role').textContent='ISOLATED TEST DATA   /   CREATOR WORKSPACE'
+ document.querySelector('#page').textContent='Manage Analytics'
+ let revision=1,selected={performance:true,audience:false},authorized={performance:false,audience:false}
+ window.writes=[]
+ window.readPreferences=()=>({ok:true,settings:{revision:String(revision),state:'isolated',proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
+ window.savePreferences=form=>{
+  writes.push(Object.fromEntries(form))
+  const intent=form.get('intent')
+  selected=intent==='save'?{performance:form.get('performance')==='on',audience:form.get('audience')==='on'}:intent==='all'?{performance:false,audience:false}:{...selected,[intent]:false}
+  authorized=selected
+  return {ok:true,revision:String(++revision)}
+ }
+ function draw(){root.render(el('div',{className:'studio-sharing'},el('div',{className:'vi-sharing'},el('aside',{style:{gridColumn:'1/-1',maxWidth:'680px'}},el(require('./sharing-preferences').SharingPreferences,{workspace:'creator',})))) )}
+ draw()
+}
+display('brand')`)
+await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=>{
+ await send('Page.enable');await send('Runtime.enable');await width(1440)
+ await send('Emulation.setFocusEmulationEnabled',{enabled:true})
+ await send('Page.navigate',{url:pathToFileURL(resolve('.tmp/f69-browser.html')).href})
+ await check('!!document.querySelector(".creator-card")')
+ const shot=async name=>{
+ for(const [size,dark] of [[1440,false],[1440,true],[820,true],[820,false],[375,false],[375,true]]){
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:dark?'dark':'light'}]})
+  await js("document.documentElement.classList.toggle('dark',"+dark+");true")
+  await width(size);await new Promise(r=>setTimeout(r,150));await noOverflow()
+  const file=name+'-'+size+(dark?'-dark':'')+'.png'
+  {
+   await js('window.scrollTo(0,0);true')
+   const height=await js('document.documentElement.scrollHeight')
+   const {data}=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size,height,scale:1}})
+   writeFileSync('docs/ccb-engineering/F05-69/verification/'+file,Buffer.from(data,'base64'))
+  }
+ }
+ await width(1440)
+ }
+ for(const role of ['brand','agent']){
+ await js('display("'+role+'");true')
+ await check('!!document.querySelector(".creator-grid")&&document.body.innerText.includes("125%")')
+ await shot(role+'-card')
+ await click('.creator-card button','View Full Profile')
+ await check('!!document.querySelector(".creator-profile")&&document.querySelectorAll(".preview-point").length===30')
+ await click('.preview-metrics button','Engagement rate')
+ await check('document.querySelector(".preview-panel h3").textContent.includes("Engagement rate")')
+ await js('document.querySelectorAll(".preview-point")[29].focus();true')
+ await check('document.querySelector(".preview-plot output").textContent.includes("82.35%")')
+ await shot(role+'-profile')
+ for(const [dimension,label] of [['city','City B'],['country','Country B'],['age','35–44']]){
+  await js('(()=>{const select=document.querySelector("[aria-label=\\\"Audience breakdown\\\"]");select.value="'+dimension+'";select.dispatchEvent(new Event("change",{bubbles:true}));return true})()')
+  await check('document.querySelector(".preview-charts").innerText.includes("'+label+'")')
+ }
+ await click('.preview-panel button','Compare periods')
+ await check('!document.querySelector(".preview-point")&&document.body.innerText.includes("Daily trend")')
+ await click('.preview-panel button','Daily trend')
+ await js('const pick'+role+'=document.querySelector(".preview-panel-heading select");pick'+role+'.value="7";pick'+role+'.dispatchEvent(new Event("change",{bubbles:true}));true')
+ await check('document.querySelectorAll(".preview-point").length===7')
+ await check('(()=>{const plot=document.querySelector(".preview-plot").getBoundingClientRect();const pts=document.querySelectorAll(".preview-point");return pts[0].getBoundingClientRect().left>=plot.left-1&&pts[6].getBoundingClientRect().right<=plot.right+1})()')
+ await js('window.dispatchEvent(new Event("focus"));true')
+ await check('document.querySelectorAll(".preview-point").length===7')
+ await js('revoke();true')
+ await check('!document.querySelector(".preview-point")&&!!document.querySelector(".creator-detail")')
+ await js('restore();true')
+ await check('document.querySelectorAll(".preview-point").length===30')
+ await js('display("'+role+'","audience");true')
+ await check('!!document.querySelector(".creator-grid")&&!document.body.innerText.includes("125%")')
+ }
+ await js('display("brand");true')
+ await check('document.body.innerText.includes("125%")')
+ await js('Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"));true')
+ await check('!document.body.innerText.includes("125%")')
+ await js('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));true')
+ await check('document.body.innerText.includes("125%")')
+ await js('state="off";const otherTab=new BroadcastChannel("ccb-directory-change");otherTab.postMessage("invalidate");true')
+ await check('!!document.querySelector(".creator-tile")&&!document.body.innerText.includes("125%")')
+ await js('window.hold=true;restore();true')
+ await check('!!window.resume')
+ await js('revoke();true')
+ await check('!!document.querySelector(".creator-tile")&&!document.body.innerText.includes("125%")')
+ await js('state="all";window.resume();true')
+ await new Promise(r=>setTimeout(r,250))
+ await check('!document.body.innerText.includes("125%")')
+ await js('window.failNext=true;restore();true')
+ await check('!document.body.innerText.includes("125%")&&document.body.innerText.includes("Unable to check")')
+ await js('window.unavailable=1;restore();true')
+ await check('window.unavailable===0&&!document.body.innerText.includes("125%")')
+ await check('document.body.innerText.includes("125%")')
+ await js('window.clockOffset=-60000;window.life=1300;restore();true')
+ await check('document.body.innerText.includes("125%")')
+ await js('state="off";window.life=0;window.clockOffset=0;true')
+ await new Promise(r=>setTimeout(r,1550))
+ await check('!!document.querySelector(".creator-tile")&&!document.body.innerText.includes("125%")')
+ await js('restore();true')
+ await check('document.body.innerText.includes("125%")')
+ await js('otherTab.postMessage("logout");true')
+ await check('!document.body.innerText.includes("125%")')
+ await js('preview();true')
+ await check('!!document.querySelector(".preview-tile")&&document.body.innerText.includes("125%")')
+ await click('.creator-card button','View Full Profile')
+ await check('!!document.querySelector(".creator-profile")&&document.querySelectorAll(".preview-point").length===30')
+ await shot('preview-profile')
+ await js('sharing();true')
+ await check('document.querySelectorAll("[role=switch]").length===2&&document.querySelectorAll(".consent-card button").length===3')
+ const toggle=async i=>js('document.querySelectorAll("[role=switch]")['+i+'].click();true')
+ await check('!!document.querySelector("[aria-checked=true]")')
+ await click('.consent-card button','Save Preferences')
+ await check('writes.length===1&&writes[0].intent==="save"&&writes[0].performance==="on"&&writes[0].audience==="off"')
+ await js('writes.length=0;true')
+ await toggle(1)
+ await check('document.querySelectorAll("[aria-checked=true]").length===2&&writes.length===0')
+ await shot('creator')
+ await toggle(0)
+ await check('writes.length===1&&writes[0].intent==="all"&&!writes[0].audience&&document.querySelectorAll("[aria-checked=true]").length===1')
+ await click('.consent-card button','Save Preferences')
+ await check('writes[1]?.intent==="save"&&writes[1].performance==="off"&&writes[1].audience==="on"')
+ await toggle(1)
+ await check('writes[2]?.intent==="all"&&document.querySelectorAll("[aria-checked=true]").length===0')
+ await toggle(0)
+ await click('.consent-card button','Save Preferences')
+ await check('writes[3]?.performance==="on"&&writes[3].audience==="off"&&!document.querySelector("dialog,select,input[type=checkbox]")')
+ await toggle(1)
+ await click('.consent-card button','Save Preferences')
+ await check('writes[4]?.performance==="on"&&writes[4].audience==="on"')
+ await toggle(0)
+ await check('writes[5]?.intent==="performance"&&!writes[5].audience&&document.querySelectorAll("[aria-checked=true]").length===1')
+})

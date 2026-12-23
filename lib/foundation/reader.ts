@@ -2,10 +2,26 @@ import pg from 'pg'
 import { postgresOptions } from './postgres.ts'
 import { chooseWorkspace, isUuid, pageSize, type Workspace } from './access.ts'
 
+export const transient=['08000','08001','08003','08006','57P01','57P03','ECONNRESET','EPIPE','ETIMEDOUT','EAI_AGAIN','connect-timeout','connection-lost','read-timeout']
+export function reason(error:unknown){
+  const code=(error as {code?:string})?.code
+  if(code&&[...transient,'28P01','28000','42501','53300','57014','ENOTFOUND','ECONNREFUSED','UNABLE_TO_VERIFY_LEAF_SIGNATURE','SELF_SIGNED_CERT_IN_CHAIN'].includes(code))return code
+  if(error instanceof Error){
+    if(/connection timeout|timeout exceeded when trying to connect/i.test(error.message))return 'connect-timeout'
+    if(/connection terminated/i.test(error.message))return 'connection-lost'
+    if(/query read timeout/i.test(error.message))return 'read-timeout'
+    if(error.message==='Session verification unavailable')return 'auth-unreachable'
+    if(error.message==='Missing workspace access result')return 'membership-summary'
+  }
+  return 'unavailable'
+}
+
 const globals = globalThis as typeof globalThis & { ccbWorkspacePool?: pg.Pool }
 export function workspacePool() {
   if (!globals.ccbWorkspacePool) {
-    const pool = new pg.Pool({ ...postgresOptions('workspace'), max: 4, idleTimeoutMillis: 15000, allowExitOnIdle: true })
+    // Keep scoped connections reusable across the 20s heartbeat and 25s recheck.
+    const pool = new pg.Pool({ ...postgresOptions('workspace'), max: 4, idleTimeoutMillis: 45000,
+      keepAlive:true, keepAliveInitialDelayMillis:10000, allowExitOnIdle: true })
     pool.on('error', () => console.error('An idle workspace connection closed.'))
     globals.ccbWorkspacePool = pool
   }
@@ -16,14 +32,15 @@ export async function withWorkspaceReader<T>(pool: pg.Pool, verifiedSub: string,
   const db = await pool.connect()
   let discard = false
   try {
-    await db.query('begin isolation level repeatable read read only')
-    await db.query('set local role ccb_workspace_runtime')
+    await db.query('begin isolation level repeatable read read only; set local role ccb_workspace_runtime')
     await db.query("select set_config('request.jwt.claim.sub',$1,true), set_config('request.jwt.claims',$2,true)", [verifiedSub, JSON.stringify({sub:verifiedSub,role:'authenticated'})])
     const result = await read(db)
     await db.query('commit')
     return result
   } catch (e) {
-    try { await db.query('rollback') } catch { discard = true }
+    discard = /^(08|ECONN|EPIPE|ETIMEDOUT)/.test((e as {code?:string})?.code??'') ||
+      e instanceof Error&&/query read timeout|connection terminated/i.test(e.message)
+    if(!discard)try { await db.query('rollback') } catch { discard = true }
     throw e
   } finally { db.release(discard) }
 }

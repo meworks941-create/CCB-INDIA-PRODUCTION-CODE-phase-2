@@ -132,16 +132,18 @@ test('Shared card and full profile render with no publication and no synthetic a
 
 const brand='10000000-0000-4000-8000-000000000001'
 const creator='10000000-0000-4000-8000-000000000002'
-function actions(file,kind,query,allows=()=>true){
+function actions(file,kind,query,allows=()=>true,source,internal){
  const mocks={
-  '@/lib/foundation/auth.server':{verifiedSubject:async()=>({subject:brand})},
-  '@/lib/foundation/reader':{workspacePool:()=>null,withWorkspaceReader:(_,sub,read)=>read({query})},
-  '@/lib/instagram/access':{requireFeature:async()=>({kind}),accessFor:async()=>({kind}),permits:allows},
+  '@/lib/foundation/auth.server':{verifiedSubject:async()=>({subject:brand}),workspaceBinding:()=>'a'.repeat(64)},
+  '@/lib/foundation/reader':{...require('../lib/foundation/reader.ts'),workspacePool:()=>null,withWorkspaceReader:(_,sub,read)=>read({query})},
+  '@/lib/instagram/access':{requireFeature:async()=>({kind,source}),accessFor:async()=>({kind}),permits:allows},
   '@/lib/foundation/social-input':require('../lib/foundation/social-input.ts'),
   '@/lib/foundation/social-model':require('../lib/foundation/social-model.ts'),
   '@/lib/foundation/creator-directory':require('../lib/foundation/creator-directory.ts'),
+  '@/lib/foundation/internal-policy':require('../lib/foundation/internal-policy.ts'),
   '@/lib/portfolio-sharing-controls':require('../lib/portfolio-sharing-controls.ts'),
-  '@/lib/instagram/sharing-preview':require('../lib/instagram/sharing-preview.ts'),
+  '@/lib/foundation/internal-directory.server':internal,
+  '@/lib/foundation/internal-insights':require('../lib/foundation/internal-insights.ts'),
   '@/lib/portfolio-disclosure':require('../lib/portfolio-disclosure.ts'),
   '@/lib/release-scope':require('../lib/release-scope.ts'),
   '@/lib/foundation/ranked-directory':require('../lib/foundation/ranked-directory.ts')
@@ -156,7 +158,7 @@ test('Direct profile reads are independent of discovery, paging, search and publ
   const api=actions('app/commercial/actions.ts',kind,async(sql,args)=>{
    calls.push(sql)
    if(sql.includes('f05_profile')){
-    assert.deepEqual(args,[brand,creator,false])
+    assert.deepEqual(args,[brand,creator])
     return {rows:[{profile:active}]}
    }
    return {rows:sql.includes('f01_discovery')?[{page}]:[]}
@@ -183,23 +185,23 @@ test('Missing, blocked, inactive and mismatched profiles have the same unavailab
   assert.deepEqual(res.value,{state:'profile',row:null,publication:null})
  }
 })
-test('Owner preview uses the neutral projection, with only saved category counts',async()=>{
+test('Owner preview uses the neutral projection, without P03 drafts or legacy permissions',async()=>{
  const record={profile:{...row,participant_id:creator,name:'Preview'},saved:null}
  const api=actions('app/commercial/actions.ts','creator',async(sql,args)=>{
   if(!sql.includes('f05_profile'))return {rows:[]}
-  assert.deepEqual(args,[creator,creator,true])
+  assert.deepEqual(args,[creator,creator])
   return {rows:[record]}
  })
  const read=async()=>(await api.previewCreator(creator)).value
  assert.equal((await read()).row.name,'Preview')
  record.saved=['reach','audienceCities','followers']
  const result=await read()
- assert.deepEqual(result.preferences.map(p=>p.selected),[1,1])
+ assert.equal(result.preferences,undefined)
  assert.equal(result.row.metrics.length,0)
  assert.doesNotMatch(JSON.stringify(result),/audienceCities|followers/)
  record.saved=metricIds
  const on=await read()
- assert.ok(on.preferences.every(p=>p.selected===p.total))
+ assert.equal(on.row.insights,undefined)
  assert.deepEqual(on.row.metrics,[])
  record.profile=null
  assert.equal(await read(),null)
@@ -214,16 +216,17 @@ test('Planning enforces eligibility and withheld settings cannot include a draft
 })
 test('Private insights require owner feature access independently of a draft or saved selection',async()=>{
  for(const missing of ['Overview','Sharing',null]){
-  let readPreferences
+  let reads=0
   const api=actions('app/commercial/actions.ts','creator',async(sql,args)=>{
    if(!sql.includes('f05_profile'))return {rows:[]}
-   readPreferences=args[2]
+   reads++
+   assert.deepEqual(args,[creator,creator])
    return {rows:[{profile:{...row,participant_id:creator},saved:null}]}
   },(_,feature)=>feature!==missing)
   const result=await api.previewCreator(creator)
-  assert.equal(result.value.canViewInsights,missing===null)
-  assert.equal(result.value.preferences,null)
-  assert.equal(readPreferences,missing!=='Sharing')
+  assert.equal(result.value.sharing,missing!=='Sharing')
+  assert.equal(result.value.row.insights,undefined)
+  assert.equal(reads,1)
   assert.deepEqual(result.value.row.metrics,[])
  }
 })
@@ -254,8 +257,11 @@ test('Commercial Connections does not offer an unverified discovery route and pr
 })
 test('Private directory endpoint denies invalid input and never caches access failures or successes',async()=>{
  for(const ok of [true,false]){
-  const api=isolated('app/social/creators/route.ts',{'@/app/commercial/actions':{discoverCreators:async()=>({ok,value:{state:'ready'}})}})
-  const response=await api.POST(new Request('https://localhost/social/creators',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}))
+  const api=isolated('app/social/creators/route.ts',{
+   '@/app/commercial/actions':{discoverCreators:async(...args)=>({ok:ok&&args.at(-1)==='a'.repeat(64),value:{state:'ready'}})}})
+  const read=binding=>api.POST(new Request('https://localhost/social/creators',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({workspace:brand,binding})}))
+  assert.equal((await read('b'.repeat(64))).status,403)
+  const response=await read('a'.repeat(64))
   assert.equal(response.status,ok?200:403)
   assert.equal(response.headers.get('cache-control'),'private, no-store')
   assert.equal(response.headers.get('vary'),'Cookie')
@@ -265,22 +271,23 @@ test('Private directory endpoint denies invalid input and never caches access fa
 })
 
 test('Preview reads only authorized categories in the same transaction and never accepts client-supplied consent',async()=>{
- const {fixture}=await import('./p09-fixture.mjs')
  for(const denied of [null,'Sharing','Overview','Engagement Analytics','Audience Intelligence']){
   const reads=[]
-  const api=actions('app/commercial/actions.ts','creator',async sql=>{
+  const api=actions('app/commercial/actions.ts','creator',async (sql,args)=>{
    reads.push(sql)
-   if(sql.includes('f05_profile'))return {rows:[{profile:{...row,participant_id:creator},saved:['audienceCountries']}]}
-   if(sql.includes('p10_read'))return {rows:[{data:{...fixture(0),state:'connected'}}]}
+   if(sql.includes('f05_profile'))return {rows:[{profile:{...row,participant_id:creator}}]}
+   if(sql.includes('f69_preview'))return {rows:[{...projectedRow(args[1],true,true)}]}
    return {rows:[]}
-  },(_,page)=>page!==denied)
-  const result=await api.previewCreator(creator,metricIds)
-  const allowed=denied===null||denied==='Engagement Analytics'
-  assert.equal(result.ok,true)
-  assert.equal(reads.some(sql=>sql.includes('p10_read')),allowed)
-  assert.equal(result.value.preview?.audience[0].dimension,allowed?'country':undefined)
-  assert.deepEqual(result.value.preview?.performance??[],[])
-  assert.doesNotMatch(JSON.stringify(result),/fixture-owner|accountObservations|raw|permission|private-handle/)
+  },(_,page)=>page!==denied,{owner:creator},{previewEnabled:async()=>true})
+  assert.equal((await api.previewCreator(creator,metricIds)).ok,false)
+  for(const surface of ['card','profile']){
+   const result=await api.previewCreator(creator,surface)
+   const data=result.value.row.insights
+   assert.equal(!!data?.audience.length,!['Sharing','Overview','Audience Intelligence'].includes(denied))
+   assert.equal(!!data?.performance.length,!['Sharing','Overview','Engagement Analytics'].includes(denied))
+   assert.doesNotMatch(JSON.stringify(result),/fixture-owner|accountObservations|raw|permission|private-handle/)
+  }
+  assert.doesNotMatch(reads.join(' '),/p10_read|portfolio_draft|f68_/)
  }
 })
 test('Commercial profiles cannot fetch owner evidence, even for a connected viewer',async()=>{
@@ -297,4 +304,188 @@ test('Commercial profiles cannot fetch owner evidence, even for a connected view
   assert.deepEqual(result.value.row.metrics,[])
   assert.equal('preview' in result.value,false)
  }
+})
+function projectedRow(surface,performance,audience){
+ const as_of=new Date()
+ return {as_of,insights:envelope(surface,performance,audience,+as_of)}
+}
+function envelope(surface,performance,audience,now=Date.now()){
+ if(!performance&&!audience)return null
+ const date=n=>new Date(now+19800000-n*86400000).toISOString().slice(0,10)
+ const collectedAt=new Date(now-1).toISOString()
+ const data={}
+ if(performance)data.performance=[['reach','accounts',40],['views','views',100],['interactions','actions',50],['engagementPerReach','%',125]]
+  .map(([id,unit,value])=>({id,unit,value,days:30,start:date(30),endExclusive:date(0),period:'current',scope:'unknown',zone:'Asia/Kolkata',collectedAt}))
+ if(audience)data.audience=[{id:'audienceCities',unit:'fraction',timeframe:'last_30_days',collectedAt,
+  cells:[{label:'Test A',share:.7},{label:'Test B',share:.3}].slice(0,surface==='card'?1:2)}]
+ return {data,version:'a'.repeat(64),validUntil:new Date(now+29000).toISOString()}
+}
+const helpers=require('../lib/foundation/internal-insights.ts')
+function server(){
+ return isolated('lib/foundation/internal-directory.server.ts',{
+  'server-only':{},'next/headers':{headers:async()=>new Headers({host:'localhost:3000',origin:'http://localhost:3000'})},
+  './internal-policy.ts':require('../lib/foundation/internal-policy.ts'),'./internal-insights.ts':helpers
+ })
+}
+const internal=server()
+test('69 validates PostgreSQL float8 rates against C03 before accepting or displaying the canonical calculation',()=>{
+ for(const surface of ['card','profile']){
+  const e=envelope(surface,true,false)
+  const [reach,,total,rate]=e.data.performance
+  reach.value=5500
+  total.value=1935
+  const read=()=>helpers.jointInsights(e,surface).insights.performance[0].metrics.find(m=>m.key==='engagementPerReach')
+  rate.value=35.1818181818182
+  assert.equal(read().value,100*1935/5500)
+  for(const bad of [35.1818181818183,35.18,0]){
+   rate.value=bad
+   assert.equal(read(),undefined)
+  }
+  rate.value=100*1935/5500
+  rate.scope='organic'
+  assert.equal(read(),undefined)
+ }
+})
+test('69 uses the statement clock on skewed hosts and never extends an earlier disclosure deadline',()=>{
+ const now=Date.now()
+ for(const skew of [-60000,2500,60000]){
+  const clock=new Date(now+skew)
+  const e=envelope('card',true,false)
+  const date=new Date(+clock+19800000)
+  for(const row of e.data.performance){
+   row.collectedAt=clock.toISOString()
+   row.endExclusive=date.toISOString().slice(0,10)
+   row.start=new Date(+date-30*86400000).toISOString().slice(0,10)
+  }
+  const read=(ttl,spent=50)=>{
+   e.validUntil=new Date(+clock+ttl).toISOString()
+   return helpers.projectedInsights(e,'card',clock,now-spent)
+  }
+  assert.equal(read(30000).validUntil,now+29950)
+  assert.equal(read(5000).validForMs,5000)
+  assert.deepEqual(read(1000,1100),{})
+  assert.deepEqual(read(60000),{})
+  assert.deepEqual(read(0),{})
+  assert.deepEqual(helpers.projectedInsights(e,'card',undefined,now),{})
+ }
+})
+function gated(t){
+ for(const [key,value] of Object.entries({NODE_ENV:'development',CCB_NEW_PROJECT_REF:'xwywyiinrwjelzcwwgyb',
+  NEXT_PUBLIC_SUPABASE_URL:'https://xwywyiinrwjelzcwwgyb.supabase.co',CCB_ENVIRONMENT:'internal_test',
+  CCB_F05_BUILD_BRANCH:'internal-preview',CCB_F05_INTERNAL_DIRECTORY_69:'1',VERCEL:'',VERCEL_ENV:'',DEPLOYMENT_ENV:''})){
+  const old=process.env[key]
+  t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old})
+  process.env[key]=value
+ }
+}
+const source69={owner:brand,internal:true,policy:'e07.1-internal'}
+for(const role of ['brand','agent'])for(const state of ['none','accepted'])
+ for(const perf of [false,true])for(const aud of [false,true]){
+ test('69 card and direct profile '+[role,state,perf,aud].join(' / '),async t=>{
+  gated(t)
+  const identity={...row,participant_id:creator,state}
+  const api=actions('app/commercial/actions.ts',role,async(sql,args)=>{
+   if(sql.includes('has_function_privilege')){
+    assert.ok(sql.includes('f69_insights(uuid,uuid,text)'))
+    return {rows:[{enabled:true}]}
+   }
+   assert.equal(args[0],brand)
+   if(sql.includes('f01_discovery'))return {rows:[{page:{activeOnly:true,rows:[identity],categories:[],locations:[],total:1}}]}
+   if(sql.includes('f05_profile')){
+    assert.ok(sql.includes("f69_insights($1,$2,'profile')"))
+    return {rows:[{profile:identity,...projectedRow('profile',perf,aud)}]}
+   }
+   if(sql.includes('unnest')){
+    assert.deepEqual(args[1],[creator])
+    return {rows:[{id:creator,...projectedRow('card',perf,aud)}]}
+   }
+   return {rows:[]}
+  },undefined,source69,internal)
+  for(const target of [undefined,creator]){
+   const result=await api.discoverCreators(brand,'',0,'','',false,'name',target)
+   assert.equal(result.ok,true)
+   const record=target?result.value.row:result.value.rows[0]
+   assert.equal(record.can_message,state==='accepted')
+   assert.equal(record.insights?.performance[0]?.metrics.find(m=>m.key==='engagementPerReach')?.value,perf?125:undefined)
+   assert.equal(record.insights?.audience[0]?.rows.length,aud?(target?2:1):undefined)
+   assert.equal(!!record.validUntil,perf||aud)
+   assert.doesNotMatch(JSON.stringify(result),/private-handle|never-render|validUntil.*version|raw|f68_/)
+  }
+ })
+}
+test('69 inactive switch, expired envelope, unknown scope, unexpected properties and unsafe audience cells fail closed',async t=>{
+ gated(t)
+ const db={query:async()=>({rows:[{enabled:false}]})}
+ const access={kind:'brand',source:source69}
+ assert.equal(await internal.viewerEnabled(db,access),false)
+ process.env.CCB_F05_INTERNAL_DIRECTORY_69='0'
+ assert.equal(await internal.viewerEnabled({query:async()=>{throw Error()}},access),false)
+ for(const mutate of [e=>e.version='',e=>e.validUntil=new Date().toISOString(),e=>e.data.followers={},
+  e=>e.data.handle='raw',e=>e.data.performance[0].url='url',e=>delete e.data.performance[0].scope,
+  e=>e.data.audience[0].cells[0].label='https://example.com',e=>e.data.audience[0].completeness='unknown']){
+  const e=envelope('profile',true,true)
+  mutate(e)
+  assert.equal(helpers.jointInsights(e,'profile').insights?.performance?.length??0,0)
+ }
+})
+test('69 projection fault retries only identity and foreign workspace reads fail before SQL',async t=>{
+ gated(t)
+ const read=async source=>{
+  let projections=0,queries=0
+  const api=actions('app/commercial/actions.ts','agent',async sql=>{
+   queries++
+   if(sql.includes('has_function_privilege'))return {rows:[{enabled:true}]}
+   if(sql.includes('f69_insights')){projections++;throw Object.assign(Error(),{code:'57014'})}
+   return {rows:[{profile:{...row,participant_id:creator}}]}
+  },undefined,source,internal)
+  return {result:await api.discoverCreators(brand,'',0,'','',false,'name',creator),projections,queries}
+ }
+ const fault=await read(source69)
+ assert.equal(fault.projections,1)
+ assert.equal(fault.result.value.row.insights,undefined)
+ const foreign=await read({...source69,owner:creator})
+ assert.equal(foreign.queries,0)
+ assert.equal(foreign.result.ok,false)
+})
+test('69 full page batches only the 20 visible IDs in a single projection',async t=>{
+ gated(t)
+ const rows=Array.from({length:20},(_,i)=>({...row,participant_id:creator.slice(0,-2)+String(i+10)}))
+ let calls=0
+ const api=actions('app/commercial/actions.ts','agent',async(sql,args)=>{
+  calls++
+  if(sql.includes('has_function_privilege'))return {rows:[{enabled:true}]}
+  if(sql.includes('f01_discovery'))return {rows:[{page:{activeOnly:true,rows,categories:[],locations:[],total:30}}]}
+  assert.deepEqual(args[1],rows.map(r=>r.participant_id))
+  return {rows:args[1].map(id=>({id,...projectedRow('card',true,true)}))}
+ },undefined,source69,internal)
+ const start=performance.now()
+ const result=await api.discoverCreators(brand,'',0,'','',false,'name')
+ assert.equal(result.value.rows.filter(x=>x.insights).length,20)
+ assert.equal(calls,3)
+ t.diagnostic('Fixture 20 cards, mocked feature scope, '+calls+' queries, '+(performance.now()-start).toFixed(2)+' ms')
+})
+test('Directory checks a changed subject before SQL and recovers only transient read failures',async()=>{
+ const id='a'.repeat(64)
+ for(const code of ['ECONNRESET','42501','57014']){
+  let calls=0
+  const api=actions('app/commercial/actions.ts','agent',async()=>{
+   calls++
+   if(calls===1||code!=='ECONNRESET')throw Object.assign(Error(),{code})
+   return {rows:[{profile:{...row,participant_id:creator}}]}
+  })
+  const read=binding=>api.discoverCreators(brand,'',0,'','',false,'name',creator,binding)
+  assert.equal((await read('b'.repeat(64))).ok,false)
+  assert.equal(calls,0)
+  const result=await read(id)
+  if(code==='ECONNRESET')assert.equal(result.value.row.name,row.name)
+  else assert.equal(result.temporary,code==='57014')
+ }
+})
+test('Temporary directory faults have a distinct private 503 response',async()=>{
+ const api=isolated('app/social/creators/route.ts',{'@/app/commercial/actions':{discoverCreators:async()=>({ok:false,temporary:true})}})
+ const response=await api.POST(new Request('https://localhost/social/creators',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({workspace:brand,binding:'a'.repeat(64)})}))
+ assert.equal(response.status,503)
+ assert.equal(response.headers.get('cache-control'),'private, no-store')
+ assert.equal(await response.json(),null)
 })

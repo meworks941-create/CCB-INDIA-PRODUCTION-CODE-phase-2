@@ -1,17 +1,14 @@
 'use client'
 
 import {useId,useState} from 'react'
-import {ArrowLeft,ChartNoAxesCombined,UsersRound} from 'lucide-react'
-import type {CreatorProfile} from '@/lib/foundation/creator-directory'
-import type {PortfolioProjection} from '@/lib/portfolio-projection'
+import {ChartNoAxesCombined,UsersRound} from 'lucide-react'
 import type {Insights} from '@/lib/foundation/internal-insights'
-import type {SharingPreview} from '@/lib/instagram/sharing-preview'
-import {CreatorCard,FullCreatorProfile,ProfileContent} from './creator-profile'
+import {FullCreatorProfile,ProfileContent} from './creator-profile'
 
 const counts=new Intl.NumberFormat('en-IN')
 const percents=new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:2})
 const date=(s:string)=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(s))
-const titles={reach:'Reach',views:'Views',likes:'Likes',comments:'Comments',shares:'Shares',saves:'Saves',interactions:'Total engagement',engagementPerReach:'Engagement rate'}
+const titles={reach:'Accounts reached',views:'Account views',likes:'Likes',comments:'Comments',shares:'Shares',saves:'Saves',interactions:'Total engagement',engagementPerReach:'Engagement rate'}
 type WindowData=Insights['performance'][number]
 type Measure=WindowData['metrics'][number]
 
@@ -51,13 +48,14 @@ function DailyChart({metric}:{metric:Measure}){
     })}
    </svg>
    {points.map((p,i)=><button key={p.date} type="button" aria-label={date(p.date)+' · '+(p.value==null?'Unavailable':metricValue(metric,p.value))}
-    className="preview-point" style={{left:x(i)+'%',width:100/(points.length-1)+'%'}}
+    className="preview-point" style={{left:x(i)+'%',width:(i===0||i===points.length-1?50:100)/(points.length-1)+'%',
+     transform:i===0?'none':i===points.length-1?'translateX(-100%)':undefined}}
     onPointerEnter={()=>inspect(i)} onFocus={()=>{move(i);inspect(i)}} onClick={()=>inspect(i)} onBlur={()=>inspect(undefined)}
     tabIndex={i===focus?0:-1} onKeyDown={e=>{
      const next=e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:null
      if(next!=null){e.preventDefault();e.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus()}
     }}>
-    {p.value!=null&&(hover===i||points[i-1]?.value==null&&points[i+1]?.value==null)&&<i style={{top:y(p.value)+'%'}}/>}
+    {p.value!=null&&(hover===i||points[i-1]?.value==null&&points[i+1]?.value==null)&&<i style={{top:y(p.value)+'%',left:i===0?'0%':i===points.length-1?'100%':undefined}}/>}
    </button>)}
    <div className="preview-dates">{[0,Math.floor(points.length/2),points.length-1].map(i=><span key={i}>{date(points[i].date)}</span>)}</div>
    {current&&<output style={{left:Math.min(78,Math.max(22,x(hover!)))+'%'}}>{date(current.date)} · {current.value==null?'Unavailable':metricValue(metric,current.value)}</output>}
@@ -106,7 +104,7 @@ function Audience({groups,full,internal=false}:{groups:Insights['audience'];full
  </section>
 }
 
-export function DirectoryHighlights({data}:{data:Insights}){
+export function DirectoryHighlights({data,privateOnly=false}:{data:Insights;privateOnly?:boolean}){
  const range=data.performance.find(r=>r.period===30&&r.metrics.some(m=>m.value!=null))
  const visible=range?.metrics.filter(m=>m.value!=null&&['reach','views','interactions','engagementPerReach'].includes(m.key))??[]
  const reel=data.content?.formats.find(f=>f.label==='Reels')
@@ -123,29 +121,19 @@ export function DirectoryHighlights({data}:{data:Insights}){
   {range&&visible.length>0&&<p className="measure-note">30 days · {range.current} IST{dates.length===1?' · Measured '+dates[0]:''}
    {scopes.size===1&&visible[0].scope&&<><br/>{visible[0].scope}</>}</p>}
   {reel?.context&&!sharedReelNote&&<p className="measure-note">{reel.context}</p>}
+  {privateOnly&&!!data.audience.length&&<p className="measure-note">Audience · Share of reported categories</p>}
   {!!data.audience.length&&<div className="creator-facts">{data.audience.map(g=><span key={g.dimension}>
    {g.rows[0].label} · {percents.format(g.rows[0].share)} · {g.timeframe==='last_30_days'?'30d':'This month'}{g.date?' · '+date(g.date):''}
   </span>)}</div>}
  </>
 }
-export function DirectoryAnalytics({data,profile}:{data:Insights;profile?:React.ComponentProps<typeof FullCreatorProfile>}){
+export function DirectoryAnalytics({data,profile,privateOnly=false}:{data:Insights;profile?:React.ComponentProps<typeof FullCreatorProfile>;privateOnly?:boolean}){
  return <div className="owner-preview directory-measurements">
-  <Measurements preview={data} full selected internal render={summary=>profile?
+  <Measurements preview={data} full selected internal={!privateOnly} render={summary=>profile?
    <FullCreatorProfile {...profile}>{summary}</FullCreatorProfile>:summary}/>
  </div>
 }
 
-type Props={row:CreatorProfile;publication:PortfolioProjection|null;preview:SharingPreview|null;selected:boolean;full:boolean;show:(value:boolean)=>void}
-export function ConsentPreview({row,publication,preview,selected,full,show}:Props){
- const proposed=preview&&{...preview,audience:preview.followers?[]:preview.audience.map(group=>({...group,
-  rows:[...group.rows].sort((a,b)=>b.share-a.share).slice(0,1)}))}
- return <Measurements preview={preview} selected={selected} full={full} render={summary=>full?
-  <FullCreatorProfile row={row} publication={publication} ownerPreview actions={
-   <button className="small-button" onClick={()=>show(false)}><ArrowLeft size={15}/>Discovery card</button>
-  }>{summary}</FullCreatorProfile>:
-  <><div className="preview-tile"><CreatorCard row={row} open={()=>show(true)}>{proposed&&<DirectoryHighlights data={proposed}/>}</CreatorCard></div>
-   {!!preview?.performance.length&&<section className="creator-card preview-extras">{summary}</section>}</>}/>
-}
 function Measurements({preview,selected,full,internal=false,render}:{
  preview:Insights|null;selected:boolean;full:boolean;internal?:boolean;render:(summary:React.ReactNode)=>React.ReactNode
 }){

@@ -233,7 +233,7 @@ test('66 known transitions, retention caps and rollback are delegated to migrati
 })
 
 // Load the actual server action with only the infrastructure dependencies replaced.
-async function isolatedAction(){
+async function isolatedAction(preview=false){
  const {default:ts}=await import('typescript')
  const source=readFileSync('app/instagram/trends.ts','utf8')
  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
@@ -247,6 +247,8 @@ async function isolatedAction(){
   return {rows:[{data:{...region,items:['Travel','Education'].map(topic)}}]}
  }}
  const modules={
+  'next/server':{after:fn=>{assert.ok(!state.transaction);state.job=fn}},
+  '@/lib/trends/runtime.server':{runPreviewTrendCycle:geo=>{state.wake=geo}},
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>state.owner?{subject:'verified-'+state.owner}:null},
   '@/lib/foundation/reader':{workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>{
    assert.equal(sub,'verified-'+state.owner);state.transaction=true
@@ -254,12 +256,12 @@ async function isolatedAction(){
   },workspaceContext:async(_,p)=>p===state.owner?{current:{kind:state.kind,participant_id:state.owner}}:null},
   '@/lib/foundation/social-input':{requiredId:p=>p},
   '@/lib/instagram/access':{permits:(_,page)=>page!==state.blocked,accessFor:async()=>({kind:state.kind})},
-  '@/lib/trends/config':{settings:()=>settings({...base,CCB_F04_STORAGE:'1',CCB_F04_READ:state.enabled?'1':'0'})},
+  '@/lib/trends/config':{settings:()=>settings({...base,CCB_F04_STORAGE:'1',CCB_F04_INGEST:preview?'1':'0',CCB_F04_READ:state.enabled?'1':'0'})},
   '@/lib/trends/evidence':{personalEvidence:(...args)=>{assert.ok(!state.transaction);return personalEvidence(...args)}},
   '@/lib/trends/query':{parseQuery,chooseMarket,project}
  }
  const out={}
- new Function('require','exports',js)(key=>modules[key],out)
+ new Function('require','exports','process',js)(key=>modules[key],out,{env:{VERCEL:preview?'1':''}})
  return {state,read:(p,page='Overview',query=q)=>out.trendExplorer(p,page,query)}
 }
 test('66 real action, no reads on disabled, signed-out, other workspace, lost Studio or lost origin',async()=>{
@@ -405,4 +407,45 @@ test('live failure classification and generic vocabulary remain independent from
  for(let i=0;i<3;i++)await w.run('IN')
  assert.deepEqual(outcomes,['network','network','network'])
  assert.equal(events.at(-1),'repeated-failures')
+})
+
+test('Preview wakes only the authorized market after a successful read and outside the transaction',async()=>{
+ const {state,read}=await isolatedAction(true)
+ assert.equal((await read('B')).status,'denied')
+ assert.equal(state.job,undefined)
+ assert.equal((await read('A')).status,'ok')
+ assert.equal(state.wake,undefined)
+ await state.job()
+ assert.equal(state.wake,'IN')
+})
+
+test('Preview uses bounded SQL leases, closes the pool and skips duplicate, foreign or disabled work',async()=>{
+ const {default:ts}=await import('typescript')
+ const js=ts.transpileModule(readFileSync('lib/trends/runtime.server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ const env={...base,CCB_F04_STORAGE:'1',CCB_F04_READ:'1',CCB_F04_INGEST:'1',CCB_F04_SWEEP:'1',
+  CCB_ENVIRONMENT:'internal_test',VERCEL:'1',VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'internal-preview'}
+ const log=[]
+ class Pool{
+  on(){}
+  async connect(){return {async query(sql){
+   if(sql.includes('as safe from actors'))return {rows:[{safe:true}]}
+   const op=sql.match(/f04_(claim|finish|sweep)/)?.[1]
+   if(op)log.push(op)
+   return {rows:[{result:op==='claim'?lease('IN',Date.now()):true}]}
+  },release(){}}}
+  async end(){log.push('closed')}
+ }
+ const modules={'server-only':{},pg:{default:{Pool}},'../foundation/postgres':{postgresOptions:()=>({})},
+  './config':{settings},'./worker':{scheduler},'./rss':{fetchSnapshot:async g=>{log.push(g);return data}}}
+ const out={}
+ new Function('exports','require','process','console','setInterval',js)(out,key=>modules[key],{env},{info(){},warn(){}},()=>assert.fail())
+ const tick=out.runPreviewTrendCycle
+ await tick('GB')
+ for(const key of ['VERCEL','VERCEL_ENV','VERCEL_GIT_COMMIT_REF','CCB_ENVIRONMENT','CCB_F04_READ']){
+  const prev=env[key];env[key]='0';await tick('IN');env[key]=prev
+ }
+ assert.deepEqual(log,[])
+ await Promise.all([tick('IN'),tick('IN')])
+ await tick('IN')
+ assert.deepEqual(log,['claim','IN','finish','sweep','closed'])
 })

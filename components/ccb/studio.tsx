@@ -54,7 +54,7 @@ const help:Record<string,string>={
  'Collaborations':'Follow offers, agreed terms and deliverables in one place.',
  'Earnings':'Track what was agreed and what has actually settled.',
  'Campaign Payments':'Review payment activity and outstanding commitments.',
- 'Sharing':'Choose what eligible Brands can see and review your published profile.',
+ 'Sharing':'Manage analytics for eligible Brands and Agencies.',
  'Settings':'Manage appearance, your professional profile and account access.',
  'Applications':'Review proposed fees and campaign requirements before deciding.',
  'My Applications':'Follow your submissions and review status changes.',

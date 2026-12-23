@@ -110,10 +110,9 @@ export async function followerRequests(workspace:string,after:string|null){
 export async function decideFollowerRequest(workspace:string,target:string,pair:string,version:string,action:DecisionAction){
  return social(subject=>identityTransaction(subject,async db=>{
   const id=requiredId(workspace)
-  if(!decisionActions.includes(action))throw Error()
+  if(!decisionActions.includes(action)||action==='requested'||action==='approved')throw Error()
   const {kind,source}=await requireFeature(db,id,'Connections')
   if(!source?.manage||kind==='agent')throw Error()
-  if(kind==='creator'&&action==='approved')await requireFeature(db,id,'Sharing')
   await db.query('select ccb_private.f02_follower_change($1,$2,$3,$4,$5)',
     [id,requiredId(target),sequence(pair),sequence(version),action])
  }))

@@ -2,7 +2,7 @@ import type {PortfolioMetricId} from './portfolio-disclosure.ts'
 
 export type SharingGroup={name:string; description:string; ids:PortfolioMetricId[]}
 export const primarySharing:SharingGroup[]=[
- {name:'My Performance',description:'Reach, views, likes, comments, shares and saves',ids:['reach','views','likes','comments','shares','saves']},
+ {name:'My Performance',description:'Reach, views, total engagement, engagement rate and format medians. Totals take priority over likes, comments, shares and saves.',ids:['reach','views','likes','comments','shares','saves']},
  {name:'My Audience',description:'Age groups, cities and countries',ids:['audienceAges','audienceCities','audienceCountries']}
 ]
 export const otherSharing:SharingGroup={
@@ -30,6 +30,35 @@ export const engagementKeys:PortfolioMetricId[]=['interactions','engagementPerRe
 export const performanceOptions:PortfolioMetricId[]=[
  ...primarySharing[0].ids,...engagementKeys,'followers','netGrowth','growthPercent','formatViews','contentViews'
 ]
+export const categories=['performance','audience'] as const
+export type Category=typeof categories[number]
+export type AnalyticsPreferences=Record<Category,boolean>
+export const preferenceVersion='joint-internal-69.1'
+export type Withdrawal=Category|'all'
+export type SharingSettings={
+ proposed:AnalyticsPreferences;authorized:AnalyticsPreferences;effective:AnalyticsPreferences
+ performanceConflict:boolean;audienceConflict:boolean;formatsAllowed:boolean
+ expires:string|null;status:'paused'|'missing_draft'|'ineligible'|'expired'|'save_required'|'restricted'|'authorized'
+ revision:string;draftRevision:string;state:string;refreshAt:number;canSave:boolean
+}
+
+export function preferenceIntent(form:FormData){
+ const intent=form.get('intent')
+ if(intent!=='save'&&intent!=='performance'&&intent!=='audience'&&intent!=='all')throw Error()
+ const fields=['workspace','notice','state','intent',...(intent==='save'?categories:[])]
+ for(const name of form.keys())if(!fields.includes(name))throw Error()
+ for(const name of fields)if(form.getAll(name).length!==1||typeof form.get(name)!=='string')throw Error()
+ if(form.get('notice')!==preferenceVersion)throw Error()
+ function enabled(key:Category){
+  const value=form.get(key)
+  if(value!=='on'&&value!=='off')throw Error()
+  return value==='on'
+ }
+ if(intent!=='save')return intent
+ const performance=enabled('performance'),audience=enabled('audience')
+ return performance||audience?{performance,audience}:'all' as const
+}
+
 export function switchSharing(current:ReadonlyMap<string,boolean>,initial:readonly string[],group:SharingGroup,on:boolean){
  const ids=group===primarySharing[0]?[...group.ids,...engagementKeys]:group.ids
  return editSharing(current,initial,ids,on)

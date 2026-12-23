@@ -108,7 +108,7 @@ export function CreatorCard({row,open,href,tools,children}:{row:IdentityRow;open
    open?<button type="button" className="small-button primary" onClick={open} aria-label={'View Full Profile for '+row.name}>{action}</button>:null}
  </article>
 }
-export function FullCreatorProfile({row,actions,publication,children}:{row:CreatorProfile;actions?:ReactNode;publication:PortfolioProjection|null;ownerPreview?:boolean;children?:ReactNode}){
+export function FullCreatorProfile({row,actions,publication,children,ownerPreview}:{row:CreatorProfile;actions?:ReactNode;publication:PortfolioProjection|null;ownerPreview?:boolean;children?:ReactNode}){
  return <section className="creator-profile" aria-label="Full creator profile">
   <article className="creator-card creator-detail">
    <div className="creator-header"><Identity row={publication?.languages.length?{...row,languages:publication.languages}:row}/>{actions}</div>
@@ -116,7 +116,7 @@ export function FullCreatorProfile({row,actions,publication,children}:{row:Creat
    <Metrics row={row} full/>
    {children!=null?<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>{children}
-   </section>:<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
+   </section>:!ownerPreview&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>
     <p>No additional authorized measurements are available.</p>
    </section>}

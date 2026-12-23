@@ -27,6 +27,8 @@ export type DirectoryPage = {
  rows:DirectorySource[]
 }
 export type CreatorProfile = NetworkPerson & {
+ validUntil?:number
+ validForMs?:number
  insights?:import('./internal-insights').Insights
  username:string|null
  photo:string|null

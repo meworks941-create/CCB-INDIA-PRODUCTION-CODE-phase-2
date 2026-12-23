@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 import { internalRuntime } from '../lib/finance/access.ts'
-import { workspaceContext, withWorkspaceReader } from '../lib/foundation/reader.ts'
+import { transient,reason,workspaceContext, withWorkspaceReader } from '../lib/foundation/reader.ts'
 
 const source = readFileSync('lib/foundation/workspace.server.ts', 'utf8')
 const {outputText} = ts.transpileModule(source, {compilerOptions: {
@@ -35,10 +35,11 @@ function setup({signedIn=true, mapped=true, eligible=true, production=false, fai
       async accessFor(_,id){events.push('entitlements');assert.equal(id,participant);return {eligible:true}},
       permits:access=>access.eligible,
     },
-    './reader':{workspaceContext,withWorkspaceReader,workspacePool:()=>({
+    './reader':{transient,reason,workspaceContext,withWorkspaceReader,workspacePool:()=>({
       async connect(){
         events.push('connect')
-        if(failure)throw Object.assign(Error('private detail'),{code:failure})
+        if(failure==='first'&&events.length===1)throw Error('Connection terminated due to connection timeout')
+        if(failure&&failure!=='first')throw Object.assign(Error('private detail'),{code:failure})
         return db
       }
     })}
@@ -46,7 +47,7 @@ function setup({signedIn=true, mapped=true, eligible=true, production=false, fai
   const out={}
   new Function('require','exports','process','console',outputText)(key=>modules[key],out,
     {env:{CCB_NEW_PROJECT_REF:'xwywyiinrwjelzcwwgyb',VERCEL_ENV:production?'production':'preview'}},
-    {error:(...items)=>logs.push(items)})
+    {error:(...items)=>logs.push(items),warn:(...items)=>logs.push(items)})
   return {resolve:out.currentWorkspace,events,logs}
 }
 
@@ -65,9 +66,19 @@ test('Workspace session and membership checks precede any entitlement or profile
   assert.equal(result.state,'ready')
   assert.equal(result.context.current.participant_id,participant)
   assert.equal(result.context.page,'Overview')
-  assert.ok(preview.events.includes('begin isolation level repeatable read read only'))
+  assert.ok(preview.events.includes('begin isolation level repeatable read read only; set local role ccb_workspace_runtime'))
   assert.ok(preview.events.includes('entitlements'))
   assert.equal(preview.events.filter(s=>s.includes('list_my_workspaces')).length,1)
+})
+
+test('A lost workspace connection gets a fresh authorized snapshot once, denials never retry',async()=>{
+ for(const failure of ['first','42501','ECONNRESET','57014']){
+   const fixture=setup({failure})
+   const result=await fixture.resolve()
+   assert.equal(result.state,failure==='first'?'ready':'unavailable')
+   assert.equal(fixture.events.filter(x=>x==='connect').length,['first','ECONNRESET'].includes(failure)?2:1)
+   if(failure==='first')assert.match(fixture.logs.flat().join(' '),/stage=connection code=connect-timeout/)
+ }
 })
 
 test('Production access policy is distinct from denied membership and database failure',async()=>{
@@ -78,11 +89,52 @@ test('Production access policy is distinct from denied membership and database f
   for(const production of [true,false]){
     for(const failure of ['28P01','ETIMEDOUT','private detail']){
       const fixture=setup({production,failure})
-      assert.deepEqual(await fixture.resolve(),{state:'unavailable'})
+      assert.deepEqual(await fixture.resolve(),failure==='ETIMEDOUT'
+        ?{state:'unavailable',reconnect:true}:{state:'unavailable'})
       const log=JSON.stringify(fixture.logs)
       assert.ok(log.includes('connection'))
       assert.ok(!log.includes('private detail'))
       assert.ok(log.includes(failure==='private detail'?'unavailable':failure))
     }
+  }
+})
+
+test('The browser reconnect path is limited to transient workspace reads',async()=>{
+  for(const failure of ['42501','57014','28P01','ECONNRESET','ETIMEDOUT']){
+    const result=await setup({failure}).resolve()
+    assert.equal(result.reconnect===true,['ECONNRESET','ETIMEDOUT'].includes(failure))
+  }
+  assert.equal((await setup({eligible:false}).resolve()).reconnect,undefined)
+})
+
+test('Live updates recheck a pool timeout without opening a channel before a positive membership read',async()=>{
+  const route=ts.transpileModule(readFileSync('app/social/live/route.ts','utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+  }).outputText
+  for(const [failure,status,attempts] of [['first',403,2],['timeout',200,2],['denied',403,1],['42501',503,1]]){
+    let calls=0
+    const logs=[],out={}
+    const modules={
+      '@supabase/supabase-js':{createClient:()=>assert.fail('private channel opened')},
+      '@/lib/foundation/auth.server':{serverAuth:async()=>({auth:{
+        getSession:async()=>({data:{session:{access_token:'fixture'}}}),
+        getUser:async()=>({data:{user:{id:subject,email_confirmed_at:'confirmed'}}})
+      }})},
+      '@/lib/foundation/access':{isUuid:value=>value===participant},
+      '@/lib/foundation/reader':{reason,transient,workspacePool:()=>({}),
+        withWorkspaceReader:async(_,sub,read)=>{
+          assert.equal(sub,subject)
+          calls++
+          if(failure==='timeout'||(failure==='first'&&calls===1))throw Error('timeout exceeded when trying to connect')
+          if(failure==='42501')throw Object.assign(Error('private detail'),{code:failure})
+          return read({query:async()=>({rows:[{allowed:false}]})})
+        }}
+    }
+    new Function('require','exports','console',route)(key=>modules[key],out,{warn:s=>logs.push(s),error:s=>logs.push(s)})
+    const response=await out.GET(new Request('http://localhost/social/live?participant='+participant))
+    assert.equal(response.status,status)
+    assert.equal(calls,attempts)
+    assert.equal(await response.text(),status===200?'retry: 4000\n\n':'')
+    assert.ok(!logs.join('').includes('private detail'))
   }
 })

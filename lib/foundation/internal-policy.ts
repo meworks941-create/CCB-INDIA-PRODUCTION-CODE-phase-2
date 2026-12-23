@@ -19,18 +19,24 @@ export function reviewedCatalog(){
   plans[role]['FUN-021']?.free&&plans[role]['FUN-021'].pro&&definition('FUN-021').kind==='commercial'&&!definition('FUN-021').dependencies.length)
 }
 
-export function internalHost(env:NodeJS.ProcessEnv,branch:string|undefined,headers:Pick<Headers,'get'>){
+export function internalHostIssue(env:NodeJS.ProcessEnv,branch:string|undefined,headers:Pick<Headers,'get'>){
  if(!internalRuntime(env)||env.CCB_ENVIRONMENT!=='internal_test'||branch!=='internal-preview'||
-   env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')!=='https://xwywyiinrwjelzcwwgyb.supabase.co')return false
+   env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')!=='https://xwywyiinrwjelzcwwgyb.supabase.co')return 'environment'
  const host=headers.get('host')?.toLowerCase()
- if(!host||headers.get('x-forwarded-host')&&headers.get('x-forwarded-host')!==host)return false
+ if(!host||headers.get('x-forwarded-host')&&headers.get('x-forwarded-host')!==host)return 'origin'
  if(env.VERCEL||env.VERCEL_ENV){
-  return env.VERCEL==='1'&&env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF===branch&&
-   env.CCB_F05_PROTECTED_PREVIEW_HOST===host&&env.VERCEL_URL===host&&/^[a-z0-9-]+\.vercel\.app$/.test(host)&&
-   headers.get('x-forwarded-proto')==='https'&&headers.get('origin')==='https://'+host
+  if(env.VERCEL!=='1'||env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!==branch)return 'environment'
+  const alias=env.VERCEL_BRANCH_URL?.toLowerCase()
+  if(!alias||!/^[a-z0-9-]+\.vercel\.app$/.test(alias)||
+     env.CCB_F05_PROTECTED_PREVIEW_HOST?.toLowerCase()!==alias)return 'configuration'
+  if(headers.get('x-forwarded-proto')!=='https'||headers.get('origin')!=='https://'+host)return 'origin'
+  return host===alias?null:'address'
  }
- return env.NODE_ENV==='development'&&!env.DEPLOYMENT_ENV&&/^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(host)&&
-  headers.get('origin')==='http://'+host
+ if(env.NODE_ENV!=='development'||env.DEPLOYMENT_ENV)return 'environment'
+ return /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(host)&&headers.get('origin')==='http://'+host?null:'origin'
+}
+export function internalHost(...args:Parameters<typeof internalHostIssue>){
+ return internalHostIssue(...args)===null
 }
 
 const supported=new Set(['reach','views','interactions','engagementPerReach','likes','comments','shares','saves',

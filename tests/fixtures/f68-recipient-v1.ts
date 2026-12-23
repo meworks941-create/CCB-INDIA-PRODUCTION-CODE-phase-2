@@ -1,19 +1,24 @@
-'use server'
+// Isolated migration 68 replay only. No application action may issue v1 approvals.
+import 'server-only'
 import {verifiedSubject} from '@/lib/foundation/auth.server'
 import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
 import {identityTransaction} from '@/lib/foundation/profile.server'
 import {requiredId} from '@/lib/foundation/social-input'
 import {requireFeature,permits} from '@/lib/instagram/access'
-import {internalEnabled,internalRequest} from '@/lib/foundation/internal-directory.server'
+import {internalEnabled,internalRequestIssue} from '@/lib/foundation/internal-directory.server'
 import {recipient,ownerState,policy68,releaseKeys,type Recipient} from '@/lib/foundation/internal-policy'
 import {issueReview,matchesReview,type Decision,type Review} from '@/lib/foundation/internal-review'
 
 type Request={workspace:string;audience:Recipient;decision:Decision;handle:boolean;selection:'all'|'performance'|'audience'|'basic'}
 type Confirmation={expires:number;proof:string}
+class SharingUnavailable extends Error{
+ constructor(readonly issue:NonNullable<Awaited<ReturnType<typeof internalRequestIssue>>>|'session'){super()}
+}
 async function snapshot(workspace:string){
- if(!await internalRequest())throw Error()
- const subject=(await verifiedSubject())?.subject
- if(!subject)throw Error()
+ const issue=await internalRequestIssue()
+ if(issue!==null)throw new SharingUnavailable(issue)
+ const subject=(await verifiedSubject(true))?.subject
+ if(!subject)throw new SharingUnavailable('session')
  const owner=requiredId(workspace)
  return withWorkspaceReader(workspacePool(),subject,async db=>{
   const access=await requireFeature(db,owner,'Sharing')
@@ -35,7 +40,9 @@ export async function internalSharing(workspace:string){
     keys:r.current?r.keys:[],handle:r.current&&r.handle}
   }
   return {enabled,ready:!!data.binding,keys,brand:summary('brand'),agent:summary('agent')}
- }catch{return null}
+ }catch(error){
+  return {issue:error instanceof SharingUnavailable?error.issue:'settings' as const}
+ }
 }
 
 async function reviewed(input:Request):Promise<Review>{

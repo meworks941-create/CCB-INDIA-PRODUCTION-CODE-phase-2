@@ -46,7 +46,7 @@ export async function isolatedDirectory(config,pause){
  }
  overrides['@/lib/foundation/reader']={...require('../lib/foundation/reader.ts'),workspacePool:()=>pool}
  overrides['@/lib/foundation/internal-directory.server']=load('lib/foundation/internal-directory.server')
- const api=load('app/social/internal-sharing')
+ const api=load('tests/fixtures/f68-recipient-v1')
  const actions=load('app/commercial/actions')
  overrides['@/app/commercial/actions']=actions
  const route=load('app/social/creators/route')
@@ -136,10 +136,19 @@ export async function isolatedDirectory(config,pause){
   form.set('workspace',participant(4))
   form.set('revision',String(old.revision))
   form.set('command','consent')
-  for(const id of ['reach','views','likes','comments','shares','saves'])form.append('metrics',id)
+  form.set('version','analytics-categories-v1')
+  form.set('intent','performance')
   assert.ok((await base.updatePortfolioDraft(form)).ok)
   const after=await api.internalSharing(participant(4))
   assert.ok(!after.brand.current&&!after.agent.current&&!after.keys.includes('interactions'))
+  const disabled=await base.ownPortfolio(participant(4))
+  form.set('revision',String(disabled.revision))
+  form.set('intent','save')
+  form.set('performance','on')
+  form.set('audience','off')
+  assert.ok((await base.updatePortfolioDraft(form)).ok)
+  assert.equal((await view(1,4)).row.insights,undefined)
+  actor=4
   const input={workspace:participant(4),audience:'brand',decision:'approve',handle:false,selection:'basic'}
   const token=await api.reviewInternal(input)
   assert.equal(await api.confirmInternal(input,token),'saved')

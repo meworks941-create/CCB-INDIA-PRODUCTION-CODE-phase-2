@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { serverAuth } from '@/lib/foundation/auth.server'
 import { publicAuthConfig } from '@/lib/foundation/config'
-import { withWorkspaceReader,workspacePool } from '@/lib/foundation/reader'
+import { reason,transient,withWorkspaceReader,workspacePool } from '@/lib/foundation/reader'
 import { isUuid } from '@/lib/foundation/access'
 
 export const runtime='nodejs'
@@ -15,11 +15,30 @@ export async function GET(request:Request){
  if(request.signal.aborted)return new Response(null,{status:204})
  const participant=new URL(request.url).searchParams.get('participant')
  if(!isUuid(participant))return new Response(null,{status:400})
- const eligible=()=>withWorkspaceReader(workspacePool(),actor.subject,async db=>{
+ const membership=()=>withWorkspaceReader(workspacePool(),actor.subject,async db=>{
   const {rows}=await db.query<{allowed:boolean}>('select ccb_private.workspace_test_access($1) as allowed',[participant])
   return rows[0]?.allowed===true
  })
- if(!await eligible())return new Response(null,{status:403})
+ // A pool timeout must not permanently disable EventSource for this tab.
+ // Recheck from a new scoped transaction before opening any private channel.
+ const eligible=async()=>{
+  try{return await membership()}catch(error){
+   const code=reason(error)
+   if(request.signal.aborted||!transient.includes(code))throw error
+   console.warn('[CCB] Live membership check interrupted code='+code+' retry=1')
+   return membership()
+  }
+ }
+ try{
+  if(!await eligible())return new Response(null,{status:403})
+ }catch(error){
+  if(request.signal.aborted)return new Response(null,{status:204})
+  const code=reason(error)
+  console.error('[CCB] Live membership unavailable code='+code)
+  if(!transient.includes(code))return new Response(null,{status:503})
+  // A retry-only stream carries no data and triggers a fresh authenticated GET.
+  return new Response('retry: 4000\n\n',{headers:{'Content-Type':'text/event-stream','Cache-Control':'private, no-store'}})
+ }
  if(request.signal.aborted)return new Response(null,{status:204})
  const {url,key}=publicAuthConfig(process.env)
  const client=createClient(url,key,{accessToken:async()=>token})
@@ -47,7 +66,7 @@ export async function GET(request:Request){
     if(checking){if(event==='invalidate')pending=true;return}
     checking=true
     try{if(await eligible())emit(event);else {emit('denied');dispose()}}
-    catch{dispose()}
+    catch(error){if(!request.signal.aborted)console.error('[CCB] Live recheck unavailable code='+reason(error));dispose()}
     finally{checking=false;if(pending&&!closed){pending=false;void check('invalidate')}}
    }
    request.signal.addEventListener('abort',dispose,{once:true})

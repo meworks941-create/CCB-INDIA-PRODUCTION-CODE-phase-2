@@ -1,4 +1,6 @@
 'use server'
+import {after} from 'next/server'
+import {runPreviewTrendCycle} from '@/lib/trends/runtime.server'
 import {verifiedSubject} from '@/lib/foundation/auth.server'
 import {withWorkspaceReader,workspacePool,workspaceContext} from '@/lib/foundation/reader'
 import {requiredId} from '@/lib/foundation/social-input'
@@ -39,6 +41,10 @@ export async function trendExplorer(workspace:string,page:string,input:Query):Pr
   const {profile,rights,data,region,scope,calendar}=record
   const evidence=personalEvidence(data,profile?.category??'',rights,region.geo,Date.now())
   const view=project(region,q,evidence,scope,cfg.links)
+  if(process.env.VERCEL==='1'&&(cfg.ingest||cfg.clean)){
+   const geo=region.geo
+   after(()=>runPreviewTrendCycle(geo))
+  }
   return {status:'ok',view,regions:cfg.regions,calendar,objective:!!evidence.objective}
  }catch{return {status:'error'}}
 }

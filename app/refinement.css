@@ -197,10 +197,11 @@ body .app-shell .creator-actions details>summary.small-button:before{display:non
  @keyframes creator-pulse{to{opacity:.45}}
  .creator-directory .creator-card,.app-shell .nav-item,.app-shell .small-button{transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s}
 }
-/* Creator consent and measured content */
-.sharing-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:6px;margin:16px 0}
-.sharing-options>div{justify-content:space-between;display:flex;gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-size:14px}
-.sharing-options>div[data-on=true]{background:var(--accent)}
+/* Creator analytics preferences and measured content */
+.studio-sharing .vi-category{min-width:0;gap:12px}
+.studio-sharing .vi-control strong{letter-spacing:-.015em}
+.studio-sharing .vi-category .vi-control{padding-block:14px;overflow-wrap:anywhere}
+.studio-sharing .vi-preview{text-align:center}
 .profile-content p,.profile-content small{font-size:13px;color:var(--muted-foreground)}
 .profile-content small{grid-column:1/-1}
 .profile-content p{margin:5px 0 16px}
@@ -213,23 +214,9 @@ body .app-shell .creator-actions details>summary.small-button:before{display:non
 @container (max-width:760px){
  .preview-metrics:has(>button:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.sharing-done{display:flex;justify-content:flex-end;margin-top:16px}
-.consent-card .vi-category .vi-control span+span{font-weight:600;color:var(--primary)}
 .preview-panel small{display:block}
-.internal-consent{margin-top:16px;border-top:1px solid var(--border);padding-top:15px}
-.internal-consent h3,.recipient strong{display:flex;align-items:center;gap:7px;letter-spacing:-.02em}
-.internal-consent h3{font-size:16px}
-.recipient{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font-size:14px;border-top:1px solid var(--border);padding:12px 0}
-.recipient:first-of-type{margin-top:12px}
-.recipient p,.recipient small,.recipient .text-action{grid-column:1/-1;text-align:left;justify-self:start}
-.recipient small,.preview-limits,.internal-consent [role=status]{font-size:13px;color:var(--muted-foreground)}
-.review-options{display:grid;gap:10px;padding:14px;margin:12px 0;border-radius:12px;background:var(--subtle);font-size:14px}
-.review-options input{accent-color:var(--primary)}
-.review-options select{width:100%;margin-top:5px}
-.sharing-done{gap:8px;flex-wrap:wrap}
 .directory-measurements{display:grid;gap:15px;min-width:0;container-type:inline-size}
 .creator-card .measure-note{margin:0;font-size:12px;line-height:1.45;color:var(--muted-foreground)}
-.preview-limits{margin:0}
 .creator-card .measure-note p{margin:0;font-size:inherit;line-height:inherit;color:inherit}
 body .app-shell .creator-directory .extra-measures{display:flex;flex-wrap:wrap;gap:10px 22px;padding:0;border:0}
 .creator-directory .extra-measures>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:0;padding:0}
@@ -249,10 +236,10 @@ body .app-shell .creator-directory .extra-measures{display:flex;flex-wrap:wrap;g
  .preview-metrics:has(>button:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Shared professional profile surfaces */
-.creator-directory .creator-grid{align-items:stretch;grid-auto-rows:1fr;gap:20px}
+.creator-directory .creator-grid{align-items:stretch;gap:18px}
 .creator-directory .creator-card:is(.creator-tile,.creator-detail){
- --inset:clamp(18px,2.3cqw,26px);
- border-radius:18px;padding:var(--inset);gap:16px;
+ --inset:clamp(16px,1.8cqw,22px);
+ border-radius:18px;padding:var(--inset);gap:14px;
  border:1px solid var(--border);box-shadow:0 3px 12px #152f5708;
  background:var(--card);overflow-wrap:anywhere
 }
@@ -277,7 +264,13 @@ body .app-shell .creator-directory .extra-measures{display:flex;flex-wrap:wrap;g
 .creator-tile>.creator-facts:not(:empty){margin:0}
 .creator-tile>.creator-facts span{border-radius:22px;border:1px solid var(--border);font-weight:550}
 .creator-directory .creator-tile .creator-numbers{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.creator-directory .creator-tile .creator-numbers>div{padding:10px 12px;background:var(--subtle);border:none;border-radius:10px}
+.creator-directory .creator-tile .creator-numbers>div{padding:9px 12px;background:var(--subtle);border:none;border-radius:10px}
+.creator-directory .creator-tile .creator-numbers dt{font-weight:550;line-height:1.3}
+.creator-directory .creator-tile .creator-numbers dd{font-size:clamp(20px,2cqw,25px);line-height:1.35}
+.creator-directory .creator-tile .measure-note{margin-top:-5px}
+.studio-sharing .vi-control span{display:block;font-size:13px;line-height:1.45;color:var(--muted-foreground)}
+.studio-sharing .vi-control small{display:block;margin-top:4px;font-weight:600}
+.studio-sharing .vi-category button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .creator-directory .creator-tile .creator-numbers>div:last-child:nth-child(odd){grid-column:1/-1;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .creator-directory .creator-tile .creator-numbers>div:last-child:nth-child(odd) dd{margin-left:auto}
 .creator-directory .creator-card.creator-tile>.small-button.primary{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:10px;font-size:15px;min-height:44px;color:#fff}
@@ -319,3 +312,16 @@ body .app-shell .creator-directory .extra-measures{display:flex;flex-wrap:wrap;g
 .creator-directory .creator-actions details[open]>summary.small-button{background:var(--accent);color:var(--primary)}
 .creator-directory .creator-header .creator-facts span{max-width:100%}
 .creator-directory .creator-card .creator-portrait{align-self:center}
+.app-shell #professional-profile{scroll-margin-top:86px}
+.app-shell #professional-profile [role=alert]{grid-column:1/-1;color:var(--destructive);font-size:14px}
+.app-shell #professional-profile textarea{min-height:110px;resize:vertical}
+.app-shell #professional-profile .form-field{min-width:0}
+.creator-directory .creator-detail:has(.creator-detail-analytics:only-child){gap:8px}
+.creator-directory .creator-detail>.creator-header+.creator-detail-analytics{border-top:none;padding-top:0}
+.creator-directory .preview-bars{max-height:400px;overflow:auto;scrollbar-width:thin}
+.creator-directory .preview-caption{flex-wrap:wrap}
+.creator-directory.owner-preview .preview-tile{width:min(100%,660px);margin-inline:auto}
+@media(max-width:760px){
+ .app-shell .profile-layout .authenticated-profile{grid-row:1}
+ .app-shell .profile-layout .authenticated-profile form button{width:100%}
+}

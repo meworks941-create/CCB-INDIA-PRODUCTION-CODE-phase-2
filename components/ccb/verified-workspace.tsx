@@ -6,6 +6,7 @@ import { signOut } from '@/app/login/actions'
 import { Button } from '@/components/ui/button'
 
 import { IdentityWorkspace } from './identity-workspace'
+import { WorkspaceReconnect } from './workspace-reconnect'
 import {operationStatus} from '@/app/notifications/actions'
 import {adminQueue} from '@/app/finance/actions'
 import { casesPage } from '@/app/commercial/actions'
@@ -28,7 +29,7 @@ export async function VerifiedWorkspace({participant, kind,view,status}:{partici
     denied: ['Workspace access unavailable', 'This account has no eligible membership for the requested workspace. Check that you chose the right account type.'],
   }[result.state]
   return <AccountAuthLayout role="Account" title={title} description={description}>
-    {result.state === 'unavailable' && <a href="">Try again</a>}
+    {result.state === 'unavailable' && (result.reconnect?<WorkspaceReconnect/>:<a href="">Try again</a>)}
     {result.state === 'denied' && <a href="/brand-verification">Brand access requests</a>}
     <form action={signOut}><Button type="submit">Sign out</Button></form>
   </AccountAuthLayout>

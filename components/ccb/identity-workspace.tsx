@@ -13,6 +13,7 @@ import { AccountEntryRow, AccountMenu } from './account-entry'
 import { AuthenticatedWorkspacePages } from './authenticated-workspace-pages'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/app/login/actions'
+import {endDirectorySession} from './internal-sharing'
 import { authenticatedPages, workspaceHref } from '@/lib/foundation/workspace-navigation'
 import type { AuthenticatedWorkspaceContext } from '@/lib/foundation/workspace-context'
 
@@ -83,9 +84,10 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
       {context.choices.length>1 && <section><h2>Switch workspace</h2><div className="account-entry-rows">{context.choices.map(choice=><AccountEntryRow key={choice.participant_id} href={workspaceHref(choice.participant_id)} role={choice.kind} active={choice.participant_id===current.participant_id} title={choice.display_name} detail="Open an authorized workspace"/>)}</div></section>}
       <section><h2>Appearance</h2><AppearancePicker/></section>
       <section><h2>Account</h2><div className="account-entry-rows">
+        {current.kind!=='creator'&&<AccountEntryRow title={role+' profile'} detail="Edit your professional details" href={workspaceHref(current.participant_id,'Settings')+'#professional-profile'}/>}
         <AccountEntryRow title="Settings" detail="Profile and account access" onClick={()=>{close();go('Settings')}}/>
         {current.kind==='brand' && <AccountEntryRow href={'/brand-verification?organization='+current.participant_id} title="Brand verification" detail="Manage your organization access requests" icon={ShieldCheck}/>}
-        <form action={signOut}><button type="submit" className="account-entry-row logout-option"><span className="account-entry-icon"><LogOut size={16}/></span><span className="account-entry-copy"><strong>Sign out</strong><small>End this browser session</small></span></button></form>
+        <form action={signOut} onSubmit={endDirectorySession}><button type="submit" className="account-entry-row logout-option"><span className="account-entry-icon"><LogOut size={16}/></span><span className="account-entry-copy"><strong>Sign out</strong><small>End this browser session</small></span></button></form>
       </div></section>
     </>}</AccountMenu>
   </>
@@ -102,7 +104,7 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     {status && <div className="insight-callout authenticated-search" role="status">{status==='saved'?'Profile saved.':'The change could not be saved. Reload your profile and try again.'}</div>}
     {page==='Notifications'&&notices.panel}
     <InstagramNavigation key={current.participant_id} page={page}>
-      <AuthenticatedWorkspacePages key={current.participant_id+':'+page} context={context} onNavigate={go}/>
+      <AuthenticatedWorkspacePages key={current.participant_id+':'+page} binding={binding} context={context} onNavigate={go}/>
     </InstagramNavigation>
   </WorkspaceFrame>
 }

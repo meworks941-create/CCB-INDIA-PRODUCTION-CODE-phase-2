@@ -218,7 +218,6 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   <p>Profile, post and insight data inform private reports and recommendations. CCB does not store your photos or videos.</p>
 
   <p>Manage disclosure separately. Commercial Instagram sharing is paused. For access or deletion requests beyond imported data, contact your account administrator.</p></details>
-  <button className="small-button" onClick={()=>onNavigate('Sharing')}>Review sharing preferences</button>
  </div>:<button className="text-action" onClick={()=>onNavigate('Settings')}>Connection & privacy settings</button>}
  </section>
 

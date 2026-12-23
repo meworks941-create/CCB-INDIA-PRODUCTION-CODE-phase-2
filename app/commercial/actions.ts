@@ -1,8 +1,8 @@
 'use server'
 
-import { verifiedSubject } from '@/lib/foundation/auth.server'
+import { verifiedSubject,workspaceBinding } from '@/lib/foundation/auth.server'
 import { identityTransaction } from '@/lib/foundation/profile.server'
-import { withWorkspaceReader, workspacePool } from '@/lib/foundation/reader'
+import { reason,transient,withWorkspaceReader, workspacePool } from '@/lib/foundation/reader'
 import { requiredId, optionalId, searchText } from '@/lib/foundation/social-input'
 import { canonicalCampaign } from '@/lib/campaigns/canonical-input'
 import type { Campaign } from '@/lib/ccb-data'
@@ -241,19 +241,18 @@ export async function reviewWork(workspace:string,coll:string,input:{rating:numb
 }
 
 import {released,type DirectoryEntry} from '@/lib/instagram/disclosure'
-import {isPortfolioMetric,type PortfolioMetricId,type SafeMetric} from '@/lib/portfolio-disclosure'
+import {type SafeMetric} from '@/lib/portfolio-disclosure'
 import {permits,accessFor,requireFeature} from '@/lib/instagram/access'
 import {creatorProfile,directoryReady,planningReady,type DirectorySource,type DirectoryPage} from '@/lib/foundation/creator-directory'
 import {safePortfolioProjection,type PortfolioSource} from '@/lib/foundation/portfolio-model'
-import {sharingPreview,type SharingPreview} from '@/lib/instagram/sharing-preview'
-import {primarySharing,groupSelection,previewGrants} from '@/lib/portfolio-sharing-controls'
 import type {PoolClient} from 'pg'
 import {rankDirectory,planningDirectory,checkList,matchesQuery,resultPage,directorySize} from '@/lib/foundation/ranked-directory'
 import {planningSpec,prepareDirectory,prepareOffers} from '@/lib/planning/prepare'
 import {analyze} from '@/lib/planning/analysis'
 import {restorePreferences} from '@/lib/planning/preferences'
-import {attachCards,readInternalProfile,viewerEnabled} from '@/lib/foundation/internal-directory.server'
-import {internalInsights} from '@/lib/foundation/internal-insights'
+import {attachCards,internalRequestIssue,previewEnabled,readInternalProfile,viewerEnabled} from '@/lib/foundation/internal-directory.server'
+import {projectedInsights} from '@/lib/foundation/internal-insights'
+import {ownerDirectory} from '@/lib/instagram/owner-directory'
 async function browse(db:PoolClient,id:string,term:string,offset:number,category='',location='',connected=false,order='name'){
  if(!Number.isSafeInteger(offset)||offset<0||offset%directorySize||typeof connected!=='boolean'||![category,location].every(s=>typeof s==='string'&&s.length<=500)||!['name','reverse','connected'].includes(order))throw Error()
  const page=(await db.query<{page:DirectoryPage}>('select ccb_private.f01_discovery($1,$2,$3,$4,$5,$6,$7) page',[id,searchText(term),category,location,connected,order,offset])).rows[0].page
@@ -263,31 +262,55 @@ async function browse(db:PoolClient,id:string,term:string,offset:number,category
 
 // Both profile paths use the same membership-bound projection. The database
 // evaluates active status, blocks and relationships inside the definer function.
-async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,preferences=false,internal=false){
- const record=internal?await readInternalProfile(db,viewer,owner):(await db.query<{profile:DirectorySource|null;saved:string[]|null}>(`
-   select ccb_private.f05_profile($1,$2) as profile,
-    case when $1=$2 and $3::boolean then ccb_private.p03_portfolio_draft($1)->'metrics' end as saved`,
-    [viewer,owner,preferences])).rows[0]
- const {profile,saved}=record
+async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,internal=false){
+ const record=internal?await readInternalProfile(db,viewer,owner):(await db.query<{profile:DirectorySource|null}>(
+  'select ccb_private.f05_profile($1,$2) as profile',[viewer,owner])).rows[0]
+ const {profile}=record
  if(!profile||profile.participant_id!==owner)return null
  const row=creatorProfile(profile,kind,new Date().toISOString().slice(0,10))
  if(!row)return null
- if(internal&&'insights' in record)Object.assign(row,internalInsights(record.insights,'profile'))
+ if(internal&&'projection' in record)Object.assign(row,record.projection)
  const publication=kind==='brand'?await profilePublication(db,viewer,owner):null
- return {row,publication,saved:preferences?saved:null}
+ return {row,publication}
 }
 
-export async function discoverCreators(workspace:string,query:string,offset:number,category:string,location:string,connected:boolean,order:string,target?:string){
- return command(async subject=>{
+async function directoryCommand<T>(workspace:string,binding:string|undefined,run:(subject:string)=>Promise<T>){
+ try{
+  const actor=await verifiedSubject(true)
+  if(!actor||binding!==undefined&&workspaceBinding(actor.subject,workspace)!==binding)
+   return {ok:false as const,temporary:false}
+  for(let attempt=0;;attempt++){
+   try{return {ok:true as const,value:await run(actor.subject)}}
+   catch(error){
+    const code=reason(error)
+    if(!attempt&&transient.includes(code)){
+     console.warn('[CCB] Directory read interrupted code='+code+' retry=1')
+     continue
+    }
+    throw error
+   }
+  }
+ }catch(error){
+  const code=reason(error)
+  const temporary=transient.includes(code)||['auth-unreachable','57014','53300'].includes(code)
+  if(temporary)console.error('[CCB] Directory temporarily unavailable code='+code)
+  return {ok:false as const,temporary}
+ }
+}
+export async function discoverCreators(workspace:string,query:string,offset:number,category:string,location:string,connected:boolean,order:string,target?:string,binding?:string){
+ return directoryCommand(workspace,binding,async subject=>{
   const id=requiredId(workspace)
+  let projection=false
   const read=(tryInternal:boolean)=>withWorkspaceReader(workspacePool(),subject,async db=>{
    const access=await requireFeature(db,id,'Discover Creators')
    if(!['brand','agent'].includes(access.kind))throw Error()
    // The selected workspace must be the subject's verified, eligible scope.
    if(access.source&&access.source.owner!==id)throw Error()
-   const internal=!!(tryInternal&&access.source&&await viewerEnabled(db,access))
+   projection=!!(tryInternal&&access.source)
+   const internal=projection&&await viewerEnabled(db,access)
+   projection=internal
    if(target!==undefined){
-    const profile=await readProfile(db,id,requiredId(target),access.kind,false,internal)
+    const profile=await readProfile(db,id,requiredId(target),access.kind,internal)
     return {state:'profile' as const,row:profile?.row??null,publication:profile?.publication??null}
    }
    const batch=await browse(db,id,query,offset,category,location,connected,order)
@@ -299,7 +322,8 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
   // withWorkspaceReader rolls back the aborted transaction first. Re-authorize even for the fallback.
   try{return await read(true)}
   catch(error){
-   if(!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
+   if(transient.includes(reason(error)))throw error
+   if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
    return read(false)
   }
@@ -313,30 +337,44 @@ async function profilePublication(db:PoolClient,id:string,owner:string){
  return publication?.viewer_kind==='brand'&&publication.snapshot.owner===owner?safePortfolioProjection(publication):null
 }
 
-export async function previewCreator(workspace:string){
- return command(subject=>withWorkspaceReader(workspacePool(),subject,async db=>{
-  const id=requiredId(workspace),access=await requireFeature(db,id,'View as Brand')
-  if(access.kind!=='creator')throw Error()
-  const sharing=permits(access,'Sharing')
-  const result=await readProfile(db,id,id,'brand',sharing)
-  if(!result)return null
-  const {row,publication,saved}=result
-  const choices=new Set(saved?.filter(isPortfolioMetric))
-  const preferences=saved?primarySharing.map(group=>({
-   name:group.name,selected:groupSelection(group,choices).count,total:group.ids.length
-  })):null
-  const canViewInsights=sharing&&permits(access,'Overview')
-  const granted=canViewInsights?previewGrants(choices,page=>permits(access,page)):new Set<PortfolioMetricId>()
-  let preview:SharingPreview|null=null
-  // Consent, owner identity, connection and evidence share one read-only snapshot.
-  if(granted.size){
-   const data=(await db.query<{data:WorkspaceData}>('select ccb_private.p10_read($1) data',[id])).rows[0]?.data
-   if(data?.state==='connected'){
-    preview=sharingPreview(data,granted,new Date(Date.now()+19800000).toISOString().slice(0,10),publication?.content)
+export async function previewCreator(workspace:string,surface:'card'|'profile'='card',privateDraft?:unknown,binding?:string){
+ return directoryCommand(workspace,binding,async subject=>{
+  if(surface!=='card'&&surface!=='profile')throw Error()
+  const id=requiredId(workspace)
+  let projection=false
+  const read=(project:boolean)=>withWorkspaceReader(workspacePool(),subject,async db=>{
+   const access=await requireFeature(db,id,'View as Brand')
+   if(access.kind!=='creator'||access.source&&access.source.owner!==id)throw Error()
+   const result=await readProfile(db,id,id,'brand')
+   if(!result)return null
+   const sharing=permits(access,'Sharing')
+   const canPreview=project&&sharing&&access.source&&permits(access,'Overview')
+   projection=!!canPreview
+   const active=!!canPreview&&await previewEnabled(db,access)
+   if(active){
+    const started=Date.now()
+    const answer=await db.query('select ccb_private.f69_preview($1,$2) as insights,statement_timestamp() as as_of',[id,surface])
+    const {insights,validUntil,validForMs}=projectedInsights(answer.rows[0]?.insights,surface,answer.rows[0]?.as_of,started)
+    if(insights){
+     if(!permits(access,'Engagement Analytics'))insights.performance=[]
+     if(!permits(access,'Content Analytics'))delete insights.content
+     if(!permits(access,'Audience Intelligence'))insights.audience=[]
+     if(insights.performance.length||insights.audience.length||insights.content)Object.assign(result.row,{insights,validUntil,validForMs})
+    }
    }
+   if(canPreview&&!active&&await internalRequestIssue()===null){
+    const insights=await ownerDirectory(db,id,access,surface,privateDraft)
+    if(insights)Object.assign(result.row,{insights,validUntil:Date.now()+30000})
+   }
+   return {...result,sharing,privateOnly:!active}
+  })
+  try{return await read(true)}catch(error){
+   if(transient.includes(reason(error)))throw error
+   if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
+    !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
+   return read(false)
   }
-  return {row,preferences,publication,canViewInsights,preview}
- }))
+ })
 }
 async function population(db:PoolClient,workspace:string,campaign:string){
  const access=await requireFeature(db,requiredId(workspace),'Campaign Planner')

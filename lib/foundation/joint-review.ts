@@ -1,0 +1,66 @@
+import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypto'
+import {categories,preferenceVersion,type AnalyticsPreferences,type SharingSettings} from '../portfolio-sharing-controls.ts'
+
+type Scope={subject:string;owner:string;session:string}
+type State=Omit<SharingSettings,'state'|'refreshAt'|'canSave'>&{
+ notice:string;issued:string;review:string|null;enabled:boolean
+}
+const local=randomBytes(32)
+const statuses=['paused','missing_draft','ineligible','expired','save_required','restricted','authorized']
+const number=(v:unknown)=>typeof v==='string'&&/^(0|[1-9]\d{0,18})$/.test(v)&&BigInt(v)<=BigInt('9223372036854775807')
+function pair(x:AnalyticsPreferences){
+ if(!x||categories.some(key=>typeof x[key]!=='boolean'))throw Error()
+ return {performance:x.performance,audience:x.audience}
+}
+function validate(input:unknown){
+ const x=input as State
+ if(x?.notice!==preferenceVersion||!number(x.issued)||!number(x.revision)||!number(x.draftRevision)||
+  !statuses.includes(x.status)||[x.performanceConflict,x.audienceConflict,x.enabled,x.formatsAllowed].some(v=>typeof v!=='boolean')||
+  x.review!==null&&(typeof x.review!=='string'||!/^[a-f0-9]{64}$/.test(x.review))||
+  x.expires!==null&&(typeof x.expires!=='string'||!Number.isFinite(Date.parse(x.expires))))throw Error()
+ const {notice,issued,review,revision,draftRevision,status,enabled,performanceConflict,audienceConflict,formatsAllowed,expires}=x
+ const proposed=pair(x.proposed),authorized=pair(x.authorized),effective=pair(x.effective)
+ for(const k of categories)if(effective[k]&&(!enabled||!authorized[k]||!proposed[k]||!expires))throw Error()
+ return {notice,issued,review,revision,draftRevision,status,enabled,performanceConflict,audienceConflict,formatsAllowed,expires,proposed,authorized,effective}
+}
+function key(){
+ const secret=process.env.CCB_F05_REVIEW_SECRET
+ if(secret&&secret.trim().length>=32)return createHash('sha256').update(secret).digest()
+ if(process.env.NODE_ENV==='development'&&!process.env.VERCEL&&!process.env.VERCEL_ENV)return local
+ throw Error('Review unavailable')
+}
+function aad({subject,owner,session}:Scope){
+ if(!subject||!owner||!session)throw Error()
+ return Buffer.from(JSON.stringify([preferenceVersion,subject,owner,session]))
+}
+export function issueSettings(input:unknown,scope:Scope,enabled:boolean,started=Date.now()):SharingSettings{
+ const data=validate(input)
+ const iv=randomBytes(12)
+ const cipher=createCipheriv('aes-256-gcm',key(),iv)
+ cipher.setAAD(aad(scope))
+ const {issued,notice,review,enabled:open,...summary}=data
+ const canSave=!!(enabled&&open&&review)
+ // SQL separately validates issued against its own clock. Bind a conservative
+ // local deadline too, so a slightly faster database never blocks an immediate Save.
+ const reviewedAt=Math.min(Math.floor(started/1000),Number(issued))
+ const encrypted=cipher.update(JSON.stringify({...data,reviewedAt,review:canSave?review:null}))
+ const state=Buffer.concat([iv,encrypted,cipher.final(),cipher.getAuthTag()]).toString('base64url')
+ if(!enabled||!open){
+  summary.status='paused'
+  summary.effective={performance:false,audience:false}
+ }
+ return {...summary,canSave,state,refreshAt:(reviewedAt+270)*1000}
+}
+export function openSettings(value:unknown,scope:Scope){
+ if(typeof value!=='string'||value.length>4096||!/^[A-Za-z0-9_-]+$/.test(value))throw Error()
+ const bytes=Buffer.from(value,'base64url')
+ const cipher=createDecipheriv('aes-256-gcm',key(),bytes.subarray(0,12))
+ cipher.setAAD(aad(scope))
+ cipher.setAuthTag(bytes.subarray(-16))
+ const plain=Buffer.concat([cipher.update(bytes.subarray(12,-16)),cipher.final()])
+ const decoded=JSON.parse(plain.toString())
+ const state=validate(decoded)
+ const age=Math.floor(Date.now()/1000)-Math.min(decoded.reviewedAt??Number(state.issued),Number(state.issued))
+ if(age<0||age>=300)throw Object.assign(Error(),{code:'40001'})
+ return state
+}

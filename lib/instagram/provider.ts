@@ -56,13 +56,27 @@ export function pagination(body:Json){
  return next
 }
 export function breakdown(body:Json,name:string,dimension:string){
- const metric=body.data?.find((v:Json)=>v.name===name)
- const group=metric?.total_value?.breakdowns?.find((v:Json)=>v.dimension_keys?.length===1&&v.dimension_keys[0]===dimension)
+ // A partial page is never a distribution. Do not follow arbitrary provider URLs
+ // or infer a population total from the returned rows.
+ if(!Array.isArray(body.data)||body.paging?.next)throw new ProviderError('invalid')
+ const metrics=body.data.filter((v:Json)=>v?.name===name)
+ if(!metrics.length)return []
+ const metric=metrics[0]
+ const groups=metric.total_value?.breakdowns??[]
+ if(metrics.length!==1||metric.period!==undefined&&metric.period!=='lifetime'||
+   !Array.isArray(groups)||metric.total_value?.paging?.next)throw new ProviderError('invalid')
+ if(!groups.length)return []
+ const group=groups[0]
+ if(groups.length!==1||!Array.isArray(group?.dimension_keys)||group.dimension_keys.length!==1||
+  group.paging?.next||!Array.isArray(group.results)||group.results.length>300)
+  throw new ProviderError('invalid')
+ if(group.dimension_keys[0]!==dimension)return []
  const labels=new Set<string>()
- return (group?.results??[]).slice(0,100).map((row:Json)=>{
-  const label=row.dimension_values?.[0]
-  if(typeof label!=='string'||!label||label.length>160||labels.has(label)||row.dimension_values.length!==1)throw new ProviderError('invalid')
-  labels.add(label)
+ return group.results.map((row:Json)=>{
+  const label=row?.dimension_values?.[0]
+  if(!Array.isArray(row?.dimension_values)||typeof label!=='string'||!label.trim()||label.length>160||
+   /[\x00-\x1f\x7f]/.test(label)||labels.has(label.trim().toLowerCase())||row.dimension_values.length!==1)throw new ProviderError('invalid')
+  labels.add(label.trim().toLowerCase())
   return {label,value:count(row.value)}
  })
 }
@@ -280,7 +294,13 @@ export async function retrieve(api:Instagram,token:string,id:string,cursor:Curso
   await partial(name+'.'+dimension,async()=>{
    const timeframe=population==='follower'?'last_30_days':'this_month'
    const body=await api.graph(token,id+'/insights',{metric:name,period:'lifetime',metric_type:'total_value',timeframe,breakdown:dimension})
-   const rows=breakdown(body,name,dimension)
+   let rows
+   try{rows=breakdown(body,name,dimension)}
+   catch(error){
+    if(!(error instanceof ProviderError&&error.kind==='invalid'))throw error
+    // Record an unavailable observation for this dimension, then continue the sync.
+    rows=[]
+   }
    if(!rows.length||rows.some((row:{value:number|null})=>row.value===null))page.failures.push({key:name+'.'+dimension,status:'unavailable'})
    page.audience.push({population,dimension,timeframe,rows})
   })

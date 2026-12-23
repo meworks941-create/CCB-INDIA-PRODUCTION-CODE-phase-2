@@ -2,15 +2,14 @@
 import {useSocialRefresh} from './use-social-refresh'
 import {workspaceHref} from '@/lib/foundation/workspace-navigation'
 import {PrivateVisuals} from './private-visuals'
-import {InternalSharing,invalidateDirectory} from './internal-sharing'
+import {invalidateDirectory} from './internal-sharing'
 import {SharingPreferences} from './sharing-preferences'
-import {BrandPermissions} from './brand-permissions'
 import {useEffect,useRef,useState} from 'react'
 import {ownPortfolio,viewPortfolio,updatePortfolioDraft} from '@/app/social/portfolio-actions'
 import {SafePortfolio} from './safe-portfolio'
 import {Button} from '@/components/ui/button'
 import {portfolioTemplates} from '@/lib/portfolio-data'
-import {metricIds,metricRegistry} from '@/lib/portfolio-disclosure'
+import {metricIds} from '@/lib/portfolio-disclosure'
 import {initialPortfolioSettings,sectionLabels,portfolioSections,isMediaKit,type PortfolioProjection} from '@/lib/portfolio-projection'
 import {manualReferences} from '@/lib/portfolio-references'
 import type {PortfolioRecord} from '@/lib/foundation/portfolio-model'
@@ -28,7 +27,19 @@ export function PublishedPortfolioPreview({workspace,owner,version=0,kit=false}:
 }
 
 const sections=portfolioSections.filter(x=>x!=='collaborations')
-export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:string}){
+export function AuthenticatedPortfolio({workspace,page,binding}:{workspace:string;page:string;binding:string}){
+ if(page==='Sharing')return <div className="authenticated-panels studio-sharing">
+  <div className="vi-sharing">
+   <PrivateVisuals key={workspace} workspace={workspace}/>
+   <aside>
+    <SharingPreferences key={workspace} workspace={workspace} binding={binding}/>
+    <a className="vi-preview" href={workspaceHref(workspace,'View as Brand')}>View as Brand &rarr;</a>
+   </aside>
+  </div>
+ </div>
+ return <PortfolioEditor key={workspace} workspace={workspace} page={page}/>
+}
+function PortfolioEditor({workspace,page}:{workspace:string;page:string}){
  const [draft,setDraft]=useState<PortfolioRecord|null>()
  const [view,setView]=useState<'draft'|'publication'|'connected'|'not-connected'|'kit'>(page==='Media Kit'?'kit':'draft')
  const [projection,setProjection]=useState<PortfolioProjection|null>()
@@ -55,19 +66,19 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
    {kit:view==='kit',preview:view==='connected'||view==='not-connected'?view:undefined}).then(value=>{if(active)setProjection(value)}).catch(()=>{if(active)setProjection(null)})
   return()=>{active=false}
  },[workspace,view,revision,draft?.revision])
- async function save(data:FormData,committed?:()=>void){
+ async function save(data:FormData,committed?:(revision:number)=>void){
   if(busy)return
   setStatus('')
   setBusy(true)
   try{
    const result=await updatePortfolioDraft(data)
    if(result.ok){
-    if(['consent','publish','unpublish'].includes(String(data.get('command'))))invalidateDirectory(workspace)
+    if(['publish','unpublish'].includes(String(data.get('command'))))invalidateDirectory(workspace)
     const updated=await ownPortfolio(workspace)
     setDraft(updated)
     if(updated?.owner===workspace){
      confirmed.current={workspace,version,revision}
-     committed?.()
+     committed?.(updated.revision)
     }
    }
    setStatus(result.message)
@@ -77,7 +88,6 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
  if(draft===undefined)return <p role="status">Loading portfolio...</p>
  if(!draft||draft.owner!==workspace)return <>
   <div role="status">Your portfolio is unavailable. <button className="small-button" onClick={()=>refresh(v=>v+1)}>Try again</button></div>
-  {page==='Sharing'&&<InternalSharing key={workspace} workspace={workspace} dirty/>}
  </>
  const hidden=<><input type="hidden" name="workspace" value={workspace}/><input type="hidden" name="revision" value={draft.revision}/></>
  const list=(key:string)=>Array.isArray(draft.details[key])?(draft.details[key] as string[]).join('\n'):''
@@ -86,10 +96,9 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
   <div className="toolkit-tabs" aria-label="Portfolio and media kit views">{([['draft','Portfolio editor'],['publication','Published portfolio'],['not-connected','Preview not connected'],['connected','Preview connected'],['kit','Media kit']] as const).map(([key,label])=><button key={key} onClick={()=>setView(key)} className={key===view?'selected':''} aria-pressed={key===view}>{label}</button>)}</div>
   {draft.published&&(view==='publication'||view==='kit')&&<a className="text-action" href={(view==='kit'?'/media-kit/':'/portfolio/')+workspace}>Open authenticated {view==='kit'?'media kit':'portfolio'}</a>}
  </>
- const consent=<SharingPreferences recipients={page==='Sharing'?dirty=><InternalSharing key={workspace+':'+draft.revision} dirty={dirty} workspace={workspace}/>:undefined} key={'preferences:'+workspace} workspace={workspace} revision={draft.revision} initial={draft.metrics} busy={busy} save={save} status={page==='Sharing'?status:''}/>
  const editor=<>
   {portfolioViews}
-  {status&&page!=='Sharing'&&view!=='draft'&&<p role="status">{status}</p>}
+  {status&&view!=='draft'&&<p role="status">{status}</p>}
   {view==='draft'?<>
    <section className="panel c14-workspace"><div className="panel-head"><h2 className="panel-title">Private portfolio draft</h2><span className="status-pill">{draft.published?'Published version active':'Unpublished'}</span></div>
    <form className="demo-login-form" action={save} key={JSON.stringify([draft.owner,draft.name,draft.headline,draft.bio,draft.location,draft.template,draft.details])}>
@@ -109,22 +118,17 @@ export function AuthenticatedPortfolio({workspace,page}:{workspace:string;page:s
      <label className="form-field">Title<input className="form-control" name="kitTitle" maxLength={120} defaultValue={typeof draft.details.kitTitle==='string'?draft.details.kitTitle:''}/></label>
      <label className="form-field">Layout<select className="form-control" name="kitLayout" defaultValue={draft.details.kitLayout==='compact'?'compact':'editorial'}><option value="editorial">Editorial</option><option value="compact">Compact</option></select></label>
      {sections.map(section=><label key={section}><input type="checkbox" name="kitSections" value={section} defaultChecked={enabled('kitSections',section,defaults.kitSections)}/> {sectionLabels[section]}</label>)}
-     {metricIds.map(id=><label key={id}><input type="checkbox" name="kitMetrics" value={id} defaultChecked={enabled('kitMetrics',id,[])}/> {metricRegistry[id].label}</label>)}
+     {metricIds.filter(id=>enabled('kitMetrics',id,[])).map(id=><input key={id} type="hidden" name="kitMetrics" value={id}/>)}
     </fieldset>
     <Button type="submit" disabled={busy}>Save draft</Button>
    </form>
-   {status&&page!=='Sharing'&&<p role="status">{status}</p>}
+   {status&&<p role="status">{status}</p>}
    <div className="title-actions">
     <form action={save}>{hidden}<input type="hidden" name="command" value="publish"/><Button type="submit" disabled={busy}>Publish saved draft</Button></form>
     {draft.published&&<form action={save} onSubmit={e=>{if(!confirm('Remove the published portfolio and media kit from view? Your draft will remain.'))e.preventDefault()}}>{hidden}<input type="hidden" name="command" value="unpublish"/><Button type="submit" variant="outline" disabled={busy}>Unpublish</Button></form>}
    </div></section>
-   {page!=='Sharing'&&consent}
+   <a className="text-action" href={workspaceHref(workspace,'Sharing')}>Manage Analytics &rarr;</a>
   </>:projection===undefined?<p role="status">Loading preview...</p>:projection?<SafePortfolio value={projection} kit={isMediaKit(projection)?projection:undefined}/>:<section className="panel"><p>Publish a valid portfolio draft to open this view.</p></section>}
  </>
- return <div className={page==='Sharing'?'authenticated-panels studio-sharing':'authenticated-panels'}>
-  {page==='Sharing'&&<><div className="vi-sharing"><PrivateVisuals key={workspace} workspace={workspace}/>
-   <aside>{consent}<a className="vi-preview" href={workspaceHref(workspace,'View as Brand')}>View as Brand &rarr;</a></aside></div>
-   <BrandPermissions key={'requests:'+workspace} workspace={workspace} side="creator" enabled={draft.metrics.includes('followers')}/></>}
-  {page==='Sharing'?<details className="panel portfolio-options"><summary>Portfolio and media kit</summary>{editor}</details>:editor}
- </div>
+ return <div className="authenticated-panels">{editor}</div>
 }

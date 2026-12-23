@@ -45,3 +45,27 @@ test('Production and Preview share web settings while keeping internal access is
   assert.equal(internalRuntime(preview),true)
   assert.ok(webConfigurationIssues({...production, VERCEL_ENV:undefined}).length)
 })
+
+test('internal-preview validates the Migration 69 release against the branch alias before compilation', () => {
+  const alias = 'ccb-git-internal-preview-team.vercel.app'
+  const env = {...production, PATH:process.env.PATH, VERCEL_ENV:'preview', VERCEL_GIT_COMMIT_REF:'internal-preview',
+    CCB_ENVIRONMENT:'internal_test', VERCEL_BRANCH_URL:alias, CCB_F05_PROTECTED_PREVIEW_HOST:alias,
+    CCB_F05_INTERNAL_DIRECTORY_69:'1', CCB_F05_REVIEW_SECRET:'x'.repeat(32)}
+  const check = patch => spawnSync(process.execPath, ['scripts/check-vercel-env.mjs'], {
+    env:{...env, ...patch}, encoding:'utf8'
+  })
+  assert.equal(check({}).status,0)
+  assert.equal(check({CCB_F05_INTERNAL_DIRECTORY_69:'0',CCB_F05_REVIEW_SECRET:''}).status,0)
+  for (const [key,value] of Object.entries({
+    CCB_F05_INTERNAL_DIRECTORY_69:'',CCB_F05_PROTECTED_PREVIEW_HOST:'other.vercel.app',
+    VERCEL_BRANCH_URL:'',CCB_F05_REVIEW_SECRET:'short-private-example',CCB_ENVIRONMENT:'production',
+    VERCEL_GIT_COMMIT_REF:'untrusted'
+  })) {
+    const result = check({[key]:value,CCB_F05_INTERNAL_DIRECTORY_68:'1'})
+    assert.equal(result.status,1)
+    assert.ok(result.stderr.includes(key))
+    assert.ok(!result.stderr.includes('short-private-example'))
+  }
+  assert.equal(check({CCB_F04_INGEST:'1',CCB_F04_WORKER_DATABASE_URL:dsn('postgres')}).status,1)
+  assert.equal(check({CCB_F04_SWEEP:'1',CCB_F04_WORKER_DATABASE_URL:dsn('ccb_f04_runner')}).status,0)
+})

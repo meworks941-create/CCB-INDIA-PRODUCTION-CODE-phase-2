@@ -107,3 +107,36 @@ export function startTrendWorker(){
 export async function stopTrendWorker(){
  await host.ccbF04Stop?.()
 }
+
+// A suspended Preview instance cannot own an interval. A successful Creator
+// read can wake one market after the response. SQL still owns the global
+// cooldown, lease, manual pause and next due time across cold starts.
+const previewAttempts = new Map<Market,number>()
+const previewSweeps = new Map<Market,number>()
+let previewBusy = false
+export async function runPreviewTrendCycle(geo:Market){
+ const env=process.env
+ if(env.VERCEL!=='1'||env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='internal-preview'||
+    env.CCB_ENVIRONMENT!=='internal_test'||previewBusy)return
+ const cfg=settings(env)
+ if(!cfg.read||!cfg.regions.includes(geo))return
+ const now=Date.now()
+ const ingest=cfg.ingest&&now-(previewAttempts.get(geo)??-Infinity)>=60000
+ const sweep=cfg.clean&&cfg.sweep.find(g=>now-(previewSweeps.get(g)??-Infinity)>=3300000)
+ if(!ingest&&!sweep)return
+ previewBusy=true
+ if(ingest)previewAttempts.set(geo,now)
+ let store:ReturnType<typeof workerStore>|undefined
+ try{
+  store=workerStore(cfg.minutes??30,cfg.days??7)
+  const worker=scheduler(store,g=>fetchSnapshot(g,cfg.links,fetch),d=>{
+   if(d.status==='swept')previewSweeps.set(d.geo,Date.now())
+   console.info('[F04]',JSON.stringify(d))
+  })
+  if(ingest)await worker.run(geo)
+  if(sweep)await worker.sweep(sweep)
+ }catch{console.warn('[F04] Preview runner unavailable')}
+ finally{
+  try{await store?.close()}finally{previewBusy=false}
+ }
+}
