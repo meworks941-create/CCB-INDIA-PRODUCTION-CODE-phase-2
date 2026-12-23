@@ -59,7 +59,6 @@
   body .app-shell .b01-metric-grid .b01-metric:last-child:nth-child(odd){grid-column:1/-1}
  }
 }
-
 /* Creator directory and the matching read-only owner preview. */
 .creator-connected{display:inline-flex;align-items:center;gap:7px}
 .preview-caption,.preview-panel-heading,.preview-caption span,.owner-preview h3{display:flex;align-items:center;gap:8px}
@@ -343,3 +342,24 @@ body .app-shell :is(.ig-controls,.module-toolbar,.toolkit-form-grid) label {min-
 .reported-hours {display:grid;grid-template-columns:repeat(auto-fit,minmax(5.75rem,1fr));gap:.5rem}
 .reported-hours>div {display:grid;gap:.2rem;padding:.5rem;border:1px solid var(--border);border-radius:.6rem}
 .reported-hours meter {width:100%}
+.creator-card .reported-groups{display:grid;gap:9px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--subtle)}
+.creator-detail .reported-groups{margin-top:16px}
+.creator-card .reported-groups h3{font-size:15px;line-height:1.35;font-weight:700;margin:0}
+.creator-card .reported-groups dl{display:flex;flex-wrap:wrap;gap:9px clamp(16px,5cqw,36px);padding:0;margin:0}
+.creator-card .reported-groups dt{display:flex;align-items:center;gap:6px;color:var(--muted-foreground);font-size:13px}
+.creator-card .reported-groups dd{font-size:17px;font-weight:680;margin:0;overflow-wrap:anywhere}
+.owner-preview .sharing-summary{align-items:baseline}
+
+/* Let long analytics options use the whole line instead of shrinking
+   two native controls into a pair of 140px columns. */
+.ix-root .ix-controls > .ix-field:has(select) {
+  flex: 1 1 16rem;
+  max-width: 100%;
+}
+.ix-root .ix-controls > .ix-field select.ix-select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ix-root .ix-controls > .ix-field:has(select) { flex-basis: 100%; }
+}

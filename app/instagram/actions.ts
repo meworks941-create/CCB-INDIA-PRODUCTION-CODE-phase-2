@@ -25,10 +25,11 @@ import {safeSource} from '@/lib/trends/rss'
 import {scopeFacts} from '@/lib/instagram/measurements'
 
 async function action<T>(run:(subject:string)=>Promise<T>){
- const actor=await verifiedSubject()
+ const actor=await verifiedSubject(true).catch(()=>undefined)
+ if(actor===undefined)return {ok:false as const,temporary:true as const,message:'Session check unavailable. Please retry.'}
  if(!actor)return {ok:false as const,message:'Sign in again.'}
  try{return {ok:true as const,value:await run(actor.subject)}}
- catch{return {ok:false as const,message:'This operation is unavailable. Check your access and refresh before retrying.'}}
+ catch(error){return {ok:false as const,temporary:transient.includes(reason(error)),message:'This operation is unavailable. Check your access and refresh before retrying.'}}
 }
 async function requirePage(sub:string,p:string,page:string){
  const access=await withWorkspaceReader(workspacePool(),sub,db=>accessFor(db,requiredId(p)))
@@ -47,6 +48,8 @@ export async function sharingInsights(p:string){
  }))
 }
 
+// Coalesce local resumes only. The database lease still coordinates separate instances.
+const resuming=new Set<string>()
 export async function instagramPage(p:string,page:string){
  return action(async sub=>{
   const internal=internalEnabled(process.env)
@@ -89,11 +92,17 @@ export async function instagramPage(p:string,page:string){
   const preview=hosted(process.env)&&!oauth&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN
   const issue=preview?previewIssue(process.env):null
   if(resume&&!(process.env.NODE_ENV==='development'&&process.env.CCB_LOCAL_SKIP_JOBS==='1')&&internal&&!oauth&&!issue&&!process.env.CCB_INSTAGRAM_WORKER_ORIGIN&&data.state==='connected'&&page!=='Notifications'){
-   const slot=await slotFor(p,process.env,workerQuery).catch(()=>null)
-   const account=slot&&process.env['INSTAGRAM_TEST_'+slot+'_ACCOUNT_ID']?.trim()
-   if(account)after(async()=>{
-    try{await continueJob({job:requiredId(resume),account,owner:p})}
-    catch{console.warn('[instagram-sync] checkpoint resume deferred')}
+   after(async()=>{
+    const key=p+':'+resume
+    if(resuming.has(key))return
+    resuming.add(key)
+    try{
+     const job=requiredId(resume)
+     const slot=await slotFor(p,process.env,workerQuery)
+     const account=slot&&process.env['INSTAGRAM_TEST_'+slot+'_ACCOUNT_ID']?.trim()
+     if(account)await continueJob({job,account,owner:p})
+    }catch{console.warn('[instagram-sync] checkpoint resume deferred')}
+    finally{resuming.delete(key)}
    })
   }
   let configured=false

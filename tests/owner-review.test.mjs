@@ -1,3 +1,4 @@
+import {allocate,campaignFixturePolicy} from '../lib/campaign-payments/policy.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -50,6 +51,23 @@ test('All four effective combinations distinguish saved choices, unavailable rea
  }
 })
 
+test('Records-only agreements retain the whole amount and cannot reserve an order',async()=>{
+ for(const amount of [1,5,52500,2000000]){
+  const a=allocate(amount,campaignFixturePolicy)
+  assert.deepEqual([a.creator,a.payerTotal,a.commission],[amount,amount,0])
+ }
+ const api=isolated('app/finance/actions.ts',{
+  '@/lib/finance/access':{internalRuntime:()=>true},
+  '@/lib/instagram/access':{accessFor:async()=>({kind:'brand'}),permits:()=>true}
+ })
+ const args={id:randomUUID(),revision:1,accepted:true,operation:randomUUID()}
+ const workspace=randomUUID()
+ assert.equal((await api.financeCommand(workspace,{...args,action:'order'})).ok,false)
+ assert.equal(api.calls.length,0)
+ assert.equal((await api.financeCommand(workspace,{...args,action:'dispute',reason:'other'})).ok,true)
+ assert.equal(api.calls.length,1)
+})
+
 test('Content Analytics gates the actual comparison headline on comparable measured posts',async()=>{
  const modules={}
  for(const name of ['attention','contracts','engine','insights','patterns','performance','statistics','scenarios']){
@@ -86,18 +104,19 @@ test('Market Finder renders qualified city labels and one low-evidence state',as
  const {renderToStaticMarkup}=await import('react-dom/server')
  let count=20
  const {PrivateInsights}=isolated('components/ccb/private-insights.tsx',{
-  react:await import('react'),'@/lib/foundation/review-display':await import('../lib/foundation/review-display.ts'),
+  react:await import('react'),'@/lib/foundation/display-date':{displayDate},'@/lib/foundation/review-display':await import('../lib/foundation/review-display.ts'),
   './insight-kit':{kolkataToday:()=> '2026-12-23'},
   '@/lib/instagram/market':{declaredClassifications:()=>[],marketInterests:()=>[]},
   '@/lib/market-finder/engine':{
    evaluateMarkets:()=>({groups:[{family:'geography',label:'Geography',opportunities:[
     {id:'fixture',choice:{dimension:'city',label:'city: హైదరాబాద్'},audience:{partial:false,share:.02,count},grade:'Eligible'}
-   ]}]}),explainOpportunity:()=>({facts:[],limitations:[]})
+   ]}]}),explainOpportunity:()=>({facts:['Listing observation window: 2026-12-22 to before 2026-12-23.'],limitations:[]})
   }
  })
  const render=()=>renderToStaticMarkup(createElement(PrivateInsights,{page:'Potential Market Finder',workspace:'fixture',prepared:{},data:{savedMarkets:[],savedFindings:[],media:[]}}))
  const positive=render()
  assert.match(positive,/హైదరాబాద్/)
+ assert.match(positive,/22 Dec 2026 to before 23 Dec 2026/)
  assert.doesNotMatch(positive,/city:|Not enough data yet/)
  count=19
  const absent=render()
@@ -133,8 +152,45 @@ test('A second profile category beats a higher traffic regional title without ch
  assert.equal(rank(topics,'IN',evidence,false)[0].id,'a')
 })
 
-// Compile the actual actions with no filesystem, Supabase, token or transport imports
-// available to their dependencies. Every write goes to a new in-memory recorder.
+test('Content Studio renders only relevant picks, labels regional fallback and dates every check',async()=>{
+ const React=await import('react')
+ const {renderToStaticMarkup}=await import('react-dom/server')
+ const stamp='2026-12-23T15:39:00Z'
+ const topics=['Stock market','University admissions'].map((title,i)=>({
+  title,id:String(i),sources:[],traffic:i?'100+':'200000+',published:stamp,entered:stamp,left:null
+ }))
+ const query={view:'top',text:'',category:null,presence:'current'}
+ const id=JSON.stringify([query,'Content Studio','test',undefined,0])
+ const render=(profile,state='fresh')=>{
+  const evidence=personalEvidence({state:'disconnected'},profile,{content:true,planning:true,engagement:true},'IN',Date.parse(stamp))
+  const items=state==='fresh'?rank(topics,'IN',evidence):[]
+  const result={status:'ok',regions:['IN'],calendar:false,objective:false,view:{state,items,asOf:stamp,geo:'IN',total:items.length}}
+  // Seed only the result hook with the server projection in this isolated render.
+  let slot=0
+  const {TrendExplorer}=isolated('components/ccb/trend-explorer.tsx',{
+   react:{...React,useState(initial){return React.useState(++slot===5?{id,result}:initial)}},
+   'lucide-react':new Proxy({},{get:()=>()=>null}),
+   '@/lib/trends/topics':{categories:{finance:'Finance',education:'Education'},markets:{IN:'India'}},
+   '@/lib/foundation/display-date':{displayDate},'@/lib/trends/draft':{attribution:()=>'/test'}
+  })
+  return renderToStaticMarkup(React.createElement(TrendExplorer,{workspace:'test',page:'Content Studio',compose:()=>{}}))
+ }
+ const match=render('Education')
+ assert.match(match,/University admissions/)
+ assert.match(match,/Profile match/)
+ assert.doesNotMatch(match,/Stock market/)
+ assert.match(match,/Checked 23 Dec 2026/)
+ const regional=render('')
+ assert.match(regional,/Showing regional searches only/)
+ assert.match(regional,/Stock market/)
+ assert.doesNotMatch(regional,/Profile match|Top picks/)
+ const stale=render('Education','stale')
+ assert.match(stale,/Last known searches/)
+ assert.doesNotMatch(stale,/University admissions|Stock market/)
+})
+
+// Compile isolated components and actions without live credentials or transport.
+// Every write goes to a new in-memory recorder.
 function isolated(path,extras={}){
  const calls=[]
  const db={query:async(sql,args)=>{

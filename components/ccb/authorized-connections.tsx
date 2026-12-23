@@ -27,9 +27,10 @@ export function AuthorizedConnections({workspace,side,page}:{workspace:string;si
  useEffect(()=>{
   let active=true
   const timer=setTimeout(async()=>{
+   if(!active||document.hidden)return
    const result=await getNetwork(workspace,list,fixed??kind,query,cursor.at(-1)??null).catch(()=>null)
    if(!active)return
-   if(result?.ok){setRows(result.value.rows);setMore(result.value.more);setStatus(result.value.rows.length?'':'No accounts in this view.')}
+   if(result?.ok){setRows(old=>JSON.stringify(old)===JSON.stringify(result.value.rows)?old:result.value.rows);setMore(result.value.more);setStatus(result.value.rows.length?'':'No accounts in this view.')}
    else {setRows([]);setMore(false);setStatus(result?.message??'Connections are temporarily unavailable.');expand('')}
   },query?200:0)
   return ()=>{active=false;clearTimeout(timer)}

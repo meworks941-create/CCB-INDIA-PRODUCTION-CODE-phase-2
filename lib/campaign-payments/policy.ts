@@ -1,7 +1,7 @@
 export type Commission = {kind:'percentage'; basisPoints:number} | {kind:'fixed'; paise:number} | {kind:'zero'}
 export type CampaignPolicy = Readonly<{version:string; commission:Commission; method:'deducted'|'additional'; fixture:true}>
 export const campaignFixturePolicy: CampaignPolicy = Object.freeze({
-  version:'e09-fixture-1', commission:Object.freeze({kind:'percentage',basisPoints:1000}), method:'deducted', fixture:true
+  version:'records-only-1', commission:Object.freeze({kind:'zero'}), method:'deducted', fixture:true
 })
 export type AdjustmentComponent = Readonly<{kind:'commission-tax'|'withholding'|'provider-fee'|'settlement-adjustment'|'refund'; paise:number; evidence:string}>
 export const releaseRequirements = ['approved-commission','agreed-payment-timing','tax-and-fees','merchant','easy-split',

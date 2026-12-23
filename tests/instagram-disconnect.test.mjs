@@ -16,7 +16,7 @@ for(const name of ['brand','instagram-entry','instagram-disconnect','instagram-c
   target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX
  }}).outputText
  const exports={}
- const resolve=id=>['react','react/jsx-runtime','lucide-react'].includes(id)?require(id):modules[id]??{}
+ const resolve=id=>['react','react/jsx-runtime','lucide-react','next/dynamic'].includes(id)?require(id):modules[id]??{}
  new Function('require','exports',js)(resolve,exports)
  modules['./'+name]=exports
 }

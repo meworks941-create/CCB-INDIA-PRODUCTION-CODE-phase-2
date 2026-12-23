@@ -1,6 +1,6 @@
 'use client'
 import {useState,type ReactNode} from 'react'
-import {ArrowRight,BadgeCheck,Globe2,Languages,MapPin,UserCheck} from 'lucide-react'
+import {ArrowRight,BadgeCheck,Globe2,UsersRound,Languages,MapPin,UserCheck} from 'lucide-react'
 import type {CreatorProfile} from '@/lib/foundation/creator-directory'
 import type {SafeMetric} from '@/lib/portfolio-disclosure'
 import type {PortfolioProjection} from '@/lib/portfolio-projection'
@@ -8,7 +8,7 @@ import {SafePortfolio} from './safe-portfolio'
 
 const number=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2})
 const percent=new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1})
-type IdentityRow=Pick<CreatorProfile,'name'|'category'|'location'|'description'|'photo'|'verified'|'state'|'username'|'languages'|'metrics'>
+type IdentityRow=Pick<CreatorProfile,'name'|'category'|'location'|'description'|'photo'|'verified'|'state'|'username'|'languages'|'metrics'|'reported'>
 function Identity({row}:{row:IdentityRow}){
  const [broken,setBroken]=useState('')
  const words=row.name.trim().split(/\s+/)
@@ -95,6 +95,20 @@ function Audience({metrics}:{metrics:SafeMetric[]}){
   </div>)}</div>
  </section>
 }
+function ReportedGroups({value}:{value:CreatorProfile['reported']}){
+ if(!value)return null
+ const age=value.age?.replace('-','–')
+ const country=value.country&&new Intl.DisplayNames('en',{type:'region',fallback:'none'}).of(value.country)
+ if(!age&&!country)return null
+ return <section className="reported-groups" aria-label="Largest reported groups">
+  <h3>Largest reported groups · last 30 days</h3>
+  <dl>
+   {age&&<div><dt><UsersRound size={15} aria-hidden/>Age group</dt><dd>{age}</dd></div>}
+   {country&&<div><dt><Globe2 size={15} aria-hidden/>Country</dt><dd>{country}</dd></div>}
+  </dl>
+  <p className="measure-note">Instagram may omit groups.</p>
+ </section>
+}
 export function CreatorCard({row,open,href,tools,children}:{row:IdentityRow;open?:()=>void;href?:string;tools?:ReactNode;children?:ReactNode}){
  const highlights=row.metrics.flatMap(m=>m.distribution?.[0]??[])
  const action=<>View Full Profile <ArrowRight size={17}/></>
@@ -103,6 +117,7 @@ export function CreatorCard({row,open,href,tools,children}:{row:IdentityRow;open
   {row.description&&<p className="creator-excerpt">{row.description}</p>}
   <Metrics row={row}/>
   {children}
+  <ReportedGroups value={row.reported}/>
   {!!highlights.length&&<div className="creator-facts">{highlights.map((d,i)=><span key={i}><Globe2 size={15}/>{d.label} · {percent.format(d.share)}</span>)}</div>}
   {href?<a className="small-button primary" href={href} aria-label={'View Full Profile for '+row.name}>{action}</a>:
    open?<button type="button" className="small-button primary" onClick={open} aria-label={'View Full Profile for '+row.name}>{action}</button>:null}
@@ -116,10 +131,11 @@ export function FullCreatorProfile({row,actions,publication,children,ownerPrevie
    <Metrics row={row} full/>
    {children!=null?<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>{children}
-   </section>:!ownerPreview&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
+   </section>:!row.reported&&!ownerPreview&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>
     <p>No eligible shared measurements for this profile.</p>
    </section>}
+   <ReportedGroups value={row.reported}/>
   </article>
   <Audience metrics={row.metrics.filter(m=>m.distribution)}/>
   <PublishedContent metrics={row.metrics} publication={publication}/>

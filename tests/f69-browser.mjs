@@ -93,12 +93,12 @@ window.fetch=async(path,{body})=>{
  if(window.failNext){window.failNext=false;throw Error('synthetic offline')}
  if(window.unavailable){window.unavailable--;return {ok:false,status:503}}
  ++reads
- const unit=sets[role+'-'+(state==='off'?'all':state)]
+ const unit=sets[role+'-'+(window.emptyAudience?'performance':state==='off'?'all':state)]
  const input=JSON.parse(body)
- const strip=r=>({...r,username:null,insights:state==='off'?undefined:{...r.insights,followers:undefined,growth:undefined},validUntil:Date.now()+(window.life||29000)+(window.clockOffset||0),validForMs:window.life||29000})
+ const strip=r=>({...r,username:null,reported:window.reported,insights:state==='off'?undefined:{...r.insights,followers:undefined,growth:undefined},validUntil:Date.now()+(window.life||29000)+(window.clockOffset||0),validForMs:window.life||29000})
  const second=unit.secondProfile
  if(window.hold){window.hold=false;await new Promise(done=>window.resume=done)}
- return {ok:true,json:async()=>input.preview?{sharing:true,row:strip(unit[input.surface]),publication:null}:input.target?
+ return {ok:true,json:async()=>input.preview?{sharing:true,audienceNotice:window.emptyAudience&&state!=='off'?{validForMs:window.noticeLife||29000,canExplore:true,performanceStatus:'Sharing on'}:undefined,row:strip(unit[input.surface]),publication:null}:input.target?
  {state:'profile',row:strip(input.target===unit.profile.participant_id?unit.profile:second),publication:null}:
  {state:'ready',rows:[strip(unit.card),strip(unit.secondCard)],total:2,locations:[],categories:[],more:false}}
 }
@@ -125,7 +125,7 @@ window.sharing=()=>{
  let revision=1,selected={performance:true,audience:false},authorized={performance:false,audience:false}
  window.writes=[]
  window.otherSave=()=>{revision++;selected={performance:true,audience:true};authorized=selected}
- window.readPreferences=()=>({ok:true,settings:{revision:String(revision),state:'isolated-'+revision,proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
+ window.readPreferences=()=>({ok:true,settings:{reportedNotice:window.reportedNotice,revision:String(revision),state:'isolated-'+revision,proposed:selected,authorized,effective:authorized,refreshAt:Date.now()+260000,canSave:true,status:'save_required'}})
  window.savePreferences=async form=>{
   writes.push(Object.fromEntries(form))
   if(window.delayWithdrawal){window.delayWithdrawal=false;await new Promise(done=>window.completeWithdrawal=done)}
@@ -241,7 +241,64 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await check('!!document.querySelector(".creator-detail")')
  await click('.creator-detail button','Discovery card')
  await check('!!document.querySelector(".creator-tile")&&!new URL(location.href).searchParams.has("surface")')
- await js('sharing();true')
+ // The private note cannot survive expiry, network loss or a workspace switch.
+ const notice='document.body.innerText.includes("Audience sharing is on.")'
+ await check('!'+notice)
+ await js('window.emptyAudience=true;preview();true')
+ await check(notice+'&&!!document.querySelector(".owner-preview .sharing-summary a")&&!document.querySelector(".creator-tile").innerText.includes("Audience sharing is on.")')
+ await click('.creator-card button','View Full Profile')
+ await check(notice+'&&!!document.querySelector(".creator-detail")&&!document.querySelector(".creator-detail").innerText.includes("Audience sharing is on.")')
+ await click('.creator-detail button','Discovery card')
+ await check(notice+'&&!!document.querySelector(".creator-tile")')
+ await js('window.noticeLife=600;preview();true')
+ await check(notice)
+ await js('window.hold=true;window.resume=null;true')
+ await check('!'+notice+'&&!!window.resume')
+ await js('window.noticeLife=0;window.resume();true')
+ await check(notice)
+ await new Promise(r=>setTimeout(r,800))
+ await js('window.unavailable=1;window.dispatchEvent(new Event("focus"));true')
+ await check('!'+notice+'&&!!document.querySelector(".creator-tile")')
+ await js('restore();true')
+ await check(notice)
+ await js('window.hold=true;window.resume=null;restore();true')
+ await check('!!window.resume&&!'+notice)
+ await js('display("agent","performance");true')
+ await check('!!document.querySelector(".creator-tile")')
+ await js('window.resume();window.emptyAudience=false;true')
+ await check('!'+notice+'&&!document.querySelector(".owner-preview")')
+ // 70A labels are independent of full distributions, and can appear alone.
+ const group='document.querySelector(".reported-groups")'
+ for(const who of ['creator','brand','agent']){
+  for(const labels of [{age:'25-34',country:'GB'},{age:'65+'},{country:'IN'}]){
+   const expected=[labels.age?.replace('-','–'),labels.country==='GB'?'United Kingdom':labels.country==='IN'?'India':undefined].filter(Boolean)
+   const values='JSON.stringify(Array.from('+group+'?.querySelectorAll("dd")??[],e=>e.textContent))==='+JSON.stringify(JSON.stringify(expected))
+   await js('window.reported='+JSON.stringify({...labels,validForMs:20000})+';window.emptyAudience=true;history.replaceState(null,"",location.pathname);'+
+    (who==='creator'?'preview()':'display("'+who+'","performance")')+';true')
+   await check('!!document.querySelector(".creator-tile")&&'+values)
+   await check(group+'.innerText.includes("Instagram may omit groups.")&&!'+group+'.innerText.includes("%")')
+   await check(notice+'==='+String(who==='creator'))
+   await click('.creator-card button','View Full Profile')
+   await check('!!document.querySelector(".creator-detail")&&'+values+'&&document.body.innerText.includes("125%")')
+   await width(390);await noOverflow();await width(1440)
+  }
+ }
+ await js('window.reported={age:"25-34",validForMs:700};display("brand","performance");true')
+ await check('!!'+group)
+ await check('!'+group+'&&document.body.innerText.includes("125%")')
+ await js('window.reported={country:"IN",validForMs:20000};display("agent","off");true')
+ await check('!!'+group+'&&!document.body.innerText.includes("125%")')
+ await click('.creator-card button','View Full Profile')
+ await check('!!document.querySelector(".creator-detail")&&!!'+group+'&&!document.body.innerText.includes("No eligible shared measurements")')
+ await js('window.reported=undefined;revoke();true')
+ await check('!'+group+'&&!!document.querySelector(".creator-detail")')
+ await js('window.emptyAudience=false;window.reportedNotice="reported-leader-pilot-1";sharing();true')
+ await check('document.querySelectorAll("[role=switch]").length===2&&document.body.innerText.includes("largest reported adult age group")')
+ await js('document.querySelectorAll("[role=switch]")[1].click();true')
+ await check('document.querySelectorAll("[aria-checked=true]").length===2&&writes.length===0')
+ await click('.consent-card button','Save Preferences')
+ await check('writes.length===1&&writes[0].notice==="reported-leader-pilot-1"&&writes[0].audience==="on"')
+ await js('window.reportedNotice=undefined;sharing();true')
  await check('document.querySelectorAll("[role=switch]").length===2&&document.querySelectorAll(".consent-card button").length===3')
  const toggle=async i=>js('document.querySelectorAll("[role=switch]")['+i+'].click();true')
  await check('!!document.querySelector("[aria-checked=true]")')

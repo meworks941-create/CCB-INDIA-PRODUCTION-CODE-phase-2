@@ -4,7 +4,7 @@ import {useState,useMemo} from 'react'
 import {compareFacts,detailAsOf,display,onlineGrid} from '@/lib/instagram/signals'
 import {mediaIndex,type Fact} from '@/lib/instagram/measurements'
 import type {Connected} from '@/lib/instagram/prepare'
-import {prepare} from '@/lib/instagram/prepare'
+import {useInstagram} from './instagram-context'
 import {formats,distribution} from '@/lib/instagram/overview'
 import {kolkataToday} from './insight-kit'
 import {PeriodComparison} from './period-comparison'
@@ -85,19 +85,30 @@ function Outcomes({data,shared}:{data:Connected;shared:boolean}){
 }
 function Distribution({data}:{data:Connected}){
  const facts=data.facts??[]
- const age=useMemo(()=>distribution(prepare(data),'followers','age'),[data])
- const [key,choose]=useState('follower_demographics_percentage'),[dimension,select]=useState('age')
+ const prepared=useInstagram()
+ const [key,choose]=useState('follower_demographics_percentage'),[selection,select]=useState('')
  const groups=['follower_demographics_percentage','reached_audience_demographics','engaged_audience_demographics']
+ // A missing default breakdown must not obscure a different reported one.
+ const {dimension,summary}=useMemo(()=>{
+  for(const dimension of selection?[selection]:['age','country','city','gender']){
+   const summary=prepared&&key==='follower_demographics_percentage'?distribution(prepared,'followers',dimension):null
+   if(selection||summary?.shares.length||data.facts?.some(f=>f.group==='audience'&&f.key===key&&f.dimension===dimension))
+    return {dimension,summary}
+  }
+  return {dimension:'age',summary:null}
+ },[prepared,key,selection,data.facts])
+ const counts=summary?.shares.map(r=>({label:r.label,value:Number((r.reportedShare*100).toFixed(2)),extra:'%'}))
  const rows=facts.filter(f=>f.group==='audience'&&f.key===key&&f.dimension===dimension).sort((a,b)=>b.value-a.value)
  return <>
  <div className="ig-controls">
  <select aria-label="Audience population" value={key} onChange={e=>choose(e.target.value)}>
- {groups.map((g,i)=><option key={g} value={g}>{['Followers · 30 days','Reached · this week','Engaged · this week'][i]}</option>)}
+ {groups.map((g,i)=><option key={g} value={g}>{['Followers','Reached · this week','Engaged · this week'][i]}</option>)}
  </select><Picker label="Audience grouping" values={['age','gender','country','city']} selected={dimension} change={select}/></div>
- {key===groups[0]&&dimension==='age'&&age?.shares.length?<><p>Share of reported follower age counts · All returned ages.</p>
- <Bars rows={age.shares.map(r=>({label:r.label,value:Number((r.reportedShare*100).toFixed(2)),extra:'%'}))}/>
- {!!rows.length&&<details><summary>Separate percentages supplied by Instagram</summary><p>Instagram may include a different set of ages. Its denominator is unavailable.</p>
- <Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:'%'}))}/></details>}</>:rows.length?<><p>{key===groups[0]?'Meta’s reported percentages may exclude unclassified accounts.':'Accounts reported by Meta for this group.'}</p>
+ {counts?.length?<><p>Share of reported follower counts · {summary?.timeframe==='this_month'?'This month':'Last 30 days'} · All returned groups.</p>
+ <Bars rows={counts.slice(0,8)}/>
+ {counts.length>8&&<details><summary>All {counts.length} reported groups</summary><Bars rows={counts}/></details>}
+ {!!rows.length&&<details><summary>Separate percentages supplied by Instagram</summary><p>{dimension==='age'||dimension==='gender'?'Instagram includes only followers classified as male or female in these percentages.':'Instagram percentages may exclude unclassified accounts.'}</p>
+ <Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:'%'}))}/></details>}</>:rows.length?<><p>{key===groups[0]?'Instagram percentages may exclude unclassified accounts.':'Accounts reported by Meta for this group.'}</p>
  <Bars rows={rows.slice(0,8).map(f=>({label:f.bucket!,value:f.value,extra:key===groups[0]?'%':''}))}/>
  {rows.length>8&&<details><summary>All {rows.length} reported groups</summary><Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:key===groups[0]?'%':''}))}/></details>}</>:<p>Meta returned no eligible breakdown for this group. Try another population or grouping.</p>}
  </>
@@ -128,16 +139,18 @@ function Breakdown({facts,view}:{facts:Fact[];view:View}){
  </>
 }
 export function InstagramSignals({data,page}:{data:Connected;page:string}){
- const choices=pages[page]
- const [view,select]=useState<View>(choices?.[0]??'people')
- if(!choices||!data.facts?.length)return null
+ const facts=data.facts??[]
+ const choices=pages[page]?.filter(k=>facts.length||k==='demographics'&&data.audience.some(d=>d.population==='follower'&&d.availability==='available'))
+ const [selected,select]=useState<View>(choices?.[0]??'people')
+ if(!choices?.length)return null
+ const view=choices.includes(selected)?selected:choices[0]
  return <section className="panel ig-live ig-signals" aria-label="Instagram details">
  <div className="ig-head"><h2 className="panel-title">Instagram insights</h2>
  <select aria-label="Explore Instagram data" value={view} onChange={e=>select(e.target.value as View)}>
  {choices.map(k=><option key={k} value={k}>{options[k]}</option>)}</select></div>
- {view==='hours'?<History facts={data.facts}/>:view==='demographics'?<Distribution data={data}/>:
+ {view==='hours'?<History facts={facts}/>:view==='demographics'?<Distribution data={data}/>:
  view==='owned'||view==='shared'?<Outcomes key={view} data={data} shared={view==='shared'}/>:
- view==='viewers'?<ViewerHistory facts={data.facts}/>:<Breakdown key={view} facts={data.facts} view={view}/>}
+ view==='viewers'?<ViewerHistory facts={facts}/>:<Breakdown key={view} facts={facts} view={view}/>}
  </section>
 }
 function ViewerHistory({facts}:{facts:Fact[]}){

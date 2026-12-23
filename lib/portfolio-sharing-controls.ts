@@ -34,8 +34,10 @@ export const categories=['performance','audience'] as const
 export type Category=typeof categories[number]
 export type AnalyticsPreferences=Record<Category,boolean>
 export const preferenceVersion='joint-internal-69.1'
+export const reportedVersion='reported-leader-pilot-1'
 export type Withdrawal=Category|'all'
 export type SharingSettings={
+ reportedNotice?:typeof reportedVersion
  available?:AnalyticsPreferences|null
  proposed:AnalyticsPreferences;authorized:AnalyticsPreferences;effective:AnalyticsPreferences
  performanceConflict:boolean;audienceConflict:boolean;formatsAllowed:boolean
@@ -59,7 +61,7 @@ export function preferenceIntent(form:FormData){
  const fields=['workspace','notice','state','intent',...(intent==='save'?categories:[])]
  for(const name of form.keys())if(!fields.includes(name))throw Error()
  for(const name of fields)if(form.getAll(name).length!==1||typeof form.get(name)!=='string')throw Error()
- if(form.get('notice')!==preferenceVersion)throw Error()
+ if(form.get('notice')!==preferenceVersion&&form.get('notice')!==reportedVersion)throw Error()
  function enabled(key:Category){
   const value=form.get(key)
   if(value!=='on'&&value!=='off')throw Error()

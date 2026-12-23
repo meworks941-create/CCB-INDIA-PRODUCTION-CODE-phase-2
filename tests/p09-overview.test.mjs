@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {buildDays,rankedMedia,distribution} from '../lib/instagram/overview.ts'
 import {Instagram,retrieve} from '../lib/instagram/provider.ts'
 import {prepare} from '../lib/instagram/prepare.ts'
-import {dashboardInsights} from '../lib/instagram/recommendations.ts'
+import {dashboardInsights,overviewPerformance} from '../lib/instagram/recommendations.ts'
 import {detailAsOf} from '../lib/instagram/signals.ts'
 import {fixture} from './p09-fixture.mjs'
 const at=Date.parse('2026-11-30T18:30:00Z')
@@ -86,6 +86,22 @@ test('C03 account comparisons preserve percentage points, zero baseline and exac
  assert.equal(rows.find(r=>r.label==='Engagement rate').unit,'percentage points')
  assert.equal(rows.find(r=>r.label==='Engagement rate').absolute,10)
  assert.deepEqual(compare(balances.slice(0,3)),[])
+})
+
+test('Overview date range selects exact C03 totals without adding daily reach or borrowing another window',()=>{
+ const balances=[7,30].flatMap(days=>Object.entries({reach:days*10,total_interactions:days,views:0}).map(([key,value])=>({
+  ...point(key,value),start:new Date(at-days*day).toISOString()
+ })))
+ const input=prepare({...fixture(0),balances:[...balances,point('reach',42)]})
+ const stats=days=>overviewPerformance(input,'2026-12-01',days)
+ assert.equal(stats(7).metrics.Reach.value,70)
+ assert.equal(stats(7).metrics.Views.value,0)
+ assert.equal(stats(7).metrics['Engagement rate'].value,10)
+ assert.equal(stats(14).metrics.Reach.value,null)
+ assert.deepEqual(stats(30).metrics,dashboardInsights(input,'2026-12-01').metrics)
+ assert.equal(stats(30).metrics.Reach.value,300)
+ assert.equal(stats(60).metrics.Reach.value,null)
+ assert.deepEqual(stats(60).comparisons,[])
 })
 
 test('IST midnight keeps one exact account window and its compatible prior, separate from the balance',()=>{

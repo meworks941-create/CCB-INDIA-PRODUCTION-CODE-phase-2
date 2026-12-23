@@ -40,7 +40,7 @@ export async function currentWorkspace(participant?: string, kind?: string, requ
     // Never log SQL, connection strings, claims, participant IDs or raw errors.
     const code=reason(error)
     console.error('[CCB] Workspace resolution failed stage='+stage+' code='+code)
-    if(transient.includes(code))return {state:'unavailable',reconnect:true} as const
+    if(code==='auth-unreachable'||transient.includes(code))return {state:'unavailable',reconnect:true} as const
     return {state:'unavailable'} as const
   }
 }

@@ -31,6 +31,7 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
  const day=new Date().toISOString().slice(0,10)
  useEffect(()=>{
   let live=true
+  if(document.hidden)return
   const key=JSON.stringify([workspace,page,query,offset,choice])
   const clear=()=>{setPeople([]);setCandidates(null);show([]);count(0);warn([]);next(false)}
   if(lastSearch.current!==key){clear();wait(true)}
@@ -44,14 +45,15 @@ export function CommercialAnalytics({workspace,page,navigate}:{workspace:string;
     const allowed=new Set(r.rows.map(p=>p.id))
     select(old=>old.filter(id=>allowed.has(id)))
     evaluate(old=>allowed.has(old)?old:'')
-    setPeople(r.rows);next(r.more);setCandidates(r.matches);show(r.visible);count(r.total);warn(r.limitations)
+    setPeople(old=>JSON.stringify(old)===JSON.stringify(r.rows)?old:r.rows);next(r.more);setCandidates(r.matches);show(r.visible);count(r.total);warn(r.limitations)
    }else {clear();fail(true);warn([rows.message])}
   }).catch(()=>{if(live){clear();fail(true);message('Unable to retrieve current permissions.')}}).finally(()=>{if(live)wait(false)}),query?240:0)
   const reset=()=>{live=false;clearTimeout(timer);lastSearch.current='';open('');clear();wait(true)}
+  const revoke=(event:Event)=>{if((event as CustomEvent).detail===workspace)reset()}
   const hide=()=>{if(document.hidden)reset()}
-  window.addEventListener('ccb:permissions-changed',reset)
+  window.addEventListener('ccb:permissions-changed',revoke)
   document.addEventListener('visibilitychange',hide)
-  return ()=>{live=false;clearTimeout(timer);window.removeEventListener('ccb:permissions-changed',reset);document.removeEventListener('visibilitychange',hide)}
+  return ()=>{live=false;clearTimeout(timer);window.removeEventListener('ccb:permissions-changed',revoke);document.removeEventListener('visibilitychange',hide)}
  },[workspace,page,query,offset,revision,choice,version])
  const directory=useMemo(()=>new Map(people.map(row=>[row.id,profile(row,day)])),[people,day])
  const filtered=useMemo(()=>new Map(visible.flatMap(id=>{const p=directory.get(id);return p?[[id,p] as const]:[]})),[directory,visible])

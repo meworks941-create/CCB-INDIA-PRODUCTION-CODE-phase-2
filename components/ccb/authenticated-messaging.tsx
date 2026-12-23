@@ -39,13 +39,14 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
  useEffect(()=>{
   let active=true
   const timer=setTimeout(async()=>{
-   const result=await getInbox(workspace,query,unread,cursors.at(-1)??null).catch(()=>null)
+   if(!active||document.hidden)return
+   const result=chooser?null:await getInbox(workspace,query,unread,cursors.at(-1)??null).catch(()=>null)
    if(active&&!chooser){
     setList({key:listKey,error:!result?.ok})
     if(result?.ok){setInbox(result.value.rows);setMore(result.value.more)}
     else{setInbox([]);setMore(false)}
    }
-   if(chooser){
+   if(active&&chooser){
     const eligible=await getNetwork(workspace,'recipient','all',query,recipientCursor.at(-1)??null).catch(()=>null)
     if(active){setList({key:listKey,error:!eligible?.ok});setRecipients(eligible?.ok?eligible.value.rows:[]);setRecipientMore(eligible?.ok?eligible.value.more:false)}
    }
@@ -53,18 +54,18 @@ export function AuthenticatedMessaging({workspace}:{workspace:string}){
   return()=>{active=false;clearTimeout(timer)}
  },[workspace,query,unread,cursors,version,chooser,recipientCursor,listKey])
  useEffect(()=>{
-  if(!selected)return
+  if(!selected||document.hidden)return
   let active=true
   const clearThread=()=>{
    historyGeneration.current++
    setThread(null);setOlder([]);setOldMore(undefined)
   }
-  void getThread(workspace,selected).then(result=>{
+  const timer=setTimeout(()=>void getThread(workspace,selected).then(result=>{
    if(!active)return
    if(result.ok&&result.value)setThread(result.value)
    else clearThread()
-  }).catch(()=>{if(active)clearThread()})
-  return()=>{active=false}
+  }).catch(()=>{if(active)clearThread()}),0)
+  return()=>{active=false;clearTimeout(timer)}
  },[workspace,selected,version])
  useEffect(()=>{
   if(!readKey||!thread?.summary||find||!atEnd||document.visibilityState==='hidden'||!Number(thread.summary.count_unread))return

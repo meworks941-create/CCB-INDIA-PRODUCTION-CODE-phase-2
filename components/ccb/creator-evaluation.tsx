@@ -1,5 +1,6 @@
 'use client'
 
+import { displayDate } from '@/lib/foundation/display-date'
 import { useMemo, useState, type ReactNode } from 'react'
 import { prepareEvaluation, evaluateCreator, explainEvaluation, formatNumber as number, type Evaluation } from '@/lib/creator-evaluation/model'
 import { workedEvaluation } from '@/lib/creator-evaluation/example'
@@ -18,7 +19,7 @@ function Evidence({model:m,completed}:{model:Evaluation;completed?:Props['comple
     <div className="b05-grid">
       <Dimension title="Typical content performance">{group('Content performance')}
         {m.content.map(c=><p key={c.format+c.metric+c.scope+c.zone}><strong>{number(c.stats.median!)} median {c.metric}</strong> · {c.stats.n} selected {c.format} posts
-          <small>Seven days after publication · {c.scope} · {c.start} to {c.end} · {c.zone}</small>
+          <small>Seven days after publication · {c.scope} · {displayDate(c.start)} to {displayDate(c.end)} · {c.zone}</small>
           {c.stats.iqr!==null && <small>Middle half of observations {number(c.stats.q1!)}–{number(c.stats.q3!)}</small>}</p>)}
         {!group('Content performance').length&&!m.content.length&&<p>Comparable fixed-age content measurements are unavailable.</p>}</Dimension>
       <Dimension title="Engagement">{m.composition.map(c=><p key={c.period}><strong>Reported interaction mix</strong><small>{c.parts.map(p=>p.label+' '+percent(p.share)).join(', ')} of these shared components. {c.context}</small></p>)}{group('Analytics').filter(el=>el.key!=='followers'&&el.key!=='completedCollaborations')}
@@ -29,7 +30,7 @@ function Evidence({model:m,completed}:{model:Evaluation;completed?:Props['comple
         <p>{c.stats.unusual===null?'Too little variation or evidence to assess unusual values.':c.stats.unusual+' unusual observations retained in the sample.'}</p></div>) : <p>At least three comparable shared posts are needed to describe variation.</p>}</Dimension>
       <Dimension title="Historical growth">{group('Growth')}{m.measurements.filter(r=>r.key==='followers').map(r=><p key={r.key}>{number(r.value)} followers · {r.context}</p>)}
         {m.growth ? <p><strong>{number(m.growth.change)} followers</strong> across {m.growth.n} dated readings{m.growth.relative!==null?' ('+percent(m.growth.relative)+')':''}.
-          <small>{m.growth.start} to {m.growth.end}. Average {number(m.growth.perDay)} per day{m.growth.slope!==null?', robust trend '+number(m.growth.slope)+' followers per day':''}.</small></p> : <p>A dated follower series is unavailable for trend estimation.</p>}</Dimension>
+          <small>{displayDate(m.growth.start)} to {displayDate(m.growth.end)}. Average {number(m.growth.perDay)} per day{m.growth.slope!==null?', robust trend '+number(m.growth.slope)+' followers per day':''}.</small></p> : <p>A dated follower series is unavailable for trend estimation.</p>}</Dimension>
       <Dimension title="Audience composition">{m.audience.length ? m.audience.map(a=><div key={a.key}><strong>{a.label}</strong><small>{a.context}</small>
         <ul className="b05-bars">{a.partition.segments.map(s=><li key={s.label}><span>{s.label}</span><strong>{percent(s.share)}</strong><meter min={0} max={1} value={s.share} aria-label={s.label+' share'}/></li>)}</ul>
         <p>{a.partition.complete?'Effective category count '+number(a.partition.effective!)+'.':'Unreported share '+percent(a.partition.unreported)+'.'}</p></div>) : <p>No shared aggregate audience distribution.</p>}
@@ -42,7 +43,7 @@ function Evidence({model:m,completed}:{model:Evaluation;completed?:Props['comple
         <small>The due-date measure includes mandatory deliverables after their deadline. Responsibility for delays is unknown.</small></> : <p>No mandatory deliverables have passed their due date in this workspace. Early completions are counted separately.</p>}</Dimension>
       <Dimension title="Comparable creators">{m.measurements.some(r=>r.benchmark) ? m.measurements.filter(r=>r.benchmark).map(r=><p key={r.key}><strong>{number(r.benchmark!.percentile)} percentile rank (0–100)</strong> · {r.label}
         <small>{r.benchmark!.n} comparable CCB creators, including this profile. {r.context}.</small></p>) : <p>Benchmark unavailable. At least ten distinct CCB creators must share the same measurement and period.</p>}</Dimension>
-      <Dimension title="Evidence and booking"><p>Evaluated for {m.asOf}. {m.measurements.length} qualified account or format measurements and {m.audience.length} audience partitions.</p>
+      <Dimension title="Evidence and booking"><p>Evaluated for {displayDate(m.asOf)}. {m.measurements.length} qualified account or format measurements and {m.audience.length} audience partitions.</p>
         <small>Prices and future booking capacity require separate confirmation.</small></Dimension>
     </div>
   </>

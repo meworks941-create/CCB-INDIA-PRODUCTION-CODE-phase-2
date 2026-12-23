@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import ts from 'typescript'
+import {reportedLeaders} from '../lib/foundation/reported-groups.ts'
 import * as controls from '../lib/portfolio-sharing-controls.ts'
 import * as input from '../lib/foundation/social-input.ts'
 import * as review from '../lib/foundation/joint-review.ts'
@@ -24,14 +25,16 @@ function simulate(options={}){
    serverAuth:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'session',user:{id:'actor'}}}})}})},
   '@/lib/foundation/reader':{workspacePool:()=>null,withWorkspaceReader:(_,subject,read)=>read({
    query:async(sql,args)=>{
+    if(sql.includes('f70_preferences')&&options.missing)throw Object.assign(Error(),{code:'42883'})
     if(sql.includes('f69_preview')){
      assert.deepEqual(args,[owner])
      if(options.evidenceError)throw Error('unavailable')
-     return {rows:[{insights:options.evidence??null,as_of:new Date()}]}
+     return {rows:[{insights:options.evidence??null,as_of:new Date(),reported:sql.includes('f70_preview')&&options.reported}]}
     }
-    assert.match(sql,/f69_preferences/);assert.deepEqual(args,[owner]);return {rows:[{settings:data}]}}
+    assert.match(sql,/f69_preferences/);assert.deepEqual(args,[owner]);return {rows:[{settings:data,
+     pilot_settings:sql.includes('f70_preferences')&&options.pilot?{...data,notice:controls.reportedVersion,review:'a'.repeat(64),...options.pilot}:null}]}}
   })},
-  '@/lib/foundation/internal-directory.server':{internalRequestIssue:async()=>options.issue??null,internalEnabled:async()=>!options.paused},
+  '@/lib/foundation/internal-directory.server':{reportedLeaders,internalRequestIssue:async()=>options.issue??null,internalEnabled:async()=>!options.paused},
   '@/lib/foundation/internal-insights':{projectedInsights:raw=>({insights:raw})},
   '@/lib/foundation/joint-review':review,'@/lib/foundation/internal-policy':policy,
   '@/lib/foundation/profile.server':{identityTransaction:(subject,write)=>write({query:async(sql,args)=>{
@@ -52,7 +55,7 @@ function simulate(options={}){
   const form=new FormData()
   const status=await read()
   if(!status.ok)return status
-  for(const [key,value] of Object.entries({workspace:owner,state:status.settings.state,notice:controls.preferenceVersion,intent:'save',...fields}))form.set(key,value)
+  for(const [key,value] of Object.entries({workspace:owner,state:status.settings.state,notice:status.settings.reportedNotice??controls.preferenceVersion,intent:'save',...fields}))form.set(key,value)
   if(duplicate)form.append(duplicate,'on')
   return api.saveAnalytics(form)
  }}
@@ -144,4 +147,52 @@ test('A missing same-origin attestation, another deployment or a signed-out acto
   assert.equal((await submit({intent:'performance'})).ok,false)
   assert.equal(writes.length,0)
  }
+})
+test('70A binds an explicit My Audience Save to its SQL proof and keeps all opt-outs on 69',async t=>{
+ for(const key of ['CCB_F05_INTERNAL_DIRECTORY_69','CCB_F05_AUDIENCE_70A']){
+  const old=process.env[key]
+  t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old})
+  process.env[key]='1'
+ }
+ const data={authorized:choices(true,true),proposed:choices(true,true),effective:choices(true,true),
+  status:'authorized',expires:new Date(Date.now()+60000).toISOString()}
+ const reported={policy:controls.reportedVersion,labels:{age:'25-34'},validUntil:new Date(Date.now()+20000).toISOString()}
+ const {read,writes,submit}=simulate({data,pilot:{},reported})
+ const {settings}=await read()
+ assert.equal(settings.reportedNotice,controls.reportedVersion)
+ assert.equal(settings.available.audience,true)
+ assert.doesNotMatch(JSON.stringify(settings),/25-34|a{64}|b{64}/)
+ assert.equal(writes.length,0)
+ assert.throws(()=>review.openSettings(settings.state,scope,controls.preferenceVersion))
+ assert.throws(()=>review.openSettings(settings.state,{...scope,session:'other'},controls.reportedVersion))
+ assert.equal((await submit({...selection,notice:controls.preferenceVersion})).ok,false)
+ assert.equal(writes.length,0)
+ for(const performance of ['on','off']){
+  assert.ok((await submit({performance,audience:'on'})).ok)
+  assert.match(writes.at(-1).sql,/f70_save/)
+  assert.equal(writes.at(-1).args[3],controls.reportedVersion)
+  assert.deepEqual(writes.at(-1).args.slice(5),['a'.repeat(64),performance==='on',true])
+ }
+ assert.ok((await submit({performance:'on',audience:'off'})).ok)
+ assert.match(writes.at(-1).sql,/f69_save/)
+ assert.equal(writes.at(-1).args[5],'b'.repeat(64))
+ for(const intent of ['audience','performance','all']){
+  assert.ok((await submit({intent})).ok)
+  assert.match(writes.at(-1).sql,/f69_withdraw/)
+ }
+ assert.equal(writes.length,6)
+ for(const options of [{},{pilot:{review:'invalid'}},{pilot:{revision:'99'}},{pilot:{},missing:true},{pilot:{},denied:'Audience Intelligence'}]){
+  const plain=simulate(options)
+  const result=await plain.read()
+  assert.equal(result.ok,true)
+  assert.equal(result.settings.reportedNotice,undefined)
+  assert.equal((await plain.submit({...selection,notice:controls.reportedVersion})).ok,false)
+  assert.equal(plain.writes.length,0)
+ }
+ process.env.CCB_F05_AUDIENCE_70A='0'
+ assert.equal((await read()).settings.reportedNotice,undefined)
+ assert.equal((await submit({...selection,state:settings.state,notice:controls.reportedVersion})).ok,false)
+ assert.equal(writes.length,6)
+ assert.ok((await submit({intent:'audience',state:settings.state,notice:controls.reportedVersion})).ok)
+ assert.match(writes.at(-1).sql,/f69_withdraw/)
 })

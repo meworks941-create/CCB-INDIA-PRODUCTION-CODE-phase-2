@@ -241,7 +241,7 @@ function PlanView({ a, prefs, onChange }: { a: PublishingAnalysis; prefs: Schedu
     <div className={css.days} role="group" aria-label="Days you can post"><span>Days you can post</span>{weekdayShort.map((d, i) => <label key={d} className={css.dayChip}>
       <input type="checkbox" checked={prefs.availableDays.includes(i)} aria-label={weekdayLabels[i]}
         onChange={e => { const next = e.target.checked ? [...prefs.availableDays, i] : prefs.availableDays.filter(x => x !== i); if (next.length) set('availableDays', next.sort((x, y) => x - y)) }} /><span>{d}</span></label>)}</div>
-    {p.state !== 'available' ? <p className="ix-note" role="status">A weekly plan appears once at least one time has enough audience activity or post history behind it.</p> : <>
+    {p.state !== 'available' ? <p className="ix-note" role="status">A weekly plan needs a supported local posting time that fits your preferences.</p> : <>
       <ul className={css.week} aria-label={'Suggested weekly plan, times in ' + a.zone}>{weekdayShort.map((d, i) => { const off = !a.prefs.availableDays.includes(i), posts = p.posts.filter(x => x.weekday === i)
         return <li key={d} className={css.weekDay + (off ? ' ' + css.off : '')}><span>{d}</span>
           {posts.map(x => <div key={x.at} className={css.chip}><strong>{slotLabel(x.startMinutes)}</strong><em>{tagFor(x.evidence)}</em></div>)}
@@ -264,7 +264,7 @@ function toItems(list: readonly PublishingInsight[], a: PublishingAnalysis, show
   return list.filter(i => i.id !== 'no-recommendation' && (showTimezone || i.id !== 'timezone-unverified')).map((i): InsightItem => {
     switch (i.id) {
       case 'timezone-unverified': return { id: i.id, kind: 'gap', title: 'Your activity data has no confirmed timezone', body: 'Activity is reported in its source\u2019s own hours. Without a confirmed timezone those hours can\u2019t be converted to your local time, so we don\u2019t suggest local times from them.',
-        action: 'Confirm the timezone of your activity data, or reconnect your account so it is recorded automatically.' }
+        action: 'Check the source time zone before using these hours to schedule posts.' }
       case 'activity-window': { const w = win[0]
         return { id: i.id, kind: 'context', title: 'Followers are most active ' + slotLabel(w.start * 60 + a.phase, w.length) + (w.crossesMidnight ? ', across midnight' : ''),
           body: 'This is the busiest stretch of your day' + (win[1] ? ', followed by ' + slotLabel(win[1].start * 60 + a.phase, win[1].length) : '') + '. Busy times are a good starting point, but they don\u2019t guarantee better results.',
@@ -348,6 +348,11 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
   const hasActivity = act.state === 'available', hasPosts = a.posts.length > 0, hasFreq = f.state === 'available'
   const grid=live?.online
   const reported=!hasActivity&&grid?.peak
+  // The provider reports clock bins without an offset. Never schedule from them.
+  const trial = reported && grid && reported.days > 1 && (reported.average ?? 0) > 0 &&
+    grid.hours.some(h => h.days === reported.days && h.average !== null && h.average < reported.average!) &&
+    grid.hours.every(h => h.hour === reported.hour || h.average !== reported.average)
+    ? String(reported.hour).padStart(2,'0')+':00–'+String((reported.hour+1)%24).padStart(2,'0')+':00' : null
   const nothing = !reported && !hasActivity && !hasPosts && !hasFreq
   const flat = act.windows?.flat ?? false
   const best = rec.primary ?? rec.alternatives[0] ?? rec.experimental[0] ?? null
@@ -370,15 +375,16 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
       : flat ? 'Your followers are online fairly evenly through the day, and no posting time has clearly beaten the others.'
       : 'There isn\u2019t enough audience activity or post history yet to favour one time.'
     next = nothing ? 'Recommendations appear automatically once hourly follower activity and post publishing times are recorded for your account.'
-      : hasActivity && !local ? 'Confirm the timezone of your activity data, or reconnect your account so it is recorded automatically.'
+      : hasActivity && !local ? 'Check the source time zone before using these hours to schedule posts.'
       : flat ? 'Post at times that suit your routine, and compare how posts do across them.' : 'Keep posting at a few different times. We\u2019ll compare them as your history builds.'
   }
 
   const peak = act.raw.reduce<number | null>((b, v, h) => v !== null && (b === null || v > act.raw[b]!) ? h : b, null)
-  if(reported&&!rec.primary){
-    title='Peak follower activity · Reported hour '+reported.hour
+  if(reported&&!best){
+    tone='neutral'
+    title=trial ? 'Try posting at '+trial+' in reported hours' : 'Follower activity · Reported hour '+reported.hour
     why='Highest average across '+reported.days+' measured days. The provider time zone is unverified.'
-    next='Compare future posts after confirming the time zone. Follower activity alone does not measure post performance.'
+    next=trial ? 'Confirm the source time zone before scheduling. Compare similar posts inside and outside this hour.' : 'There is no clear, comparable peak yet. Keep monitoring reported activity.'
   }
   const shown = best && best.n ? best : null
   const metrics: MetricItem[] = [
@@ -403,7 +409,7 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
   return <div className="ix-root" aria-label="Publishing intelligence">
     <Headline tone={tone} label="Posting intelligence" controls={controls} example={!!source} title={title} why={why} next={next} />
     <div className={css.context}>
-      <p><Clock3 size={15} aria-hidden="true" /><span>All times are in <strong>{zoneText}</strong>{hasActivity && !local ? '. Audience activity is shown in the hours it was reported in, because its timezone is unknown' : ''}.</span></p>
+      <p><Clock3 size={15} aria-hidden="true" /><span>Planning time zone · <strong>{zoneText}</strong>{reported || (hasActivity && !local) ? '. Follower activity stays in reported hours because its time zone is unknown.' : ''}</span></p>
       <p><Target size={15} aria-hidden="true" /><span><strong>{goal.label}:</strong> {goal.meaning}</span></p>
       <p><CalendarClock size={15} aria-hidden="true" /><span>Each post is measured over its <strong>{basisText[String(basis)].toLowerCase()}</strong>{basis === 'lifetime' ? <span className={css.caution}>. Older posts have had longer to collect results, so &ldquo;First 7 days&rdquo; gives a fairer comparison.</span> : ', so older and newer posts are compared fairly.'}</span></p>
       <p className={css.quiet}><Info size={15} aria-hidden="true" /><span>Suggestions only. Nothing is scheduled or published.</span></p>
@@ -434,7 +440,7 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
            </div>)}</div></> : <EmptyState compact title="No audience activity for this period" body="We don&rsquo;t have hourly follower activity for these days, so this chart is empty rather than estimated." />}
         </Section>
         <Section id="pub-windows" title="Your posting windows" subtitle="Your best-supported times, plus alternatives and times worth testing.">
-          <Windows a={a} />
+          {reported && !best ? <p>{trial ? 'Test '+trial+' in the source time zone. This is an activity peak, not a proven local posting time.' : 'A local posting window needs comparable post results or activity with a verified time zone.'}</p> : <Windows a={a} />}
         </Section>
       </div>
       {hasActivity && act.weekly?.state === 'available' && <Section id="pub-weekly" title="Activity by day and hour" subtitle={'Darker squares mean more followers online' + (local ? ' (' + a.zone + ').' : ', in reported hours.')}>
@@ -458,7 +464,7 @@ export function PublishingIntelligence({ period, onPeriod, persist }: { persist?
       </Section>
     </>}
 
-    <Section id="pub-plan" title="Suggested weekly plan" subtitle={'Set your preferences and we\u2019ll suggest times that fit them. All times in ' + a.zone + '.'}>
+    <Section id="pub-plan" title="Suggested weekly plan" subtitle={'Planning preferences use ' + a.zone + '.'}>
       <PlanView a={a} prefs={prefs} onChange={updatePrefs} />
       {live&&persist&&<button className="small-button primary" onClick={()=>persist({...prefs,objective})}>Save planning preferences</button>}
     </Section>

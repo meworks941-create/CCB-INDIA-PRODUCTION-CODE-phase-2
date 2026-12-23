@@ -17,8 +17,10 @@ function setup({signedIn=true, mapped=true, eligible=true, production=false, fai
   const db = {
     async query(sql,params){
       events.push(sql)
-      if(sql.includes('app_accounts'))return {rows:mapped?[{id:subject}]:[]}
-      if(sql.includes('list_my_workspaces'))return {rows:[row]}
+      if(sql.includes('app_accounts')){
+        assert.match(sql,/list_my_workspaces/)
+        return {rows:mapped?[{...row,account_id:subject}]:[]}
+      }
       if(sql.includes('get_workspace_access'))return {rows:[{eligible}]}
       if(sql.includes('professional_profiles'))return {rows:[]}
       if(sql.includes('request.jwt.claim.sub'))assert.equal(params[0],subject)
@@ -28,7 +30,10 @@ function setup({signedIn=true, mapped=true, eligible=true, production=false, fai
   }
   const modules={
     'server-only':{},
-    './auth.server':{verifiedSubject:async()=>signedIn?{subject}:null},
+    './auth.server':{verifiedSubject:async()=>{
+      if(failure==='auth')throw Error('Session verification unavailable')
+      return signedIn?{subject}:null
+    }},
     '../finance/access':{internalRuntime},
     './workspace-navigation':{authenticatedPage:()=> 'Overview'},
     '../instagram/access':{
@@ -66,9 +71,17 @@ test('Workspace session and membership checks precede any entitlement or profile
   assert.equal(result.state,'ready')
   assert.equal(result.context.current.participant_id,participant)
   assert.equal(result.context.page,'Overview')
+  assert.equal('account_id' in result.context.choices[0],false)
+  assert.equal(preview.events.filter(q=>q.includes('app_accounts')||q.includes('list_my_workspaces')).length,1)
   assert.ok(preview.events.includes('begin isolation level repeatable read read only; set local role ccb_workspace_runtime'))
   assert.ok(preview.events.includes('entitlements'))
   assert.equal(preview.events.filter(s=>s.includes('list_my_workspaces')).length,1)
+})
+
+test('An unreachable auth service can reconnect but never grants access or reads workspace data',async()=>{
+ const fixture=setup({failure:'auth'})
+ assert.deepEqual(await fixture.resolve(),{state:'unavailable',reconnect:true})
+ assert.equal(fixture.events.length,0)
 })
 
 test('A lost workspace connection gets a fresh authorized snapshot once, denials never retry',async()=>{
@@ -111,14 +124,15 @@ test('Live updates recheck a pool timeout without opening a channel before a pos
   const route=ts.transpileModule(readFileSync('app/social/live/route.ts','utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
   }).outputText
-  for(const [failure,status,attempts] of [['first',403,2],['timeout',200,2],['denied',403,1],['42501',503,1]]){
+  for(const [failure,status,attempts] of [['network',200,0],['invalid',401,0],['first',403,2],['timeout',200,2],['denied',403,1],['42501',503,1]]){
     let calls=0
     const logs=[],out={}
     const modules={
       '@supabase/supabase-js':{createClient:()=>assert.fail('private channel opened')},
       '@/lib/foundation/auth.server':{serverAuth:async()=>({auth:{
         getSession:async()=>({data:{session:{access_token:'fixture'}}}),
-        getUser:async()=>({data:{user:{id:subject,email_confirmed_at:'confirmed'}}})
+        getUser:async()=>failure==='network'?{error:{name:'AuthRetryableFetchError'},data:{user:null}}:
+          failure==='invalid'?{error:{status:401},data:{user:null}}:{data:{user:{id:subject,email_confirmed_at:'confirmed'}}}
       }})},
       '@/lib/foundation/access':{isUuid:value=>value===participant},
       '@/lib/foundation/reader':{reason,transient,workspacePool:()=>({}),

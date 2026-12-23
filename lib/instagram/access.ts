@@ -14,6 +14,9 @@ export function permits(access:Access|undefined,page:string,config?:Configuratio
 }
 export async function accessFor(db:pg.PoolClient,workspace:string):Promise<Access>{
  const source:DatabaseScope=(await db.query('select ccb_private.p12_scope($1) as data',[workspace])).rows[0]?.data
+ return checkedAccess(source,workspace)
+}
+export function checkedAccess(source:DatabaseScope|undefined,workspace:string):Access{
  if(!source||source.owner!==workspace||!internalRuntime(process.env))throw Error('Unavailable workspace')
  return {source,kind:source.kind,eligible:true,internal_test_access:source.internal,simulated_paid_coverage:source.status==='active'||source.status==='scheduled-cancellation'}
 }

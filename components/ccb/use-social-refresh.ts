@@ -1,61 +1,142 @@
 'use client'
 import {useCallback,useEffect,useState} from 'react'
 
-// One authenticated invalidation stream per workspace in this document.
-const streams=new Map<string,{stream:EventSource;refs:number;ready:boolean}>()
-function subscribeChanges(workspace:string){
- const active=streams.get(workspace)
- if(active){active.refs++;return active}
- const entry={stream:new EventSource('/social/live?participant='+encodeURIComponent(workspace)),refs:1,ready:false}
- const invalidate=()=>window.dispatchEvent(new CustomEvent('ccb:permissions-changed',{detail:workspace}))
- entry.stream.addEventListener('invalidate',invalidate)
- entry.stream.addEventListener('denied',invalidate)
- entry.stream.addEventListener('ready',()=>{entry.ready=true})
- entry.stream.addEventListener('error',()=>{entry.ready=false})
- entry.stream.addEventListener('denied',()=>{entry.ready=false;entry.stream.close();streams.delete(workspace)})
- streams.set(workspace,entry)
- return entry
+// Leave room for the measured 5s renewal tail before the bell's 29s
+// poll. This schedules a read only. The separate hard cutoff never moves.
+export function directoryRenewalDelay(remaining:number,elapsed:number){
+ const lead=Math.min(14000,Math.max(7000,elapsed+2000))
+ // An expiring grant cannot be prolonged by polling every second.
+ if(remaining+elapsed<=lead||remaining<=2000)return null
+ return Math.max(1000,remaining-lead)
 }
+
+// One stream, lifecycle and wake-up timer per visible workspace. No user data
+// is retained here. A zero interval means the reader owns its own deadline.
+type Subscriber={
+ interval:number
+ pending?:{current:boolean}
+ due:number
+ last:number
+ refresh:()=>void
+ connected:(online:boolean)=>void
+}
+const streams=new Map<string,ReturnType<typeof coordinator>>()
+function coordinator(workspace:string){
+ const readers=new Set<Subscriber>()
+ let source:EventSource|undefined
+ let timer:ReturnType<typeof setTimeout>|undefined
+ let ready=false,closed=false,failures=0
+ let dirty=false
+ function pause(){
+  clearTimeout(timer)
+  dirty=false
+  const stream=source
+  source=undefined
+  stream?.close()
+  ready=false
+ }
+ function schedule(){
+  clearTimeout(timer)
+  if(document.hidden||!readers.size||closed)return
+  const next=Math.min(...Array.from(readers,r=>r.due))
+  if(!Number.isFinite(next))return
+  timer=setTimeout(()=>{
+   if(document.hidden||closed)return
+   const now=Date.now()
+   if(!ready&&!dirty)failures=Math.min(4,failures+1)
+   for(const r of readers){
+    if(now<r.due)continue
+    if(!r.pending?.current||dirty)r.refresh()
+    r.last=now
+    r.due=now+delay(r)
+   }
+   dirty=false
+   schedule()
+  },Math.max(0,next-Date.now()))
+ }
+ function delay(r:Subscriber){
+  if(!r.interval)return Infinity
+  return ready?r.interval:Math.min(r.interval,7000*2**Math.min(failures,4))
+ }
+ function wake(){
+  if(document.hidden||closed)return
+  for(const r of readers)r.due=Math.min(r.due,Date.now()+180)
+  dirty=true
+  schedule()
+ }
+ function open(){
+  if(source||document.hidden||closed||!readers.size)return
+  const stream=new EventSource('/social/live?participant='+encodeURIComponent(workspace))
+  source=stream
+  function state(online:boolean){
+   if(source!==stream)return
+   ready=online
+   if(online)failures=0
+   else failures=Math.min(4,failures+1)
+   for(const r of readers){
+    if(r.interval)r.connected(online)
+    // Reconnects must not postpone an existing refresh or start a second
+    // directory renewal. The stream carries invalidations, never analytics.
+    if(!dirty&&r.interval)r.due=r.last+delay(r)
+   }
+   schedule()
+  }
+  stream.addEventListener('ready',()=>state(true))
+  stream.addEventListener('error',()=>state(false))
+  function invalidate(){
+   if(source!==stream)return
+   window.dispatchEvent(new CustomEvent('ccb:permissions-changed',{detail:workspace}))
+   wake()
+  }
+  stream.addEventListener('invalidate',invalidate)
+  stream.addEventListener('denied',()=>{
+   if(source!==stream)return
+   invalidate()
+   pause()
+   for(const r of readers){r.connected(false);r.refresh();r.last=Date.now();r.due=r.last+delay(r)}
+   dirty=false
+   schedule()
+  })
+ }
+ function visibility(){
+  if(document.hidden){pause();return}
+  open();wake()
+ }
+ function restore(e:PageTransitionEvent){if(e.persisted)visibility()}
+ document.addEventListener('visibilitychange',visibility)
+ window.addEventListener('pagehide',pause)
+ window.addEventListener('pageshow',restore)
+ window.addEventListener('online',visibility)
+ return {subscribe(r:Subscriber){
+  readers.add(r)
+  r.last=Date.now()
+  r.due=r.last+delay(r)
+  if(r.interval)r.connected(ready)
+  open();schedule()
+  return ()=>{
+   readers.delete(r)
+   schedule()
+   if(!readers.size)queueMicrotask(()=>{
+    if(readers.size)return
+    closed=true;pause()
+    document.removeEventListener('visibilitychange',visibility)
+    window.removeEventListener('pagehide',pause)
+    window.removeEventListener('pageshow',restore)
+    window.removeEventListener('online',visibility)
+    streams.delete(workspace)
+   })
+  }
+ }}
+}
+
 export function useSocialRefresh(workspace:string,pending?:{current:boolean},intervalMs=25_000){
  const [version,refresh]=useState(0)
  const [connected,setConnected]=useState(false)
- useEffect(()=>{
-  let timer:ReturnType<typeof setTimeout>|undefined
-  let online=false
-  function update(){
-   if(timer || document.visibilityState==='hidden')return
-   timer=setTimeout(()=>{timer=undefined;refresh(value=>value+1)},180)
-  }
-  const entry=subscribeChanges(workspace),stream=entry.stream
-  // Initial data is fetched on mount. Only reconnects may have missed changes.
-  let interrupted=false
-  const ready=()=>{online=true;setConnected(true);if(interrupted)update();interrupted=false}
-  const offline=()=>{interrupted=true;online=false;setConnected(false)}
-  const denied=()=>{offline();refresh(value=>value+1)}
-  if(entry.ready)ready()
-  stream.addEventListener('ready',ready)
-  stream.addEventListener('invalidate',update)
-  stream.addEventListener('denied',denied)
-  stream.addEventListener('error',offline)
-  // A periodic tick must not cancel and duplicate an already-running read.
-  // Permission events, restoration and explicit refresh still take priority.
-  const poll=setInterval(()=>{if(!online&&!pending?.current)update()},7000)
-  // Keep the inbox badge poll out of phase with the directory and settings
-  // transactions. Events and foreground checks still invalidate immediately.
-  const reauthorize=setInterval(()=>{if(online&&!pending?.current)update()},intervalMs)
-  document.addEventListener('visibilitychange',update)
-  window.addEventListener('online',update)
-  return ()=>{
-   stream.removeEventListener('ready',ready)
-   stream.removeEventListener('invalidate',update)
-   stream.removeEventListener('denied',denied)
-   stream.removeEventListener('error',offline)
-   if(--entry.refs===0)queueMicrotask(()=>{if(!entry.refs){stream.close();if(streams.get(workspace)===entry)streams.delete(workspace)}})
-   clearInterval(poll);clearInterval(reauthorize);clearTimeout(timer)
-   document.removeEventListener('visibilitychange',update)
-   window.removeEventListener('online',update)
-  }
- },[workspace,pending,intervalMs])
  const request=useCallback(()=>refresh(value=>value+1),[])
+ useEffect(()=>{
+  let entry=streams.get(workspace)
+  if(!entry){entry=coordinator(workspace);streams.set(workspace,entry)}
+  return entry.subscribe({interval:intervalMs,pending,due:0,last:0,refresh:request,connected:setConnected})
+ },[workspace,pending,intervalMs,request])
  return {version,connected,refresh:request}
 }

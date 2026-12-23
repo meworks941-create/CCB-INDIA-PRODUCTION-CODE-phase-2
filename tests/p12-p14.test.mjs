@@ -6,7 +6,8 @@ import {developmentConfiguration,plans} from '../lib/entitlements/catalog.ts'
 import {resolveEffectivePlan} from '../lib/entitlements/engine.ts'
 import {verifyDelivery} from '../lib/finance/controlled.ts'
 import {offers,boundary,toPaise} from '../lib/billing/offers.ts'
-import {allocate,campaignFixturePolicy} from '../lib/campaign-payments/policy.ts'
+import {campaignFixturePolicy} from './fixtures/legacy-commission.mjs'
+import {allocate} from '../lib/campaign-payments/policy.ts'
 import {refundAdjustment} from '../lib/financial-admin/allocation.ts'
 const base={kind:'brand',owner:'org',manage:true,internal:true,status:'free',plan:'brand-free',revision:1,start:null,end:null,now:'2026-02-28T00:00:00Z',policy:'e07.1-internal'}
 const active={...base,status:'active',plan:'brand-pro',start:base.now,end:'2026-03-31T00:00:00Z'}

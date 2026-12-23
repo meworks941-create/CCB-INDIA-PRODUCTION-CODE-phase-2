@@ -4,6 +4,7 @@ import {analyzeContent,prepareContent} from '../content-intelligence/engine.ts'
 import {analyzeEngagement} from '../engagement/engine.ts'
 import {contentInsights} from '../content-intelligence/insights.ts'
 import {summarizeComparison} from '../content-experiments/analysis.ts'
+import type {Period} from '../growth/contracts.ts'
 import type {Prepared,Connected} from './prepare.ts'
 
 // An IST account total is a snapshot of an exact completed window. The prior
@@ -37,15 +38,21 @@ export function plannerEvidence(input:Prepared,today:string){
 export function dashboardInsights(input:Prepared,today:string){
  const options={period:30,basis:'lifetime',objective:'views',definition:'reach',asOf:today} as const
  const content=analyzeContent(prepareContent(input.content,today),options)
- const asOf=reportAsOf(input,today)
- const analysis=analyzeEngagement(input.engagement,{...options,asOf})
+ return {...overviewPerformance(input,today,30),insights:content?.status==='available'?contentInsights(content,'views').slice(0,3):[]}
+}
+
+// Account windows use C03 exact measurements. Never sum daily reach or
+// substitute the 30-day total when a different window is selected.
+export function overviewPerformance(input:Prepared,today:string,period:Period){
+ const asOf=reportAsOf(input,today,period)
+ const analysis=analyzeEngagement(input.engagement,{period,basis:'lifetime',definition:'reach',asOf})
  const account=analysis.periodComparison.current
  const metrics:Record<string,{value:number|null;note:string}>={
   Followers:{value:input.followers,note:'Latest observed balance'}
  }
  for(const [label,value] of Object.entries({Views:account?.values.views?.value,Reach:account?.values.reach?.value,
    Interactions:account?.interactions.value,'Profile visits':account?.values.profileVisits?.value,'Engagement rate':account?.intensity.value})){
-  metrics[label]={value:value??null,note:'Account \u00b7 30 completed days'}
+  metrics[label]={value:value??null,note:'Account · '+period+' completed days'}
  }
  // C03 has already checked compatible periods and rate denominators.
  const {changes}=analysis.periodComparison
@@ -53,7 +60,7 @@ export function dashboardInsights(input:Prepared,today:string){
   {label:'Views',change:changes.views},{label:'Reach',change:changes.reach},
   {label:'Profile visits',change:changes.profileVisits},{label:'Interactions',change:changes.totalInteractions},{label:'Engagement rate',change:changes.intensity}
  ].flatMap(({label,change})=>change&&metrics[label]?.value===change.current?[{label,...change}]:[])
- return {asOf:account?asOf:null,metrics,comparisons,insights:content?.status==='available'?contentInsights(content,'views').slice(0,3):[]}
+ return {asOf:account?asOf:null,metrics,comparisons}
 }
 
 export function compareAssignments(experiment:Connected['experiments'][number],media:ReadonlyMap<string,Connected['media'][number]>){

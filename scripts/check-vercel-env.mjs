@@ -5,6 +5,11 @@ import { databaseConfig, webConfigurationIssues } from '../lib/foundation/config
 if (process.env.VERCEL === '1' || process.env.VERCEL_ENV) {
   const issues = webConfigurationIssues(process.env)
   const env = process.env
+  const reported = env.CCB_F05_AUDIENCE_70A
+  if (reported && reported !== '0' && (reported !== '1' || env.VERCEL_ENV !== 'preview' ||
+      env.VERCEL_GIT_COMMIT_REF !== 'internal-preview' || env.CCB_F05_INTERNAL_DIRECTORY_69 !== '1')) {
+    issues.push('CCB_F05_AUDIENCE_70A (leave off unless approved for the protected internal-preview directory)')
+  }
   if (env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'internal-preview') {
     if (env.VERCEL !== '1') issues.push('VERCEL')
     if (env.CCB_ENVIRONMENT !== 'internal_test') issues.push('CCB_ENVIRONMENT')

@@ -5,10 +5,10 @@ import {withWorkspaceReader,workspacePool} from '@/lib/foundation/reader'
 import {identityTransaction} from '@/lib/foundation/profile.server'
 import {requiredId} from '@/lib/foundation/social-input'
 import {requireFeature,permits} from '@/lib/instagram/access'
-import {internalRequestIssue,internalEnabled} from '@/lib/foundation/internal-directory.server'
-import {reviewedCatalog} from '@/lib/foundation/internal-policy'
+import {internalRequestIssue,internalEnabled,reportedLeaders} from '@/lib/foundation/internal-directory.server'
+import {reviewedCatalog,reportedEnabled} from '@/lib/foundation/internal-policy'
 import {issueSettings,openSettings} from '@/lib/foundation/joint-review'
-import {preferenceIntent} from '@/lib/portfolio-sharing-controls'
+import {preferenceIntent,reportedVersion} from '@/lib/portfolio-sharing-controls'
 
 async function context(workspace:unknown){
  const owner=requiredId(workspace)
@@ -36,10 +36,12 @@ function message(error:unknown){
 export async function analyticsSettings(workspace:string){
  try{
   const scope=await context(workspace)
-  const settings=await withWorkspaceReader(workspacePool(),scope.subject,async db=>{
+  const read=(pilot:boolean)=>withWorkspaceReader(workspacePool(),scope.subject,async db=>{
    // The SQL owner check remains usable even if plan or Instagram eligibility lapses.
    const started=Date.now()
-   const data=(await db.query('select ccb_private.f69_preferences($1) as settings',[scope.owner])).rows[0]?.settings
+   const extra=pilot?',ccb_private.f70_preferences($1) as pilot_settings':''
+   const {settings:data,pilot_settings}=(await db.query(
+    'select ccb_private.f69_preferences($1) as settings'+extra,[scope.owner])).rows[0]
    let enabled=false
    let previewAccess:Awaited<ReturnType<typeof requireFeature>>|null=null
    if(data?.enabled&&reviewedCatalog()){
@@ -47,22 +49,32 @@ export async function analyticsSettings(workspace:string){
     if(access&&permits(access,'View as Brand')&&permits(access,'Overview'))previewAccess=access
     enabled=!!access&&access.kind==='creator'&&access.source?.owner===scope.owner&&await internalEnabled(db,access)
    }
-   const settings=issueSettings(data,scope,enabled,started)
+   const eligible=pilot&&enabled&&previewAccess&&permits(previewAccess,'Audience Intelligence')
+   const settings=issueSettings(data,scope,enabled,started,eligible?pilot_settings:undefined)
    if(previewAccess&&(settings.effective.performance||settings.effective.audience)){
     // Check the same approved projection as View as Brand. A failed evidence
     // read must never prevent the owner from withdrawing an existing grant.
-    const begin=Date.now()
+    const begin=Date.now(),clock=performance.now()
+    const labels=eligible&&settings.effective.audience&&settings.reportedNotice
     try{
-     const row=(await db.query("select ccb_private.f69_preview($1,'profile') as insights,statement_timestamp() as as_of",[scope.owner])).rows[0]
+     const row=(await db.query("select ccb_private.f69_preview($1,'profile') as insights,statement_timestamp() as as_of"+
+      (labels?",ccb_private.f70_preview($1,'profile') as reported":''),[scope.owner])).rows[0]
      const parsed=projectedInsights(row.insights,'profile',row.as_of,begin).insights
+     const reported=labels&&reportedLeaders(row.reported,row.as_of,clock)
      settings.available=row.insights!=null&&!parsed?null:{
       performance:!!parsed?.performance.length&&permits(previewAccess,'Engagement Analytics')||
        !!parsed?.content&&permits(previewAccess,'Content Analytics'),
-      audience:!!parsed?.audience.length&&permits(previewAccess,'Audience Intelligence')}
+      audience:(!!reported||!!parsed?.audience.length)&&permits(previewAccess,'Audience Intelligence')}
     }catch{settings.available=null}
    }
    return settings
   })
+  // A missing optional function must not prevent a 69 withdrawal. Retry
+  // only a scoped read, in a new transaction after the rollback.
+  const settings=reportedEnabled(process.env)?await read(true).catch(error=>{
+   if(!['42883','42P01','42501','3F000'].includes(error?.code))throw error
+   return read(false)
+  }):await read(false)
   return {ok:true as const,settings}
  }catch(error){return {ok:false as const,message:message(error)}}
 }
@@ -71,7 +83,7 @@ export async function saveAnalytics(form:FormData){
   const intent=preferenceIntent(form)
   const scope=await context(form.get('workspace'))
   const {owner,subject}=scope
-  const state=openSettings(form.get('state'),scope)
+  const state=openSettings(form.get('state'),scope,form.get('notice'))
   const args=[owner,state.draftRevision,state.revision]
   if(typeof intent!=='string'){
    if(!state.review||!state.enabled||!reviewedCatalog())throw Object.assign(Error(),{code:'42501'})
@@ -89,6 +101,11 @@ export async function saveAnalytics(form:FormData){
    }
    const access=await requireFeature(db,owner,'Sharing')
    if(access.kind!=='creator'||access.source?.owner!==owner||!access.source.internal||access.source.policy!=='e07.1-internal')throw Error()
+   if(intent.audience&&'pilot' in state){
+    if(!reportedEnabled(process.env)||!state.pilot)throw Object.assign(Error(),{code:'40001'})
+    return (await db.query('select ccb_private.f70_save($1,$2,$3,$4,$5,$6,$7,$8)::text as revision',
+     [...args,reportedVersion,state.pilot.issued,state.pilot.review,intent.performance,true])).rows[0].revision
+   }
    return (await db.query('select ccb_private.f69_save($1,$2,$3,$4,$5,$6,$7,$8)::text as revision',
     [...args,state.notice,state.issued,state.review,intent.performance,intent.audience])).rows[0].revision
   })

@@ -66,8 +66,14 @@ export function Bars({rows}:{rows:{label:string;value:number;extra?:string}[]}){
  </div>)}</div>
 }
 export function AudienceSummary({live,go}:{live:Prepared;go:Go}){
- const [population,choose]=useState('followers'),[dimension,select]=useState('country')
- const summary=useMemo(()=>distribution(live,population,dimension),[live,population,dimension])
+ const [population,choose]=useState('followers'),[selection,select]=useState('')
+ const {dimension,summary}=useMemo(()=>{
+  for(const dimension of selection?[selection]:['country','city','age','gender']){
+   const summary=distribution(live,population,dimension)
+   if(selection||summary?.shares.length)return {dimension,summary}
+  }
+  return {dimension:'country',summary:null}
+ },[live,population,selection])
  const rows=summary?.shares.map(s=>({label:s.label,value:s.value,extra:' · '+number(s.reportedShare*100)+'%'}))??[]
  return <section className="panel ig-live" data-panel="audience">
   <div className="ig-head"><h2 className="panel-title">Audience overview</h2><button className="text-action" onClick={()=>go('Audience Intelligence')}>Explore →</button></div>

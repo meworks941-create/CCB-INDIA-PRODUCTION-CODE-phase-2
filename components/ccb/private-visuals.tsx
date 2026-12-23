@@ -99,14 +99,17 @@ function Performance({items}:{items:NonNullable<PrivateSummary['performance']>})
 export function PrivateVisuals({workspace}:{workspace:string}){
  const [snapshot,show]=useState<PrivateSummary|null>(),[failed,fail]=useState(false),[revision,reload]=useState(0)
  useEffect(()=>{
-  let live=true,seq=0
+  let live=true,seq=0,pending=false
   const load=async()=>{
-   if(document.visibilityState==='hidden')return
+   if(!live||pending||document.visibilityState==='hidden')return
+   pending=true
    const id=++seq
    const result=await sharingInsights(workspace).catch(()=>null)
-   if(!live||id!==seq)return
+   pending=false
+   if(!live||id!==seq||document.hidden)return
    fail(!result?.ok)
-   show(result?.ok?result.value:null)
+   const next=result?.ok?result.value:null
+   show(old=>old&&next&&JSON.stringify(old)===JSON.stringify(next)?old:next)
   }
   // Let the consent form request run before this heavier secondary read.
   queueMicrotask(()=>{if(live)void load()})

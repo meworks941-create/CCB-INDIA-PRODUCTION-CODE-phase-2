@@ -9,12 +9,13 @@ import type {Query,Result,View} from '@/lib/trends/query'
 import {attribution} from '@/lib/trends/draft'
 import type {Seed} from './studio-draft-editor'
 import {InsightDialog} from './insight-dialog'
+import {displayDate} from '@/lib/foundation/display-date'
 import {kolkataToday} from './insight-kit'
 import './trend-explorer.css'
 
 type Props={workspace:string;page:string;updated?:string|null;navigate:(page:string)=>void;compose?:(seed:Seed)=>void}
 const labels={image:'Single image',reel:'Reel',carousel:'Carousel',video:'Video'}
-const when=(iso:string)=>new Date(iso).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
+const when=(iso:string)=>displayDate(iso,'Asia/Kolkata',true)
 const traffic=(v:string|null)=>v===null?'Unavailable':BigInt(v.slice(0,-1)).toLocaleString('en-IN')+'+'
 const events={enter:'Listed',leave:'Absent',traffic:'Bucket changed'}
 const basis=(t:Picked)=>t.basis==='phrase'?t.count+' matching '+(t.count===1?'post':'posts'):t.basis==='profile'?'Profile match':t.basis==='category'?t.count+' in category':'Regional'
@@ -28,25 +29,32 @@ function useResults(props:Props,query:Query,active=true){
  const id=JSON.stringify([query,page,workspace,updated,refresh])
  useEffect(()=>{
   if(!active)return
-  let closed=false,request=0,timer:ReturnType<typeof setTimeout>
+  let closed=false,request=0,pending=false,queued=false,failures=0,timer:ReturnType<typeof setTimeout>
   const load=async()=>{
    if(closed||document.hidden)return
+   if(pending){queued=true;return}
+   pending=true
    const seq=++request
    const result=await trendExplorer(workspace,page,query).catch(()=>({status:'error' as const}))
-   if(closed||seq!==request)return
-   set({id,result})
-   if(result.status==='ok'||result.status==='error')timer=setTimeout(load,result.status==='error'?60000:120000)
+   pending=false
+   if(closed||document.hidden)return
+   if(queued){queued=false;void load();return}
+   if(seq!==request)return
+   set(old=>old?.id===id&&JSON.stringify(old.result)===JSON.stringify(result)?old:{id,result})
+   failures=result.status==='error'?failures+1:0
+   if(result.status==='ok'||result.status==='error')timer=setTimeout(load,failures===1?5000:failures?Math.min(300000,60000*2**(failures-2)):120000)
   }
   const reset=()=>{
-   ++request;clearTimeout(timer);set(null)
+   ++request;clearTimeout(timer);queued=false;set(null)
    if(!document.hidden)timer=setTimeout(load,30)
   }
+  const online=()=>{if(!document.hidden&&!pending){clearTimeout(timer);timer=setTimeout(load,180)}}
   const invalidate=(event:Event)=>{if((event as CustomEvent).detail===workspace)reset()}
   timer=setTimeout(load,query.text?280:0)
   document.addEventListener('visibilitychange',reset)
-  window.addEventListener('online',reset)
+  window.addEventListener('online',online)
   window.addEventListener('ccb:permissions-changed',invalidate)
-  return ()=>{closed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',reset);window.removeEventListener('online',reset);window.removeEventListener('ccb:permissions-changed',invalidate)}
+  return ()=>{closed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',reset);window.removeEventListener('online',online);window.removeEventListener('ccb:permissions-changed',invalidate)}
  },[id,active])
  return {result:active&&state?.id===id?state.result:null,retry:()=>retry(n=>n+1)}
 }
@@ -147,14 +155,17 @@ function Explorer(props:Props){
  useEffect(()=>{if(result?.status==='ok'){remember(result.regions);defaultMarket(result.view.geo)}},[result])
  const geo=q.geo??view?.geo??initial
  const compact=!props.compose
- const rows=view?.items??[]
+ const topics=view?.items??[]
+ const matches=topics.filter(t=>t.basis!=='regional')
+ // Regional searches stay available in Current and explicit searches.
+ const rows=q.view==='top'&&!q.text&&!q.category&&matches.length?matches:topics
  const selected=rows.find(t=>t.id===pick)??rows[0]
  const top=q.view==='top',fresh=view?.state==='fresh',personal=rows.some(t=>t.basis!=='regional')
  const peak=Math.max(...rows.map(t=>Number(t.traffic?.slice(0,-1)??0)),0)
  const update=(patch:Partial<Query>)=>{query({...q,geo,...patch});move([]);choose('');open(null)}
  const name=top&&personal?'Top picks':geo?'Google Search in '+markets[geo]:'Google Search'
  if(result?.status==='disabled')return compact?null:<section className="panel te-paused"><TrendingUp size={18}/><strong>Trend Explorer</strong><span>Google Search trends are paused.</span></section>
- const headline=compact?(personal?'Matches and regional trends':name):'Trend Explorer'
+ const headline=compact?(personal?'Matches from your profile or posts':name):'Trend Explorer'
  const source=geo&&<small className="te-source"><a href={attribution(geo)} rel="noopener noreferrer" target="_blank">Google Trends · Google Search <ArrowUpRight size={12}/></a>
   {' · '+markets[geo]}{view?.asOf&&' · Checked '+when(view.asOf)}</small>
  const selector=geo&&options.length>0&&<label className="te-country"><Globe2 size={16}/><select aria-label="Trend market" disabled={options.length===1} value={geo} onChange={e=>update({geo:e.target.value as Market})}>
@@ -186,6 +197,7 @@ function Explorer(props:Props){
    </select>
   </div>
   {message}
+  {fresh&&top&&!personal&&rows.length>0&&!q.text&&!q.category&&<p className="te-label">No category or post matches today. Showing regional searches only.</p>}
   {view&&view.state!=='unavailable'&&(!selected?fresh||!top?<Notice>No matching topics {geo&&q.text.trim()&&<a className="text-action" href={"https://trends.google.com/trends/explore?geo="+geo+"&q="+encodeURIComponent(q.text.trim())} target="_blank" rel="noopener noreferrer">Open Google Trends Explore <ArrowUpRight size={14}/></a>} <button className="text-action" onClick={()=>update({text:'',category:null})}>Reset filters</button></Notice>:null:
    <div className="te-grid">
     <div>
@@ -205,7 +217,7 @@ function Explorer(props:Props){
   {dialog==='help'&&<InsightDialog title="Reading trends" close={()=>open(null)}>
    <div className="te-info"><strong><Clock3 size={16}/> Regional Google Search activity</strong>
     <p>A plus sign shows an approximate lower bound. Bars compare those bounds on this page. A dash means no figure was provided.</p>
-    <p>CCB prioritizes matches in your posts, then your profile and content categories. Remaining places use regional searches. Categories are assigned by CCB.</p>
+    <p>CCB prioritizes matches in your posts, then your profile and content categories. If there are no matches, the shortlist shows regional searches only. Current includes all matching regional results. Categories are assigned by CCB.</p>
     <p>Retained topics include earlier appearances. An absence only means a topic left the feed. Instagram comparisons use your own eligible posts.</p></div>
   </InsightDialog>}
  </section>

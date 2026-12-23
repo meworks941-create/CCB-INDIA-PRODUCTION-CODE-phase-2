@@ -8,6 +8,12 @@ export type Recipient=typeof recipientTypes[number]
 export const recipient=(s:unknown):s is Recipient=>s==='brand'||s==='agent'
 export const policy68='internal-directory-v1'
 
+// Server runtime only. This switch cannot confer access without the 69
+// workspace and origin checks and a separately authorized 70A projection.
+export function reportedEnabled(env:NodeJS.ProcessEnv){
+ return env.CCB_F05_AUDIENCE_70A==='1'&&env.CCB_F05_INTERNAL_DIRECTORY_69==='1'
+}
+
 export function reviewedCatalog(){
  const creator={'Overview':'FUN-001','Engagement Analytics':'CR04','Audience Intelligence':'FUN-003','Content Analytics':'FUN-004'} as const
  if(pageIndex.creator.get('Sharing')!=='FUN-044'||definition('FUN-044').kind!=='protected')return false

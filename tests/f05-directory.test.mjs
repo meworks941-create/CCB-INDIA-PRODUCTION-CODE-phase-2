@@ -105,6 +105,84 @@ for(const performance of [false,true])for(const audience of [false,true]){
   assert.deepEqual(permitted.creatorProfile(input,'agent',day).metrics,[])
  })
 }
+test('70A accepts only reviewed labels and charges elapsed query time',()=>{
+ const {reportedLeaders}=require('../lib/foundation/reported-groups.ts')
+ const time=new Date('2026-12-23T13:00:00Z')
+ const raw={labels:{age:'25-34',country:'GB'},policy:'reported-leader-pilot-1',validUntil:new Date(+time+30000).toISOString()}
+ const parse=(change,now=600)=>reportedLeaders({...raw,...change},time,100,now)
+ assert.deepEqual(parse({}),{...raw.labels,validForMs:29500})
+ for(const labels of [{age:'65+'},{country:'IN'}])assert.deepEqual(parse({labels}),{...labels,validForMs:29500})
+ for(const labels of [null,[],{},{age:'13-17'},{age:'25–34'},{country:'XX'},{country:'gb'},{country:'GB',city:'Leeds'},
+   {country:'GB',share:.7},{age:123},{age:'18-24',count:101},{gender:'female'}])assert.equal(parse({labels}),undefined)
+ for(const bad of [{count:4},{policy:'old'},{validUntil:'bad'},{validUntil:new Date(+time+30001).toISOString()}])
+  assert.equal(parse(bad),undefined)
+ for(const now of [99,30100,Infinity])assert.equal(parse({},now),undefined)
+ assert.equal(reportedLeaders(raw,null,100,600),undefined)
+ assert.equal(metricIds.length,17)
+ assert.equal(primarySharing.length,2)
+})
+
+for(const role of ['creator','brand','agent'])test('70A '+role+' shares scoped labels on both surfaces in one projection query',async t=>{
+ gated(t,{CCB_F05_AUDIENCE_70A:'1'})
+ const owner=role==='creator'
+ let grant=true,allowed=true,labels,connected=false,perf=true,failed=false
+ const reads=[]
+ const query=async(sql,args)=>{
+  reads.push(sql)
+  if(sql.includes('has_function_privilege'))return {rows:[{enabled:true,reported:grant}]}
+  const identity={...row,participant_id:creator,state:connected?'accepted':'none'}
+  if(sql.includes('f01_discovery'))return {rows:[{page:{activeOnly:true,rows:[identity],categories:[],locations:[],total:1}}]}
+  if(sql.includes('p03_portfolio_projection'))return {rows:[]}
+  if(sql.includes('f05_profile')&&!sql.includes('f69_insights'))return {rows:[{profile:identity}]}
+  const surface=owner?args[1]:sql.includes('unnest')?'card':'profile'
+  const projection=projectedRow(surface,perf,false)
+  if(failed&&sql.includes('f70_'))throw Object.assign(Error(),{code:'42883'})
+  return {rows:[{profile:identity,id:creator,...projection,reported:labels?{
+   labels,policy:'reported-leader-pilot-1',validUntil:new Date(+projection.as_of+28000).toISOString()}:null}]}
+ }
+ const api=actions('app/commercial/actions.ts',role,query,(_,feature)=>feature!=='Audience Intelligence'||allowed,
+  owner?{...source69,owner:creator}:source69,internal)
+ for(const surface of ['card','profile']){
+  const get=async()=>{
+   reads.length=0
+   const res=owner?await api.previewCreator(creator,surface):
+    await api.discoverCreators(brand,'',0,'','',false,'name',surface==='profile'?creator:undefined)
+   assert.equal(res.ok,true)
+   assert.doesNotMatch(JSON.stringify(res.value),/reported-leader-pilot|f70_|private-handle/)
+   return res.value.row??res.value.rows[0]
+  }
+  for(connected of [true,false])for(perf of [false,true])for(labels of [{age:'25-34',country:'GB'},{country:'IN'},{age:'65+'},null,{city:'Test'}]){
+   const record=await get()
+   assert.equal(!!record.insights?.performance.length,perf)
+   assert.equal(record.insights?.audience.length??0,0)
+   assert.equal(record.reported?.age,labels?.age)
+   assert.equal(record.reported?.country,labels?.country)
+   assert.equal(!!record.reported,!!(labels?.age||labels?.country))
+   const calls=reads.filter(q=>q.includes(owner?'f70_preview($1,$2)':'f70_insights($1,'))
+   assert.equal(calls.length,1)
+   assert.match(calls[0],/statement_timestamp/)
+   assert.match(calls[0],/f69_(preview|insights)/)
+   if(!owner&&surface==='card')assert.match(calls[0],/unnest/)
+  }
+  perf=true;labels={country:'IN'}
+  failed=true
+  const fallback=await get()
+  assert.ok(fallback.insights.performance.length)
+  assert.equal(fallback.reported,undefined)
+  failed=false;grant=false
+  assert.equal((await get()).reported,undefined)
+  grant=true
+  if(owner){
+   allowed=false
+   assert.equal((await get()).reported,undefined)
+   allowed=true
+  }
+  process.env.CCB_F05_AUDIENCE_70A='0'
+  assert.equal((await get()).reported,undefined)
+  assert.doesNotMatch(reads.join(' '),/f70_/)
+  process.env.CCB_F05_AUDIENCE_70A='1'
+ }
+})
 test('Partial permissions, missing dependencies and stale evidence cannot supply a derived rate',()=>{
  for(const ids of [['engagementPerReach'],['reach','engagementPerReach'],['interactions','engagementPerReach']]){
   assert.equal(permitted.creatorProfile(source(ids),'brand',day).metrics.some(m=>m.id==='engagementPerReach'),false)
@@ -303,7 +381,53 @@ test('Commercial profiles cannot fetch owner evidence, even for a connected view
   assert.equal(sqls.some(s=>s.includes('p10_read')),false)
   assert.deepEqual(result.value.row.metrics,[])
   assert.equal('preview' in result.value,false)
+  assert.equal('audienceNotice' in result.value,false)
+  assert.equal(sqls.some(s=>s.includes('f69_preferences')),false)
  }
+})
+for(const surface of ['card','profile'])test('Owner '+surface+' distinguishes an omitted audience from an unconfirmed preview',async()=>{
+ const both={performance:true,audience:true}
+ const grant={enabled:true,status:'authorized',effective:both,authorized:both,proposed:both,
+  notice:require('../lib/portfolio-sharing-controls.ts').preferenceVersion,
+  audienceConflict:false,expires:new Date(Date.now()+60000).toISOString(),review:'never-return'}
+ let record,canExplore=true
+ const api=actions('app/commercial/actions.ts','creator',async(sql,args)=>{
+  if(sql.includes('f05_profile'))return {rows:[{profile:{...row,participant_id:creator}}]}
+  if(sql.includes('f69_preview')){
+   assert.match(sql,/f69_preferences/)
+   assert.deepEqual(args,[creator,surface])
+   return {rows:[record]}
+  }
+  return {rows:[]}
+ },(_,page)=>canExplore||page!=='Audience Intelligence',{owner:creator},{previewEnabled:async()=>true})
+ const read=async(settings,projection=projectedRow(surface,true,false))=>{
+  record={...projection,settings}
+  const result=await api.previewCreator(creator,surface)
+  assert.equal(result.ok,true)
+  assert.doesNotMatch(JSON.stringify(result),/never-return|audienceConflict|effective|authorized/)
+  assert.equal('audienceNotice' in result.value.row,false)
+  return result.value
+ }
+ const result=await read(grant)
+ assert.deepEqual(result.audienceNotice,{validForMs:29000,canExplore:true,performanceStatus:'Sharing on'})
+ assert.ok(result.row.insights.performance.length)
+ for(const patch of [{notice:'old'},{proposed:{audience:false}},{enabled:false},{status:'expired'},{effective:{audience:false}},{authorized:{audience:false}},
+  {audienceConflict:true},{expires:new Date(0).toISOString()},{expires:'invalid'},{status:'ineligible'}]){
+  assert.equal((await read({...grant,...patch})).audienceNotice,undefined)
+ }
+ assert.equal((await read(null)).audienceNotice,undefined)
+ const eligible=projectedRow(surface,true,true)
+ assert.equal((await read(grant,eligible)).audienceNotice,undefined)
+ eligible.insights.data.audience[0].cells[0].share=2
+ assert.equal((await read(grant,eligible)).audienceNotice,undefined)
+ for(const bad of [{},{insights:null,as_of:null},{insights:{}},{insights:{...envelope(surface,true,false),validUntil:new Date(0).toISOString()}}]){
+  assert.equal((await read(grant,{as_of:new Date(),...bad})).audienceNotice,undefined)
+ }
+ canExplore=false
+ const empty=projectedRow(surface,false,false)
+ const audienceOnly={performance:false,audience:true}
+ assert.deepEqual((await read({...grant,effective:audienceOnly,authorized:audienceOnly,proposed:audienceOnly,expires:new Date(+empty.as_of+10000).toISOString()},empty)).audienceNotice,
+  {validForMs:10000,canExplore:false,performanceStatus:'Off'})
 })
 function projectedRow(surface,performance,audience){
  const as_of=new Date()
@@ -324,7 +448,7 @@ const helpers=require('../lib/foundation/internal-insights.ts')
 function server(request=()=>new Headers({host:'localhost:3000',origin:'http://localhost:3000'})){
  return isolated('lib/foundation/internal-directory.server.ts',{
   'server-only':{},'next/headers':{headers:async()=>request()},
-  './internal-policy.ts':require('../lib/foundation/internal-policy.ts'),'./internal-insights.ts':helpers
+  './internal-policy.ts':require('../lib/foundation/internal-policy.ts'),'./internal-insights.ts':helpers,'./reported-groups.ts':require('../lib/foundation/reported-groups.ts')
  })
 }
 const internal=server()
@@ -396,7 +520,7 @@ test('69 protected branch and rotating deployment hosts enforce the same Save, p
  // signed form, request gate and projection on both authorized hosts.
  const query=async(sql,args)=>{
   if(sql.includes('has_function_privilege'))return {rows:[{enabled:true}]}
-  if(sql.includes('f69_preferences'))return {rows:[{settings:{
+  if(sql.includes('f69_preferences')&&!sql.includes('f69_preview'))return {rows:[{settings:{
    proposed:selected,authorized:selected,effective:selected,performanceConflict:false,audienceConflict:false,
    formatsAllowed:true,expires:new Date(Date.now()+60000).toISOString(),notice:controls.preferenceVersion,
    review:'b'.repeat(64),enabled:true,issued:String(Math.floor(Date.now()/1000)),
@@ -568,3 +692,32 @@ test('Temporary directory faults have a distinct private 503 response',async()=>
  assert.equal(response.headers.get('cache-control'),'private, no-store')
  assert.equal(await response.json(),null)
 })
+
+test('One authorization round trip checks both grants for Creator preview and fails closed',async t=>{
+ gated(t)
+ let calls=0
+ const db={query:async(sql,args)=>{
+  calls++
+  assert.match(sql,/f69_insights\(uuid,uuid,text\)/)
+  assert.match(sql,/f69_preview\(uuid,text\)/)
+  assert.deepEqual(args,[true])
+  return {rows:[{enabled:null}]}
+ }}
+ assert.equal(await internal.previewEnabled(db,{kind:'creator',source:{...source69,owner:creator}}),false)
+ assert.equal(await internal.previewEnabled(db,{kind:'brand',source:source69}),false)
+ assert.equal(calls,1)
+})
+
+for(const surface of ['card','profile'])for(const [id,dimension] of [['audienceCities','city'],['audienceCountries','country'],['audienceAges','age']]){
+ test('69 projects '+dimension+' independently on '+surface+' when another dimension is absent or expired',()=>{
+  const e=envelope(surface,true,true)
+  const item=e.data.audience[0]
+  const other=id==='audienceCities'?'audienceCountries':'audienceCities'
+  e.data.audience=[{...item,id},{...item,id:other,collectedAt:new Date(Date.now()-8*86400000).toISOString()}]
+  const parsed=helpers.jointInsights(e,surface).insights
+  assert.deepEqual(parsed.audience.map(x=>x.dimension),[dimension])
+  assert.equal(parsed.performance[0].metrics.find(m=>m.key==='engagementPerReach').value,125)
+  delete e.data.audience
+  assert.deepEqual(helpers.jointInsights(e,surface).insights.audience,[])
+ })
+}

@@ -17,7 +17,7 @@ test('Audience importer preserves all supported rows, zeroes and withheld counts
  assert.equal(rows[299].value,299)
 })
 test('Reject ambiguous, paginated, duplicate and oversized distributions',()=>{
- for(const mutate of [(body)=>body.data.push(body.data[0]),body=>body.paging={next:'test'},
+ for(const mutate of [(body)=>body.data.push(body.data[0]),body=>body.paging={next:'test'},body=>body.data[0].paging={next:'test'},
   (_,group)=>group.dimension_keys.push('age'),(_,group)=>group.results[2].dimension_values=[' PLACE 1 '],
   (_,group)=>group.results[1].dimension_values=['  '],(_,group)=>group.paging={next:'test'}]){
   const body=response(5)

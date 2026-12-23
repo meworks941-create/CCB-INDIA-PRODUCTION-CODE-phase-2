@@ -5,11 +5,19 @@ import { reason,transient,withWorkspaceReader,workspacePool } from '@/lib/founda
 import { isUuid } from '@/lib/foundation/access'
 
 export const runtime='nodejs'
+function retryStream(){
+ return new Response('retry: 4000\n\n',{headers:{'Content-Type':'text/event-stream','Cache-Control':'private, no-store'}})
+}
 export async function GET(request:Request){
  const {auth}=await serverAuth()
  const token=(await auth.getSession()).data.session?.access_token
  if(!token)return new Response(null,{status:401})
- const {data:{user},error}=await auth.getUser(token)
+ // A failed transport must not permanently close EventSource. A retry
+ // contains no events and must repeat both authentication and membership.
+ const verified=await auth.getUser(token).catch(()=>null)
+ if(request.signal.aborted)return new Response(null,{status:204})
+ if(!verified||verified.error?.name==='AuthRetryableFetchError'||(verified.error?.status??0)>=500)return retryStream()
+ const {data:{user},error}=verified
  if(error||!user?.email_confirmed_at||user.is_anonymous)return new Response(null,{status:401})
  const actor={subject:user.id}
  if(request.signal.aborted)return new Response(null,{status:204})
@@ -37,7 +45,7 @@ export async function GET(request:Request){
   console.error('[CCB] Live membership unavailable code='+code)
   if(!transient.includes(code))return new Response(null,{status:503})
   // A retry-only stream carries no data and triggers a fresh authenticated GET.
-  return new Response('retry: 4000\n\n',{headers:{'Content-Type':'text/event-stream','Cache-Control':'private, no-store'}})
+  return retryStream()
  }
  if(request.signal.aborted)return new Response(null,{status:204})
  const {url,key}=publicAuthConfig(process.env)

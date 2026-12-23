@@ -47,10 +47,17 @@ export async function withWorkspaceReader<T>(pool: pg.Pool, verifiedSub: string,
 
 export async function workspaceContext(db: pg.PoolClient, participant?: string, kind?: string) {
   if (participant !== undefined && !isUuid(participant)) return null
-  const account = (await db.query<{id:string}>('select id from ccb_core.app_accounts where id=ccb_private.current_account_id()')).rows[0]
-  if (!account) return null
+  // Fetch the mapping and bounded choices in one statement. The account
+  // predicate and list function still execute under the same scoped RLS role.
   const sql = 'select participant_id,kind,display_name,member_role,eligible from ccb_api.list_my_workspaces() where eligible'
-  const choices = (await db.query<Workspace>(sql + ' order by kind,participant_id limit $1',[pageSize(50)])).rows
+  const {rows}=await db.query<Workspace & {account_id:string}>(`
+    select a.id as account_id, w.* from ccb_core.app_accounts a
+    cross join (${sql} order by kind,participant_id limit $1) w
+    where a.id=ccb_private.current_account_id()
+    order by w.kind,w.participant_id`,[pageSize(50)])
+  const accountId=rows[0]?.account_id
+  if(!accountId)return null
+  const choices=rows.map(({account_id,...choice})=>choice)
   // Reuse the exact eligible row from this snapshot. Direct links can still
   // target memberships outside the first 50 choices.
   participant=participant?.toLowerCase()
@@ -63,5 +70,5 @@ export async function workspaceContext(db: pg.PoolClient, participant?: string, 
   // list_my_workspaces already established eligibility in this same
   // repeatable-read snapshot. An absent summary is an incomplete read.
   if(typeof access?.eligible!=='boolean')throw Error('Missing workspace access result')
-  return access.eligible ? { accountId: account.id, current, choices, access } : null
+  return access.eligible ? { accountId, current, choices, access } : null
 }

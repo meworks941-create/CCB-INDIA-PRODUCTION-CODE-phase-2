@@ -192,6 +192,13 @@ export function AudienceIntelligence({countries,persist}:{countries?:string[];pe
   if (analysis.status === 'invalid data' && !analysis.cells.length) return <div className="ix-root" aria-label="Audience intelligence">
     <Headline tone="empty" label="Audience" controls={controls} example={!!source} title="We couldn't read this audience data"
       why="The audience reports could not be validated, so nothing is shown rather than risking wrong numbers." next="Reconnect Instagram and check again after the next sync." />{footnote}</div>
+  const observations = live?.audience.datasets.some(d => d.availability === 'available' && !d.suppressed && d.categories.length > 0)
+  if (analysis.status !== 'available' && observations) return <div className="ix-root" aria-label="Audience intelligence">
+    <Section id="aud-needed" title="Audience comparisons">
+      <p>Instagram reported individual groups. Comparisons need compatible breakdowns for the same period and population. Coverage of the reported groups is unconfirmed.</p>
+    </Section>
+    {footnote}</div>
+
   if (analysis.status !== 'available') return <div className="ix-root" aria-label="Audience intelligence">
     <Headline tone="empty" label="Audience" controls={controls} example={!!source} title="Your audience breakdown will appear once Instagram shares demographics"
       why="Knowing where your audience lives and how old they are helps you plan content and show brands who you reach." next="Keep your Instagram account connected. Demographics appear after the next sync." />

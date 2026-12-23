@@ -12,6 +12,30 @@ const label=(s:unknown)=>typeof s==='string'&&/^[\p{L}\p{M}0-9_+ .,'()-]{1,100}$
 const zeroPage=(cursor:Checkpoint):Page=>({at:new Date().toISOString(),family:'media',calls:0,next:{phase:'audience',offset:0,anchor:cursor.anchor,historyDays:cursor.historyDays},
  account:[],media:[],activity:[],failures:[],audience:[],facts:[]})
 
+// Optional detail rows are private, independent of the measured count page.
+// Never merge a paginated, duplicated or mixed-dimension response into a series.
+function audienceDetails(body:Row,key:string,dimension:string):Fact[]{
+ if(!Array.isArray(body?.data)||body.paging?.next)return []
+ const metrics=body.data.filter((m:Row)=>m?.name===key)
+ const metric=metrics[0],total=metric?.total_value,groups=total?.breakdowns
+ if(metrics.length!==1||metric.period!==undefined&&metric.period!=='lifetime'||
+    metric.paging?.next||total?.paging?.next||!Array.isArray(groups)||groups.length!==1)return []
+ const group=groups[0]
+ if(group?.paging?.next||!Array.isArray(group?.dimension_keys)||group.dimension_keys.length!==1||
+   group.dimension_keys[0]!==dimension||!Array.isArray(group.results)||group.results.length>300)return []
+ const rows:Fact[]=[],seen=new Set<string>()
+ for(const r of group.results){
+  const values=r?.dimension_values
+  if(!Array.isArray(values)||values.length!==1||!label(values[0])||!values[0].trim())return []
+  const bucket=values[0].trim(),id=bucket.toLowerCase()
+  const fact:Fact={group:'audience',key,dimension,bucket,value:r.value}
+  if(seen.has(id)||!validFact(fact))return []
+  seen.add(id)
+  rows.push(fact)
+ }
+ return rows
+}
+
 export async function collect(api:UnifiedInstagram,token:string,id:string,cursor:Checkpoint,days:number,retention:number){
  const begin=api.calls
  const page:Page=cursor.shared?zeroPage(cursor):{...await retrieve(api,token,id,cursor,days,retention),facts:[]}
@@ -91,8 +115,8 @@ export async function collect(api:UnifiedInstagram,token:string,id:string,cursor
   const dimension=['age','gender','country','city'][i%4]
   await optional('audience-detail',async()=>{
    const key=i<4?'follower_demographics_percentage':i<8?'reached_audience_demographics':'engaged_audience_demographics'
-   const r=await account({metric:key,period:'lifetime',timeframe:i<4?'last_30_days':'this_week',breakdown:dimension,metric_type:'total_value'})
-   for(const m of r.data??[])if(m.name===key)breakdown(m,dimension,{group:'audience',key})
+   const r=await account({metric:key,period:'lifetime',...(i<4?{}:{timeframe:'this_week'}),breakdown:dimension,metric_type:'total_value'})
+   for(const fact of audienceDetails(r,key,dimension))add(fact)
   })
  }
  if(cursor.phase==='activity'){

@@ -32,6 +32,7 @@ async function command<T>(run:(subject:string)=>Promise<T>) {
       'The request could not be completed. Check your entries and try again.'}
   }
 }
+import {sharingStatus,preferenceVersion} from '@/lib/portfolio-sharing-controls'
 import {commercialInstagramDisclosure} from '@/lib/release-scope'
 export async function commercialOverview(workspace:string){
   return command(async subject=>{
@@ -258,7 +259,7 @@ import {rankDirectory,planningDirectory,checkList,matchesQuery,resultPage,direct
 import {planningSpec,prepareDirectory,prepareOffers} from '@/lib/planning/prepare'
 import {analyze} from '@/lib/planning/analysis'
 import {restorePreferences} from '@/lib/planning/preferences'
-import {attachCards,previewEnabled,readInternalProfile,viewerEnabled} from '@/lib/foundation/internal-directory.server'
+import {attachCards,previewEnabled,readInternalProfile,viewerEnabled,reportedLeaders} from '@/lib/foundation/internal-directory.server'
 import {projectedInsights} from '@/lib/foundation/internal-insights'
 async function browse(db:PoolClient,id:string,term:string,offset:number,category='',location='',connected=false,order='name'){
  if(!Number.isSafeInteger(offset)||offset<0||offset%directorySize||typeof connected!=='boolean'||![category,location].every(s=>typeof s==='string'&&s.length<=500)||!['name','reverse','connected'].includes(order))throw Error()
@@ -269,8 +270,8 @@ async function browse(db:PoolClient,id:string,term:string,offset:number,category
 
 // Both profile paths use the same membership-bound projection. The database
 // evaluates active status, blocks and relationships inside the definer function.
-async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,internal=false){
- const record=internal?await readInternalProfile(db,viewer,owner):(await db.query<{profile:DirectorySource|null}>(
+async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,internal=false,pilot=false){
+ const record=internal?await readInternalProfile(db,viewer,owner,pilot):(await db.query<{profile:DirectorySource|null}>(
   'select ccb_private.f05_profile($1,$2) as profile',[viewer,owner])).rows[0]
  const {profile}=record
  if(!profile||profile.participant_id!==owner)return null
@@ -308,28 +309,31 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
  return directoryCommand(workspace,binding,async subject=>{
   const id=requiredId(workspace)
   let projection=false
-  const read=(tryInternal:boolean)=>withWorkspaceReader(workspacePool(),subject,async db=>{
+  const features={reported:false}
+  const read=(tryInternal:boolean,includePilot=true)=>withWorkspaceReader(workspacePool(),subject,async db=>{
    const access=await requireFeature(db,id,'Discover Creators')
    if(!['brand','agent'].includes(access.kind))throw Error()
    // The selected workspace must be the subject's verified, eligible scope.
    if(access.source&&access.source.owner!==id)throw Error()
    projection=!!(tryInternal&&access.source)
-   const internal=projection&&await viewerEnabled(db,access)
+   const internal=projection&&await viewerEnabled(db,access,includePilot?features:undefined)
+   const pilot=includePilot&&features.reported
    projection=internal
    if(target!==undefined){
-    const profile=await readProfile(db,id,requiredId(target),access.kind,internal)
+    const profile=await readProfile(db,id,requiredId(target),access.kind,internal,pilot)
     return {state:'profile' as const,row:profile?.row??null,publication:profile?.publication??null}
    }
    const batch=await browse(db,id,query,offset,category,location,connected,order)
    const day=new Date().toISOString().slice(0,10)
    const rows=batch.rows.flatMap(row=>creatorProfile(row,access.kind,day)??[])
-   return {state:'ready' as const,rows:internal?await attachCards(db,id,rows):rows,total:batch.total,categories:batch.categories,
+   return {state:'ready' as const,rows:internal?await attachCards(db,id,rows,pilot):rows,total:batch.total,categories:batch.categories,
     locations:batch.locations,more:batch.total>offset+directorySize}
   })
   // withWorkspaceReader rolls back the aborted transaction first. Re-authorize even for the fallback.
   try{return await read(true)}
   catch(error){
    if(transient.includes(reason(error)))throw error
+   if(features.reported&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
    if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
    console.warn('[CCB] Directory projection unavailable code='+reason(error))
@@ -350,7 +354,8 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
   if(surface!=='card'&&surface!=='profile')throw Error()
   const id=requiredId(workspace)
   let projection=false
-  const read=(project:boolean)=>withWorkspaceReader(workspacePool(),subject,async db=>{
+  const features={reported:false}
+  const read=(project:boolean,includePilot=true)=>withWorkspaceReader(workspacePool(),subject,async db=>{
    const access=await requireFeature(db,id,'View as Brand')
    if(access.kind!=='creator'||access.source&&access.source.owner!==id)throw Error()
    const result=await readProfile(db,id,id,'brand')
@@ -358,22 +363,52 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
    const sharing=permits(access,'Sharing')
    const canPreview=project&&sharing&&access.source&&permits(access,'Overview')
    projection=!!canPreview
-   const active=!!canPreview&&await previewEnabled(db,access)
+   const active=!!canPreview&&await previewEnabled(db,access,includePilot?features:undefined)
+   let audienceNotice:{canExplore:boolean;validForMs:number;performanceStatus:string}|undefined
    if(active){
-    const started=Date.now()
-    const answer=await db.query('select ccb_private.f69_preview($1,$2) as insights,statement_timestamp() as as_of',[id,surface])
-    const {insights,validUntil,validForMs}=projectedInsights(answer.rows[0]?.insights,surface,answer.rows[0]?.as_of,started)
+    const started=Date.now(),clock=performance.now()
+    const pilot=includePilot&&features.reported&&permits(access,'Audience Intelligence')
+    const extra=pilot?',ccb_private.f70_preview($1,$2) as reported':''
+    // Only the owner can request this preview. Confirm an omitted dimension
+    // against the same database snapshot, never against a saved switch alone.
+    const answer=await db.query(`with projected as materialized (
+     select ccb_private.f69_preview($1,$2) as insights
+    )
+    select insights,statement_timestamp() as as_of,
+     case when insights is null or not (insights->'data' ? 'audience')
+       then ccb_private.f69_preferences($1) end as settings${extra}
+    from projected`,[id,surface])
+    const {insights:raw,as_of,settings}=answer.rows[0]??{}
+    const {insights,validUntil,validForMs}=projectedInsights(raw,surface,as_of,started)
     if(insights){
      if(!permits(access,'Engagement Analytics'))insights.performance=[]
      if(!permits(access,'Content Analytics'))delete insights.content
      if(!permits(access,'Audience Intelligence'))insights.audience=[]
      if(insights.performance.length||insights.audience.length||insights.content)Object.assign(result.row,{insights,validUntil,validForMs})
     }
+    if(pilot){
+     const reported=reportedLeaders(answer.rows[0]?.reported,as_of,clock)
+     if(reported)result.row.reported=reported
+    }
+    const omitted=raw===null||insights&&!Object.hasOwn(raw.data,'audience')
+    if(omitted&&as_of instanceof Date&&settings?.notice===preferenceVersion&&settings.enabled===true&&
+     settings.proposed?.audience===true&&settings.authorized?.audience===true&&
+     settings.effective?.audience===true&&settings.audienceConflict===false&&
+     (settings.status==='authorized'||settings.status==='restricted'&&settings.performanceConflict===true)&&
+     typeof settings.expires==='string'){
+     const lifetime=Math.min(validForMs??30000,Date.parse(settings.expires)-as_of.getTime())
+     if(started+lifetime>Date.now()){
+      const available={performance:!!(insights?.performance.length||insights?.content),audience:false}
+      audienceNotice={canExplore:permits(access,'Audience Intelligence'),validForMs:lifetime,
+       performanceStatus:sharingStatus({...settings,available},'performance')}
+     }
+    }
    }
-   return {...result,sharing,privateOnly:!active}
+   return {...result,sharing,privateOnly:!active,audienceNotice}
   })
   try{return await read(true)}catch(error){
    if(transient.includes(reason(error)))throw error
+   if(features.reported&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
    if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
    return read(false)

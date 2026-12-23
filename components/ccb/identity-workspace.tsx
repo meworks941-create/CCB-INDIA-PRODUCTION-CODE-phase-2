@@ -3,7 +3,7 @@
 import { InstagramNavigation } from './instagram-context'
 import { AppearancePicker } from './appearance'
 import { useWorkspaceDialog } from './use-workspace-dialog'
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useInbox } from './canonical-notifications'
 import { Download, LogOut, Plus, Search, ShieldCheck, Sparkles } from 'lucide-react'
@@ -17,6 +17,8 @@ import {endDirectorySession} from './internal-sharing'
 import { authenticatedPages, workspaceHref } from '@/lib/foundation/workspace-navigation'
 import type { AuthenticatedWorkspaceContext } from '@/lib/foundation/workspace-context'
 
+// A header count or palette keystroke must not repeat page analytics.
+const WorkspaceContent=memo(AuthenticatedWorkspacePages)
 export function IdentityWorkspace({context,status,binding}:{binding:string;context:AuthenticatedWorkspaceContext;status?:string}){
   const router=useRouter()
   const [mobile,setMobile]=useState(false)
@@ -35,7 +37,8 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     return ()=>document.removeEventListener('keydown',key)
   },[])
   const pages=useMemo(()=>authenticatedPages(current.kind),[current.kind])
-  const go=(next:string)=>{
+  const go=useCallback((next:string)=>{
+    if(!search&&next===page&&location.pathname+location.search===workspaceHref(current.participant_id,next))return
     if(next!==page&&!window.dispatchEvent(new Event('ccb:leave-draft',{cancelable:true})))return
     // Replace the palette's transient history entry. Letting its cleanup call
     // history.back() here would race the asynchronous workspace navigation.
@@ -48,7 +51,7 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     }else if(!search||next!==page)transition(()=>router.push(href))
     setSearch(false)
     setQuery('')
-  }
+  },[page,search,current.participant_id,router,transition])
   const notices=useInbox(current.participant_id,page,go,binding)
   // Login initially selects a role. Pin the authorized participant for reloads
   // even if membership ordering later changes.
@@ -104,7 +107,7 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     {status && <div className="insight-callout authenticated-search" role="status">{status==='saved'?'Profile saved.':'The change could not be saved. Reload your profile and try again.'}</div>}
     {page==='Notifications'&&notices.panel}
     <InstagramNavigation key={current.participant_id} page={page}>
-      <AuthenticatedWorkspacePages key={current.participant_id+':'+page} binding={binding} context={context} onNavigate={go}/>
+      <WorkspaceContent key={current.participant_id+':'+page} binding={binding} context={context} onNavigate={go}/>
     </InstagramNavigation>
   </WorkspaceFrame>
 }

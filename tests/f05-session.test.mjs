@@ -62,9 +62,8 @@ test('A participant outside the first 50 choices still requires an exact authori
  const choices=Array.from({length:50},(_,n)=>({participant_id:'other-'+n,kind:'creator',eligible:true}))
  const selected={participant_id:id,kind:'creator',eligible:true}
  const db={query:async (sql,args)=>{
-  if(sql.includes('app_accounts'))return {rows:[{id}]}
   if(sql.includes('get_workspace_access'))return {rows:[{eligible:true}]}
-  if(args[0]===50)return {rows:choices}
+  if(args[0]===50)return {rows:choices.map(c=>({...c,account_id:id}))}
   assert.deepEqual(args,[id,'creator'])
   return {rows:[selected]}
  }}
@@ -73,8 +72,7 @@ test('A participant outside the first 50 choices still requires an exact authori
 test('A known membership without an access summary is an incomplete read. Explicit false is denied',async()=>{
  let result=[],reads=0
  const db={query:async sql=>{
-  if(sql.includes('app_accounts'))return {rows:[{id}]}
-  if(sql.includes('list_my_workspaces')){reads++;return {rows:[{participant_id:id,eligible:true,kind:'creator'}]}}
+  if(sql.includes('list_my_workspaces')){reads++;return {rows:[{account_id:id,participant_id:id,eligible:true,kind:'creator'}]}}
   return {rows:result}
  }}
  await assert.rejects(workspaceContext(db,id,'creator'),/Missing workspace/)
@@ -85,23 +83,24 @@ test('A known membership without an access summary is an incomplete read. Explic
  assert.equal((await workspaceContext(db,id,'creator')).current.participant_id,id)
  assert.equal(await workspaceContext(db,id,'agent'),null)
 })
-function endpoint(state,attempts=[]){
+function endpoint(state,attempts=[],preview=false){
  const api=isolated('app/social/inbox/route.ts',{
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>state==='expired'?null:{subject:id},workspaceBinding:()=>state==='changed'?'other':'same'},
   '@/lib/foundation/access':require('../lib/foundation/access.ts'),
   '@/lib/foundation/reader':{...require('../lib/foundation/reader.ts'),workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>fn({query:async sql=>{
    if(sql.includes('get_workspace_access')){
+    assert.match(sql,/case when eligible then ccb_private.p12_scope/)
     attempts.push(state)
     if(state==='timeout'||state==='recover'&&attempts.length===1)throw Error('Query read timeout')
    }
    if(state==='offline')throw Error('sensitive')
-   return {rows:sql.includes('get_workspace_access')?[{eligible:state!=='denied'}]:[{data:{total:0}}]}
+   return {rows:sql.includes('get_workspace_access')?[{eligible:state!=='denied'}]:[{data:{total:0,rows:Array(8).fill({}),preferences:{network:true}}}]}
   }})},
-  '@/lib/finance/access':{internalRuntime:()=>true},'@/lib/instagram/access':{accessFor:async()=>({}),permits:()=>state!=='feature'},
+  '@/lib/finance/access':{internalRuntime:()=>true},'@/lib/instagram/access':{checkedAccess:()=>({}),permits:()=>state!=='feature'},
   '@/lib/notifications/canonical':{destinations:[],filterValid:()=>true}
  })
  return api.POST(new Request('https://localhost/social/inbox',{method:'POST',headers:{'content-type':'application/json'},
-  body:JSON.stringify({workspace:id,binding:'same',unread:false,offset:0,category:''})}))
+  body:JSON.stringify({workspace:id,binding:'same',unread:false,offset:0,category:'',preview})}))
 }
 test('Background refresh distinguishes offline, account replacement, expired session, feature restriction and revocation',async()=>{
  for(const [state,code] of Object.entries({ok:200,offline:503,expired:401,denied:403,changed:409,feature:403})){
@@ -119,4 +118,12 @@ test('Preview inbox retries one transient read and never replays a refusal',asyn
   assert.equal((await endpoint(state,calls)).status,expected)
   assert.equal(calls.length,reads)
  }
+})
+test('The header receives only its bounded preview, the full inbox keeps its page',async()=>{
+ const small=(await (await endpoint('ok',[],true)).json()).inbox
+ const full=(await (await endpoint('ok')).json()).inbox
+ assert.equal(small.rows.length,4)
+ assert.deepEqual(small.preferences,{})
+ assert.equal(full.rows.length,8)
+ assert.ok(full.preferences.network)
 })

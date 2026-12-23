@@ -130,7 +130,7 @@ function Library({ items, objective, typical, nameOf, link, selectedId, onSelect
 function Comparison({ a, item, objective, nameOf, onSelect }: { a: ContentAnalysis; item: Item | null; objective: ObjectiveId; nameOf: (i: Item) => string; onSelect: (id: string) => void }) {
   const b = useMemo(() => item ? benchmark(a.pool, item, objective) : null, [a.pool, item, objective])
   const picker = <label className="ix-field" htmlFor="cnt-post"><span>Post</span><select id="cnt-post" className="ix-select" value={item?.id ?? ''} onChange={e => onSelect(e.target.value)}>
-    {[...a.cohort].sort((x, y) => (y.published ?? 0) - (x.published ?? 0)).map(i => <option key={i.id} value={i.id}>{nameOf(i)}</option>)}</select></label>
+    {[...a.cohort].sort((x, y) => (y.published ?? 0) - (x.published ?? 0)).map((i,index) => <option key={i.id} value={i.id} title={nameOf(i)}>{index+1} · {dateOf(i.published)}</option>)}</select></label>
   const fmt = item ? word(item.format) : 'post'
   return <Section id="cnt-compare" title="One post against your earlier posts" subtitle={item ? 'How ' + nameOf(item) + ' compares with your own earlier ' + fmt + 's.' : 'Pick a post to compare.'} actions={picker}>
     {!b || !item ? <EmptyState compact title="Pick a post to compare" body="Choose a post above, or use Compare in the post list." />

@@ -14,10 +14,11 @@ const labels:Record<Category,string>={network:'Professional network',campaign:'C
 export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string){
  const [access,restrict]=useState<'changed'|'expired'|'denied'|null>(null)
  const pending=useRef(false)
- const {version,connected,refresh}=useSocialRefresh(workspace,pending,page==='Notifications'?25000:29000)
+ const preview=page!=='Notifications'
+ const {version,connected,refresh}=useSocialRefresh(workspace,pending,access?0:preview?29000:25000)
  const [category,setCategory]=useState<Category|''>(''),[unread,setUnread]=useState(false),[offset,setOffset]=useState(0)
  const [response,set]=useState<{key:string;data:Inbox}|null>(null),[issue,notify]=useState(''),[busy,lock]=useState(false)
- const key=JSON.stringify([workspace,category,unread,offset])
+ const key=JSON.stringify([workspace,binding,preview,category,unread,offset])
  const current=useRef(workspace)
  const data=response?.key===key?response.data:null
  useEffect(()=>{
@@ -27,14 +28,16 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
  useEffect(()=>{
   if(busy||document.hidden||access)return
   const controller=new AbortController()
-  const cancel=()=>{pending.current=false;controller.abort()}
+  let timeout:ReturnType<typeof setTimeout>
+  const cancel=()=>{clearTimeout(timeout);pending.current=false;controller.abort()}
   const hide=()=>{if(document.hidden)cancel()}
   const load=async()=>{
+   if(controller.signal.aborted||document.hidden)return
    pending.current=true
-   const timeout=setTimeout(()=>{cancel();set(null);notify('Notifications timed out. Select Refresh to try again.')},30000)
+   timeout=setTimeout(()=>{cancel();set(null);notify('Notifications timed out. Select Refresh to try again.')},30000)
    try{
     const response=await fetch('/social/inbox',{method:'POST',cache:'no-store',signal:controller.signal,
-      headers:{'content-type':'application/json'},body:JSON.stringify({workspace,binding,category,unread,offset})})
+      headers:{'content-type':'application/json'},body:JSON.stringify({workspace,binding,category,unread,offset,preview})})
     const result=await response.json()
     if(controller.signal.aborted||document.hidden)return
     if(response.status===409&&result?.state==='changed'){
@@ -48,7 +51,7 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
     if(response.status===403&&result?.state==='denied'){restrict('denied');return}
     if(!response.ok||!result?.inbox)throw Error()
     const next:Inbox=result.inbox
-    set({key,data:next})
+    set(old=>old?.key===key&&JSON.stringify(old.data)===JSON.stringify(next)?old:{key,data:next})
     notify('')
     if(offset>0&&offset>=next.total)setOffset(0)
    }catch{
@@ -64,7 +67,7 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
   document.addEventListener('visibilitychange',hide)
   window.addEventListener('pagehide',cancel)
   return ()=>{cancel();clearTimeout(start);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',cancel)}
- },[key,workspace,category,unread,offset,version,busy,binding,access])
+ },[key,workspace,category,unread,offset,version,busy,binding,access,preview])
  useEffect(()=>{
   const clear=()=>{set(null)}
   window.addEventListener('pagehide',clear)
@@ -105,7 +108,7 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
    {rows(data?.rows.slice(0,4)??[],true)}
    <button className="small-button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');navigate('Notifications')}}>View all notifications</button>
   </div></details>
- const panel=<section className="panel panel-spaced" data-testid="e11-inbox" data-live={connected} data-loaded={!!data} aria-label="Shared notifications">
+ const panel=preview?null:<section className="panel panel-spaced" data-testid="e11-inbox" data-live={connected} data-loaded={!!data} aria-label="Shared notifications">
   <h2 className="panel-title">Notifications</h2><p role="status">{issue||(data?count+' unread':'Checking access…')}</p>
   <div className={styles.actions}>
    <button className="small-button" aria-pressed={!unread} onClick={()=>{setUnread(false);setOffset(0)}}>All notifications</button>

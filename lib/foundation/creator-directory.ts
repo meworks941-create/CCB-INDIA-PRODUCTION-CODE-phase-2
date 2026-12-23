@@ -29,6 +29,7 @@ export type DirectoryPage = {
 export type CreatorProfile = NetworkPerson & {
  validUntil?:number
  validForMs?:number
+ reported?:import('./reported-groups').ReportedGroups
  insights?:import('./internal-insights').Insights
  username:string|null
  photo:string|null

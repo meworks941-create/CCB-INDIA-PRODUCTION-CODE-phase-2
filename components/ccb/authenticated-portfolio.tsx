@@ -56,8 +56,8 @@ function PortfolioEditor({workspace,page}:{workspace:string;page:string}){
   confirmed.current=null
   if(last?.workspace===workspace&&last.version===version&&last.revision===revision)return
   let active=true
-  void ownPortfolio(workspace).then(row=>{if(active)setDraft(old=>old&&row&&old.owner===row.owner&&old.revision===row.revision?old:row)}).catch(()=>{if(active)setDraft(null)})
-  return()=>{active=false}
+  const timer=setTimeout(()=>{if(active&&!document.hidden)void ownPortfolio(workspace).then(row=>{if(active)setDraft(old=>old&&row&&old.owner===row.owner&&old.revision===row.revision?old:row)}).catch(()=>{if(active)setDraft(null)})},0)
+  return()=>{active=false;clearTimeout(timer)}
  },[workspace,revision,busy,version])
  useEffect(()=>{
   let active=true

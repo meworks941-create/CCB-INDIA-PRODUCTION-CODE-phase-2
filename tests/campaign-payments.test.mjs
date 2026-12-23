@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {createHmac} from 'node:crypto'
 import test from 'node:test'
-import {allocate,campaignFixturePolicy,releaseRequirements,validateCampaignRelease} from '../lib/campaign-payments/policy.ts'
+import {campaignFixturePolicy} from './fixtures/legacy-commission.mjs'
+import {allocate,releaseRequirements,validateCampaignRelease} from '../lib/campaign-payments/policy.ts'
 import {obligationFor} from '../lib/campaign-payments/agreement.ts'
 import {CampaignLedger} from '../lib/campaign-payments/ledger.ts'
 import {fictionalVendor,simulate} from '../lib/campaign-payments/simulator.ts'
@@ -25,7 +26,7 @@ function accepted(name='FinEdge India',id='e09-brand'){
 }
 function setup(auth=brand,environment='simulator'){
   const agreement=accepted(auth===agent?agentName:'FinEdge India',auth===agent?'e09-agent':'e09-brand')
-  const obligation=obligationFor(agreement),id=obligation.id,ledger=new CampaignLedger()
+  const obligation=obligationFor(agreement,campaignFixturePolicy),id=obligation.id,ledger=new CampaignLedger()
   ledger.create(auth,obligation,now);ledger.request(auth,id,now)
   const order=ledger.checkout(auth,id,{id:'cp-'+operation,operation},environment,now)
   const evidence={id:order.id,reference:'9901',customer:order.payer.id,amount:order.amount,currency:'INR',environment,status:'active',session:'test-session'}

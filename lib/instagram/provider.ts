@@ -58,13 +58,13 @@ export function pagination(body:Json){
 export function breakdown(body:Json,name:string,dimension:string){
  // A partial page is never a distribution. Do not follow arbitrary provider URLs
  // or infer a population total from the returned rows.
- if(!Array.isArray(body.data)||body.paging?.next)throw new ProviderError('invalid')
+ if(!Array.isArray(body?.data)||body.paging?.next)throw new ProviderError('invalid')
  const metrics=body.data.filter((v:Json)=>v?.name===name)
  if(!metrics.length)return []
  const metric=metrics[0]
  const groups=metric.total_value?.breakdowns??[]
  if(metrics.length!==1||metric.period!==undefined&&metric.period!=='lifetime'||
-   !Array.isArray(groups)||metric.total_value?.paging?.next)throw new ProviderError('invalid')
+   !Array.isArray(groups)||metric.paging?.next||metric.total_value?.paging?.next)throw new ProviderError('invalid')
  if(!groups.length)return []
  const group=groups[0]
  if(groups.length!==1||!Array.isArray(group?.dimension_keys)||group.dimension_keys.length!==1||

@@ -1,3 +1,4 @@
+import {reason,transient} from "../lib/foundation/reader.ts"
 import {readFileSync} from 'node:fs'
 import ts from 'typescript'
 import * as assigned from '../lib/instagram/assigned.ts'
@@ -99,7 +100,7 @@ test('The actual Preview page and connect action agree on worker readiness and r
   '@/lib/instagram/relay':{relayOrigin},
   '@/lib/instagram/access':{accessFor:async()=>({kind}),permits:()=>true},
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>subject?{subject}:null},
-  '@/lib/foundation/reader':{workspacePool:()=>({}),withWorkspaceReader:(_,sub,run)=>run(db)},
+  '@/lib/foundation/reader':{reason,transient,workspacePool:()=>({}),withWorkspaceReader:(_,sub,run)=>run(db)},
   '@/lib/foundation/social-input':{requiredId:p=>p},
   '@/lib/foundation/profile.server':{identityTransaction:(sub,run)=>run(db)},
   '@/lib/instagram/vault':{digest:()=> 'digest'},
@@ -136,4 +137,37 @@ test('The actual Preview page and connect action agree on worker readiness and r
  kind='creator';subject=null
  assert.equal((await actions.syncInstagram(owner)).ok,false)
  assert.equal(results.length,3)
+})
+
+test('Concurrent page reads defer and coalesce assigned checkpoint lookups without leaking resume IDs',async()=>{
+ const callbacks=[],jobs=[],lookups=[]
+ const modules={
+  'next/server':{after:fn=>callbacks.push(fn)},
+  '@/lib/instagram/assigned':assigned,
+  '@/lib/instagram/relay':{relayOrigin},
+  '@/lib/instagram/access':{accessFor:async()=>({kind:'creator'}),permits:()=>true},
+  '@/lib/instagram/measurements':{scopeFacts:()=>[]},
+  '@/lib/foundation/auth.server':{verifiedSubject:async()=>({subject:'fixture'})},
+  '@/lib/foundation/reader':{reason,transient,workspacePool:()=>({}),withWorkspaceReader:(_,sub,run)=>run({
+   query:async()=>({rows:[{data:{state:'connected',import:{resume:'job'},media:[]}}]})
+  })},
+  '@/lib/foundation/social-input':{requiredId:id=>id},
+  '@/lib/instagram/worker':{continueJob:async job=>jobs.push(job)},
+  '@/lib/instagram/internal.server':{internalEnabled:assigned.internalEnabled,slotFor:async p=>{lookups.push(p);return '01'}}
+ }
+ const actions={}
+ const source=ts.transpileModule(readFileSync('app/instagram/actions.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
+ new Function('require','exports','process',source)(key=>modules[key]??{},actions,{env})
+ const pages=await Promise.all([owner,owner,'another'].map(p=>actions.instagramPage(p,'Overview')))
+ for(const page of pages)assert.deepEqual(page.value.data.import,{})
+ assert.equal(lookups.length,0)
+ assert.equal(callbacks.length,3)
+ await Promise.all(callbacks.map(fn=>fn()))
+ assert.deepEqual(lookups,[owner,'another'])
+ assert.deepEqual(jobs.map(j=>j.owner),lookups)
+ await actions.instagramPage(owner,'Overview')
+ await callbacks.at(-1)()
+ assert.equal(jobs.length,3)
+ await actions.instagramPage(owner,'Notifications')
+ assert.equal(callbacks.length,4)
 })

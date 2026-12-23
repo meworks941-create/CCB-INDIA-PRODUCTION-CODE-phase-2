@@ -1,14 +1,10 @@
 'use client'
 
 import type {Connected} from '@/lib/instagram/prepare'
-import {AccountTrends,AudienceSummary,ContentSummary,Activity,PostTable} from './live-overview'
+import {PerformanceOverview} from './performance-overview'
 import { StudioLead, CreatorDesk, MeasurementGuide } from './studio'
 import { FeatureSection } from './subscription'
-import {Explainer} from './insight-kit'
-import {periodLabels} from '@/lib/instagram/period-display'
-import {dashboardInsights} from '@/lib/instagram/recommendations'
-import {kolkataToday} from './insight-kit'
-import { useMemo,useState } from 'react'
+import { useState } from 'react'
 import { ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, Heart, Percent, Play, Users, UserRound, WandSparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { followerDemographics, initialContent, verifiedMetrics } from '@/lib/ccb-data'
@@ -44,54 +40,9 @@ export function CreatorDashboard(props: CreatorDashboardProps | { authenticated:
 }
 import {useInstagram} from './instagram-context'
 function CreatorOverview({onNavigate,sync,data}:{data?:Connected;onNavigate:(page:string)=>void;sync?:React.ReactNode}){
-  const live=useInstagram(),today=kolkataToday()
-  const dashboard=useMemo(()=>live?dashboardInsights(live,today):null,[live,today])
-  const ranges=dashboard?.asOf?periodLabels(dashboard.asOf,30):null
-  return <>
-    {live?<div className="ig-head ig-title"><div><h1>Performance Overview</h1></div><div className="ig-controls"><button className="small-button primary" onClick={()=>onNavigate('Content Studio')}>Content Studio</button><button className="small-button" onClick={()=>onNavigate('Content Calendar')}>Calendar</button></div></div>:<StudioLead side="creator" go={onNavigate}/>}
-    {sync}
-    {!live&&<CreatorDesk go={onNavigate}/>}
-    {live&&<>
-    <section className="metric-summary"><div className="metric-context">
-      <h2>{ranges?'30 days \u00b7 '+ranges.current+' IST':'30-day totals unavailable'}</h2>
-      <div className="metric-legend">{!!dashboard?.comparisons.length&&<span>Compared with {ranges?.prior}</span>}
-       {verifiedMetrics.some(item=>dashboard?.metrics[item.label]?.value==null)&&<span>&mdash; Unavailable</span>}</div>
-    </div>
-    <div className="kpi-grid ig-kpis" aria-label="Creator performance metrics">{verifiedMetrics.map(item=>{
-      const Icon=iconMap[item.icon as keyof typeof iconMap]
-      const metric=dashboard?.metrics[item.label],value=metric?.value
-      const change=dashboard?.comparisons.find(row=>row.label===item.label)
-      const rate=change?.unit==='percentage points'
-      const delta=rate?change?.absolute:change?.relative
-      return <article className="kpi-card" key={item.label}><div className="kpi-top"><div className="kpi-icon"><Icon size={18}/></div><span className="kpi-label">{item.label}</span></div><div className="kpi-value">{value==null?'—':value.toLocaleString('en-IN',{maximumFractionDigits:2})+(item.label==='Engagement rate'?'%':'')}</div>{delta!=null&&<span className="period-change" data-direction={delta===0?'flat':delta>0?'up':'down'}>{delta.toLocaleString('en-IN',{signDisplay:'exceptZero',maximumFractionDigits:2})}{rate?' pp':'%'}</span>}{value!=null&&item.label==='Followers'&&<small className="metric-comparison-label">{metric?.note}</small>}</article>
-    })}</div></section>
-    {!!dashboard?.comparisons.length&&<details className="panel ig-comparison">
-      <summary>Compare exact values</summary>
-      <div className="table-wrap"><table className="data-table">
-       <caption className="sr-only">Account changes across consecutive 30-day windows</caption>
-       <thead><tr><th>Account metric</th><th data-numeric="">Previous</th><th data-numeric="">Latest</th><th data-numeric="">Change</th></tr></thead>
-       <tbody>{dashboard.comparisons.map(row=>{
-        const rate=row.unit==='percentage points'
-        const number=(v:number)=>v.toLocaleString('en-IN',{maximumFractionDigits:2})
-        const delta=rate?row.absolute:row.relative
-        return <tr key={row.label}><th scope="row">{row.label}</th>
-         <td data-numeric="">{number(row.previous)}{rate?'%':''}</td><td data-numeric="">{number(row.current)}{rate?'%':''}</td>
-         <td data-numeric="">{delta==null?'No baseline':(delta>0?'+':'')+number(delta)+(rate?' pp':'%')}</td></tr>
-       })}</tbody>
-      </table></div>
-      <p>Rate changes use percentage points (pp). Count changes are relative to the previous 30 days.</p>
-      <button className="text-action" onClick={()=>onNavigate('Engagement Analytics')}>Review engagement breakdown</button>
-    </details>}
-    {data&&<><AccountTrends data={data} go={onNavigate}/>
-    <div className="ig-grid"><ContentSummary data={data} go={onNavigate}/><AudienceSummary live={live} go={onNavigate}/></div>
-    <Activity data={data}/><PostTable data={data}/></>}
-    {dashboard&&dashboard.insights.length>0&&<section className="panel panel-spaced"><h2 className="panel-title">Key insights</h2>
-     <div className="vi-advice">{dashboard.insights.map(i=><article key={i.id}><h3>{i.title}</h3><p>{i.explanation}</p><strong>{i.action}</strong>{!!i.limitations.length&&<Explainer title="Limitations"><p>{i.limitations.join(' ')}</p></Explainer>}</article>)}</div>
-     <button className="small-button" onClick={()=>onNavigate('Content Analytics')}>Review recent posts</button></section>}
-    <CreatorDesk go={onNavigate}/>
-    </>}
-    {!live&&<MeasurementGuide go={onNavigate}/>}
-  </>
+  const live=useInstagram()
+  if(live&&data)return <PerformanceOverview key={data.account+':'+data.generation} live={live} data={data} go={onNavigate} sync={sync}/>
+  return <><StudioLead side="creator" go={onNavigate}/>{sync}<CreatorDesk go={onNavigate}/><MeasurementGuide go={onNavigate}/></>
 }
 function CreatorDashboardDemo({ dateRange, onDateRangeChange, onCreatePost, onExport, onNavigate, professional }: CreatorDashboardProps) {
   const [metric, setMetric] = useState<ChartMetric>('views')

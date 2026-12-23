@@ -55,6 +55,14 @@ test('internal-preview validates the Migration 69 release against the branch ali
     env:{...env, ...patch}, encoding:'utf8'
   })
   assert.equal(check({}).status,0)
+  assert.equal(check({CCB_F05_AUDIENCE_70A:'0'}).status,0)
+  assert.equal(check({CCB_F05_AUDIENCE_70A:'1'}).status,0)
+  for(const patch of [{CCB_F05_INTERNAL_DIRECTORY_69:'0'},{VERCEL_ENV:'production'},
+    {VERCEL_GIT_COMMIT_REF:'other'},{CCB_F05_AUDIENCE_70A:'true'}]){
+    const result=check({CCB_F05_AUDIENCE_70A:'1',...patch})
+    assert.equal(result.status,1)
+    assert.match(result.stderr,/CCB_F05_AUDIENCE_70A/)
+  }
   assert.equal(check({CCB_F05_INTERNAL_DIRECTORY_69:'0',CCB_F05_REVIEW_SECRET:''}).status,0)
   for (const [key,value] of Object.entries({
     CCB_F05_INTERNAL_DIRECTORY_69:'',CCB_F05_PROTECTED_PREVIEW_HOST:'other.vercel.app',

@@ -60,6 +60,7 @@ Scope these server variables to **Preview → internal-preview**. Restrict the b
 | Variable | Source |
 | --- | --- |
 | `CCB_F05_INTERNAL_DIRECTORY_69` | `1` for the approved internal release, `0` for a deliberate pause. The former 68 flag has no effect. |
+| `CCB_F05_AUDIENCE_70A` | Leave unset or `0`. Only after separate database and disclosure approval may this server flag be set to `1` for the protected `internal-preview` branch with Migration 69 active. |
 | `CCB_F05_PROTECTED_PREVIEW_HOST` | Set once to the stable branch alias from `VERCEL_BRANCH_URL`, without protocol, slash or path. Leave this value unchanged across deployments. |
 | `CCB_F05_REVIEW_SECRET` | Existing stable, independent, random server secret of at least 32 characters. Mark sensitive. Changing it invalidates open forms. |
 
@@ -95,3 +96,12 @@ An authorized Trends read returns stored evidence. After the response, the Previ
 ## Git hygiene
 
 Commit the sanitized template, lockfile and public CA. Keep local credentials, browser profiles, audit exports and screenshots on the trusted host. A fresh checkout excludes private verification artifacts and account manifests. Removing files from the index leaves earlier commits intact. Review historical access before changing repository visibility.
+
+### Audience label pilot 70A
+
+The internal test database already has 69 and 70A. Do not reinstall the design SQL. Use the two server flags only in the approved protected Preview scope. Confirm provider-use and privacy clearance, eligible internal account restrictions, pin retention and deletion rules, and a pilot end date before extending the release. Keep the pilot off in Production.
+
+- Only the workspace runtime needs execute access to `ccb_private.f70_preferences(uuid)`, `f70_preview(uuid,text)` and `f70_insights(uuid,uuid,text)`. Only the profile writer needs `f70_save(uuid,bigint,bigint,text,bigint,text,boolean,boolean)`. Keep underlying tables and helpers private. Preserve existing 69 access and all 17 permissions.
+- SQL must enforce eligibility, blocks, Instagram binding and scopes, consent, conflict, revocation, pins, expiry, current measured evidence, suppression and consistency between card and profile. The exact response is `{policy,labels,validUntil}` with policy `reported-leader-pilot-1`, at least one allowed adult age bucket or two-letter country code, and a deadline within 30 seconds of the statement clock. Return null when ineligible. Keep the full fraction reader separate.
+- Verify the reviewed notice and proof on a deliberate Save with My Audience selected. A prior 69 Save cannot authorize labels. Performance-only saves and all withdrawals remain on 69. Verify fresh approval, withdrawal, expiration, eligible connected and unconnected viewers, blocked pairs and disabled states on the protected Preview after release approval.
+- The database gate must remain authoritative. Pause it first and invalidate readers to stop disclosure. Return the Preview flag to `0` and rebuild. No labels are persisted by the application. No new credential or public environment variable is needed.

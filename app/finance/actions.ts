@@ -52,7 +52,9 @@ export async function financeCommand(workspace:string,input:Request){
   const {action,id,revision,accepted,terms,amount,reason,operation}=input
   if(accepted!==true||!Number.isSafeInteger(revision))throw Error()
   const billing=['subscribe','abandon','cancel'].includes(action)
-  if(!billing&&!['order','dispute','refund','withdraw'].includes(action))throw Error()
+  // Campaigns record agreements only. Never reserve an order under the
+  // database's historical simulation policy, even on a direct action call.
+  if(!billing&&!['dispute','refund','withdraw'].includes(action))throw Error()
   // Management and fulfillment remain available independently of commercial tier.
   const access=await accessFor(db,requiredId(workspace))
   if(!permits(access,billing?'Subscription':access.kind==='creator'?'Earnings':'Campaign Payments'))throw Error()

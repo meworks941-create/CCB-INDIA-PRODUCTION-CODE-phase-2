@@ -1,3 +1,4 @@
+import {reason,transient} from '../lib/foundation/reader.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -241,6 +242,7 @@ async function isolatedAction(preview=false){
  const db={async query(sql,params){
   assert.ok(state.transaction);assert.equal(params[0],state.owner)
   state.queries.push(sql)
+  if(state.failures?.length)throw Object.assign(Error(),{code:state.failures.shift()})
   if(sql.includes('professional_profiles'))return {rows:[{category:state.owner==='A'?'education':'travel',revision:'2'}]}
   if(sql.includes('p10_read'))return {rows:[{data:state.connection?input([]):{state:'disconnected'}}]}
   assert.deepEqual(params.slice(1),['IN','current',null])
@@ -250,7 +252,7 @@ async function isolatedAction(preview=false){
   'next/server':{after:fn=>{assert.ok(!state.transaction);state.job=fn}},
   '@/lib/trends/runtime.server':{runPreviewTrendCycle:geo=>{state.wake=geo}},
   '@/lib/foundation/auth.server':{verifiedSubject:async()=>state.owner?{subject:'verified-'+state.owner}:null},
-  '@/lib/foundation/reader':{workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>{
+  '@/lib/foundation/reader':{reason,transient,workspacePool:()=>({}),withWorkspaceReader:async(_,sub,fn)=>{
    assert.equal(sub,'verified-'+state.owner);state.transaction=true
    try{return await fn(db)}finally{state.transaction=false}
   },workspaceContext:async(_,p)=>p===state.owner?{current:{kind:state.kind,participant_id:state.owner}}:null},
@@ -284,6 +286,21 @@ test('66 same regional inputs, independent authorized Creator rankings, no raw e
  assert.ok(!/caption|generation|subject|metrics|lease|account/.test(JSON.stringify(a)))
  assert.equal((await read('B','Overview',{...q,geo:'GB'})).status,'unavailable')
  assert.equal(state.queries.filter(s=>s.includes('f04_read')).length,2)
+})
+
+test('Studio retries a lost read once, denies failed access and never repeats a successful regional query',async()=>{
+ const {state,read}=await isolatedAction()
+ state.failures=['ECONNRESET']
+ const result=await read('A','Content Studio')
+ assert.equal(result.status,'ok')
+ assert.equal(result.view.items[0].basis,'profile')
+ assert.equal(state.queries.filter(s=>s.includes('f04_read')).length,1)
+ for(const [code,expected] of [['42501',1],['ECONNRESET',2]]){
+  state.queries=[]
+  state.failures=[code,code,code]
+  assert.equal((await read('A','Content Studio')).status,'error')
+  assert.equal(state.queries.length,expected)
+ }
 })
 
 test('66 actual runner adapter refuses elevated grants, commits before transport and uses a second restricted transaction',async()=>{

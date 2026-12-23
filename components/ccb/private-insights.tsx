@@ -1,4 +1,5 @@
 'use client'
+import {displayDate} from '@/lib/foundation/display-date'
 import {cityEvidence,cityLabel} from '@/lib/foundation/review-display'
 import {commercialInstagramDisclosure} from '@/lib/release-scope'
 import {useState,useMemo,useEffect} from 'react'
@@ -60,6 +61,7 @@ export function PrivateInsights({workspace,data,prepared,page,save,navigate}:{na
  })??[]
  const anchors=new Map(data.savedFindings.map(key=>[key,savedAnchor(key,data.generation)]))
  const tracked=new Map([...anchors].flatMap(([key,a])=>a?[[a.id,key] as const]:[]))
+ const matches=groups.reduce((n,g)=>n+g.opportunities.length,0)
  const bookmark=(key:string)=>{
   const saved=(market?data.savedMarkets:data.savedFindings).includes(key)
   return <button className="small-button" onClick={()=>save(market?'market':'finding',{key,state:saved?'removed':'saved'})}>{saved?'Remove saved item':'Save privately'}</button>
@@ -81,13 +83,13 @@ export function PrivateInsights({workspace,data,prepared,page,save,navigate}:{na
    <option value="">All groups</option>{result.markets.groups.map(g=><option key={g.family} value={g.family}>{g.label}</option>)}
   </select></label>
   <label><input type="checkbox" checked={savedOnly} onChange={e=>filterSaved(e.target.checked)}/> Saved only</label>
-  <span role="status">{groups.reduce((n,g)=>n+g.opportunities.length,0)} matching opportunities</span>
+  <span role="status">{matches} matching {matches===1?'opportunity':'opportunities'}</span>
   {(savedOnly||familyFilter)&&<button className="small-button" onClick={()=>{filterSaved(false);filterFamily('')}}>Clear filters</button>}
  </div>}
  {groups.map(g=><article key={g.family}><h3>{g.label}</h3>{g.opportunities.map(o=>{
   const info=explainOpportunity(o,{})
   return <section className="vi-finding" key={o.id}><h4>{o.choice.dimension==='city'?cityLabel(o.choice.label):o.choice.label} · <span>{o.grade}</span></h4>
-  <p>{info.reason}</p><p>{info.facts.join(' ')}</p><small>{info.limitations.join(' ')}</small><p>{info.next}</p>{bookmark(o.id)}{o.demand&&<button className="small-button" onClick={()=>navigate('Opportunities')}>See opportunities</button>}</section>
+  <p>{info.reason}</p><p>{info.facts.join(' ').replace(/\b\d{4}-\d{2}-\d{2}\b/g, day=>displayDate(day))}</p><small>{info.limitations.join(' ')}</small><p>{info.next}</p>{bookmark(o.id)}{o.demand&&<button className="small-button" onClick={()=>navigate('Opportunities')}>See opportunities</button>}</section>
  })}</article>)}</>}
  {result.improvements&&<><h2 className="panel-title">Private improvement priorities</h2>
  <form className="toolkit-form-grid" onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void save('target',{title:String(f.get('country')),share:String(f.get('share'))})}}>

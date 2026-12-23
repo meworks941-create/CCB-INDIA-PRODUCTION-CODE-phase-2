@@ -43,7 +43,7 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
  const inflight=useRef<{workspace:string;binding:string;read:ReturnType<typeof analyticsSettings>}|null>(null)
  const confirmed=useRef<SharingSettings|null>(null)
  const failedRead=useRef(false)
- const {version}=useSocialRefresh(workspace,writing)
+ const {version}=useSocialRefresh(workspace,writing,0)
  const session=useRef(0)
  const signedOut=useRef(false)
  useEffect(()=>{
@@ -61,7 +61,7 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
   }
   const hide=()=>{if(document.hidden)leave()}
   const channel=typeof BroadcastChannel==='undefined'?null:new BroadcastChannel('ccb-directory-change')
-  if(channel)channel.onmessage=event=>{if(event.data==='logout')end()}
+  if(channel)channel.onmessage=event=>{if(event.data==='logout')end();else if(!writing.current&&!document.hidden)refresh(n=>n+1)}
   window.addEventListener('ccb:directory-logout',end)
   window.addEventListener('pagehide',leave)
   document.addEventListener('visibilitychange',hide)
@@ -101,14 +101,15 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
   function schedule(next:SharingSettings){
    clearTimeout(timer)
    const expiry=Date.parse(next.expires??'')
-   const wake=Math.min(next.refreshAt,expiry>Date.now()?expiry:Infinity)
+   const wake=Math.min(next.refreshAt,expiry>Date.now()?expiry:Infinity,Date.now()+120000)
    timer=setTimeout(load,Math.max(5000,wake-Date.now()))
   }
   const visibility=()=>{if(document.hidden){generation.current++;inflight.current=null;clearTimeout(timer)}}
+  let active=true
   if(confirmed.current){schedule(confirmed.current);confirmed.current=null}
-  else void load()
+  else queueMicrotask(()=>{if(active)void load()})
   document.addEventListener('visibilitychange',visibility)
-  return ()=>{generation.current++;clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
+  return ()=>{active=false;generation.current++;clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
  },[workspace,binding,version,busy,retry])
  const base=data?.proposed
  const choices=base?{performance:draft.performance??base.performance,audience:draft.audience??base.audience}:undefined
@@ -132,7 +133,7 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
     // submits the pair, including an intentional all-off selection.
     const form=new FormData()
     const intent=remove??(choices.performance||choices.audience?'save':'all')
-    form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',preferenceVersion);form.set('workspace',workspace)
+    form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',snapshot.reportedNotice??preferenceVersion);form.set('workspace',workspace)
     if(intent==='save')for(const key of categories)form.set(key,choices[key]?'on':'off')
     const result=await bounded(saveAnalytics(form),25000).catch(()=>null)
     if(owner!==session.current)return
@@ -191,7 +192,8 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
     const enabled=!removing&&(choices?.[key]??unverified?.[key]??false)
     return <div key={key} className="vi-category">
      <div className="vi-control"><strong>{name}</strong>
-      <span id={'description-'+key}>{description}</span>
+      <span id={'description-'+key}>{key==='audience'&&data?.reportedNotice?
+       'My Audience lets eligible internal Brands and Agencies, even without a connection, see eligible breakdowns. When Instagram reports only some groups, they may see the largest reported adult age group or country by name. These appear on cards and profiles until your sharing period ends, up to 30 days. You can turn sharing off immediately.':description}</span>
       <small>{!data?message?'Unverified':'Checking…':removing?'Turning off…':enabled!==data.proposed[key]?(enabled?'On · private':'Off'):sharingStatus(data,key)}</small>
      </div>
      <button type="button" role="switch" disabled={removing||busy&&!withdrawing.length||!data||!enabled&&!data.canSave} aria-checked={enabled}

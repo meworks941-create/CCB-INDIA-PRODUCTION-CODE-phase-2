@@ -2,7 +2,7 @@
 import {after} from 'next/server'
 import {runPreviewTrendCycle} from '@/lib/trends/runtime.server'
 import {verifiedSubject} from '@/lib/foundation/auth.server'
-import {withWorkspaceReader,workspacePool,workspaceContext} from '@/lib/foundation/reader'
+import {withWorkspaceReader,workspacePool,workspaceContext,reason,transient} from '@/lib/foundation/reader'
 import {requiredId} from '@/lib/foundation/social-input'
 import {permits,accessFor} from '@/lib/instagram/access'
 import type {WorkspaceData} from '@/lib/instagram/prepare'
@@ -15,10 +15,10 @@ export async function trendExplorer(workspace:string,page:string,input:Query):Pr
  const cfg=settings(process.env)
  if(!cfg.read)return {status:'disabled'}
  try{
-  const actor=await verifiedSubject()
+  const actor=await verifiedSubject(true)
   if(!actor)return {status:'denied'}
   const q=parseQuery(input,page)
-  const record=await withWorkspaceReader(workspacePool(),actor.subject,async db=>{
+  const read=()=>withWorkspaceReader(workspacePool(),actor.subject,async db=>{
    const ctx=await workspaceContext(db,requiredId(workspace),'creator')
    if(!ctx||ctx.current.kind!=='creator'||ctx.current.participant_id!==workspace)return null
    const p=ctx.current.participant_id
@@ -36,6 +36,13 @@ export async function trendExplorer(workspace:string,page:string,input:Query):Pr
    const scope=[actor.subject,p,page,rights,access.source?.revision,access.source?.status,access.source?.plan,profile?.revision,revision]
    return {profile,rights,data,region,scope,calendar:permits(access,'Content Calendar')}
   })
+  // Recheck authorization on a fresh read-only snapshot. Never replay a job.
+  const record=await read().catch(error=>{
+   const code=reason(error)
+   if(!transient.includes(code))throw error
+   console.warn('[trends] interrupted',code,'retry=1')
+   return read()
+  })
   if(!record)return {status:'denied'}
   if(record==='unsupported')return {status:'unavailable'}
   const {profile,rights,data,region,scope,calendar}=record
@@ -46,5 +53,5 @@ export async function trendExplorer(workspace:string,page:string,input:Query):Pr
    after(()=>runPreviewTrendCycle(geo))
   }
   return {status:'ok',view,regions:cfg.regions,calendar,objective:!!evidence.objective}
- }catch{return {status:'error'}}
+ }catch(error){console.warn('[trends] unavailable',reason(error));return {status:'error'}}
 }

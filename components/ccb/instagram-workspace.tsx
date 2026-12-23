@@ -1,4 +1,5 @@
 'use client'
+import dynamic from 'next/dynamic'
 import {displayDate} from '@/lib/foundation/display-date'
 import {SharingPreferences} from './sharing-preferences'
 import {useContext,useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
@@ -6,7 +7,7 @@ import {StudioDraftEditor,type Seed} from './studio-draft-editor'
 import {TrendExplorer} from './trend-explorer'
 import {AccountTrends,Activity,PostTable} from './live-overview'
 import {LibraryEmpty} from './workspace-editor'
-import {Plus} from 'lucide-react'
+import {Plus,RefreshCw,ChevronDown} from 'lucide-react'
 import {InstagramDisconnect} from './instagram-disconnect'
 import {InstagramEntry} from './instagram-entry'
 import {ImportProgress} from './instagram-connection'
@@ -17,14 +18,14 @@ import {PrivateInsights,ReportEvidence} from './private-insights'
 import {CreatorDashboard} from './creator-dashboard'
 import {InstagramData,InstagramHandoff,useInstagram} from './instagram-context'
 import {MeasurementHistory} from './measurement-history'
-import {GrowthIntelligence} from './growth-intelligence'
-import {GrowthForecast} from './growth-forecast'
+const GrowthIntelligence=dynamic(()=>import('./growth-intelligence').then(m=>m.GrowthIntelligence))
+const GrowthForecast=dynamic(()=>import('./growth-forecast').then(m=>m.GrowthForecast))
 import {InstagramSignals} from './instagram-signals'
-import {AudienceIntelligence} from './audience-intelligence'
-import {AudienceQuality} from './audience-quality'
-import {EngagementIntelligence} from './engagement-intelligence'
-import {ContentIntelligence} from './content-intelligence'
-import {PublishingIntelligence} from './publishing-intelligence'
+const AudienceIntelligence=dynamic(()=>import('./audience-intelligence').then(m=>m.AudienceIntelligence))
+const AudienceQuality=dynamic(()=>import('./audience-quality').then(m=>m.AudienceQuality))
+const EngagementIntelligence=dynamic(()=>import('./engagement-intelligence').then(m=>m.EngagementIntelligence))
+const ContentIntelligence=dynamic(()=>import('./content-intelligence').then(m=>m.ContentIntelligence))
+const PublishingIntelligence=dynamic(()=>import('./publishing-intelligence').then(m=>m.PublishingIntelligence))
 import {creatorCalendar} from '@/app/commercial/actions'
 import {generatePlan} from '@/lib/growth-planner/planner'
 import {plannerCalendar} from '@/lib/growth-planner/constraints'
@@ -77,31 +78,44 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   }
  },[])
  useEffect(()=>{
-  let live=true,reading=false
+  let live=true,reading=false,last=0,rechecked=false
+  let poll:ReturnType<typeof setTimeout>
   const load=()=>{
-   if(disconnecting.current||reading)return
+   if(!live||disconnecting.current||reading)return
+   if(document.hidden){last=0;return}
+   clearTimeout(poll)
    reading=true
    const current=++request.current
    return instagramPage(workspace,page).then(r=>{
    if(!live||request.current!==current)return
-   if(r.ok){setLoadError('');if(r.value.data.state!=='disconnected')setDisconnected(false);message(m=>m==='Sync queued. Refresh to check progress.'&&r.value.data.import?'':m);setData(r.value.data);setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
-   else{setData(null);setLoadError(r.message)}
+   if(r.ok){
+    const next=r.value.data
+    rechecked=false
+    setLoadError('')
+    if(next.state!=='disconnected')setDisconnected(false)
+    message(m=>m==='Sync queued. Refresh to check progress.'&&next.import?'':m)
+    setData(old=>old&&JSON.stringify(old)===JSON.stringify(next)?old:next)
+    const running=next.state==='connected'&&(next.import?['pending','running','retry-scheduled'].includes(next.import.state):next.sync==='running'||next.sync==='retry-scheduled')
+    if(next.state==='connected')poll=setTimeout(load,running?(next.import?.state==='retry-scheduled'?10000:2400):120000)
+    setConfigured(r.value.configured);setSetup(r.value.setup);setPreview(r.value.preview);setInternal(r.value.internal);setOAuth(r.value.oauth)}
+   else{
+    setData(null);setLoadError(r.message)
+    if('temporary' in r&&r.temporary&&!rechecked){
+     rechecked=true
+     poll=setTimeout(load,5000)
+    }
+   }
   }).catch(()=>{if(live&&request.current===current){setData(null);setLoadError('Unable to load Instagram settings.')}})
-    .finally(()=>{reading=false})
+    .finally(()=>{reading=false;last=Date.now()})
   }
   const timer=setTimeout(load,0)
-  const resume=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void load()}}
+  const resume=()=>{if(!document.hidden&&(!poll||Date.now()-last>3000)){clearTimeout(timer);void load()}}
+  const restore=(event:PageTransitionEvent)=>{if(event.persisted)resume()}
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('online',resume)
-  window.addEventListener('pageshow',resume)
-  return ()=>{live=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume)}
+  window.addEventListener('pageshow',restore)
+  return ()=>{live=false;clearTimeout(timer);clearTimeout(poll);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);window.removeEventListener('pageshow',restore)}
  },[workspace,page,revision])
- useEffect(()=>{
-  if(data?.state!=='connected')return
-  // A scheduled import can start while the owner is viewing an idle page.
-  const timer=setTimeout(()=>{if(document.visibilityState==='visible')reload()},monitoring?(data.import?.state==='retry-scheduled'?10000:2400):120000)
-  return ()=>clearTimeout(timer)
- },[monitoring,data])
  const save:Save=async(cmd,fields,id=crypto.randomUUID(),rev=0,operation=crypto.randomUUID())=>{
   if(!data||pending)return false
   busy(true)
@@ -165,7 +179,8 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  const retry=connected&&(data.import?.state==='terminal-failure'||data.import?.state==='cancelled'||data.progress?.error==='permission-denied'&&!monitoring)
  const updated=data?.lastSuccess??(connected&&!data.import?data.lastSync:null)
  const refreshInsights=connected&&!retry&&!monitoring&&<button className="small-button" disabled={pending||syncing} aria-busy={syncing}
-  onClick={internal&&!oauth?()=>runSync():()=>connection('sync')}>{syncing?'Updating insights...':'Refresh insights'}</button>
+  onClick={internal&&!oauth?()=>runSync():()=>connection('sync')} aria-label={page==='Overview'?'Refresh insights':undefined} title={page==='Overview'?'Refresh insights':undefined}>
+  {page==='Overview'?<RefreshCw size={18}/>:syncing?'Updating insights...':'Refresh insights'}</button>
  const connect=()=>{
   setDisconnected(false)
   if(!configured){
@@ -183,19 +198,26 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  }
  const compact=connected&&!monitoring&&!syncing&&page!=='Settings'
  const syncPanel=compact?<section className="ig-compact studio-sync" aria-label="Instagram connection">
-  <details className="connection-strip"><summary>
+  <details className={page==='Overview'?'cp-connection':'connection-strip'}><summary>
+   {page==='Overview'?<>
+    <span className="cp-ig" aria-hidden="true"/><strong>@{data.username}</strong>
+    <span className="cp-state" data-retry={!!retry}>{retry?'Update failed':'Connected'}</span>
+    {updated&&<time dateTime={new Date(updated).toISOString()} title={displayDate(updated,'Asia/Kolkata',true)}>
+     Updated {displayDate(updated)===displayDate(kolkataToday())?new Date(updated).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}):displayDate(updated)}
+    </time>}<ChevronDown size={15}/></>:<>
    <strong>Connected &middot; @{data.username}</strong>
    {updated&&<time dateTime={new Date(updated).toISOString()}>Updated {displayDate(updated,'Asia/Kolkata',true)}</time>}
-   <span>{data.import?.state==='terminal-failure'?'Update failed':data.sync==='partial'?'Partial import':'Import details'}</span>
+   <span>{data.import?.state==='terminal-failure'?'Update failed':data.sync==='partial'?'Partial import':'Import details'}</span></>}
   </summary>
    <p>Instagram supplies account totals for up to 30 days at once. Daily charts use individual measurements. Only eligible posts from the retained period are included.</p>
    {data.import&&<ImportProgress job={data.import} partial={data.sync==='partial'}/>}
    <div className="campaign-card-actions">
-   {refreshInsights}
+   {page!=='Overview'&&refreshInsights}
    <button className="small-button" onClick={()=>onNavigate('Settings')}>Manage connection</button>
    {retry&&<button className="small-button" disabled={pending} onClick={connect}>Reconnect Instagram</button>}
    <InstagramDisconnect disabled={pending||syncing} disconnect={disconnect}/></div>
   </details>
+  {page==='Overview'&&refreshInsights}
   {notice&&<p role="status">{notice}</p>}
  </section>:<section className="panel studio-sync" aria-label="Instagram connection"><div className="panel-head intelligence-panel-head"><div>
  <h2 className="panel-title">{data?.state==='connected'?'Instagram · @'+data.username:'Instagram insights'}</h2>
@@ -236,7 +258,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  {data?.state==='connected'&&<>
  {['Growth Analytics','Growth Forecast'].includes(page)&&prepared?.forecast.context.source==='instagram.active_follower_count.v27'&&
   <p className="ig-compact">Active followers · {prepared.forecast.records.length} daily balances through {prepared.forecast.records.at(-1)?.end} UTC. Instagram excludes disabled accounts and can report with a delay.</p>}
- {!!data.facts?.length&&<InstagramSignals key={page+data.account+data.generation} data={data} page={page}/>}
+ <InstagramSignals key={page+data.account+data.generation} data={data} page={page}/>
  {['Growth Analytics','Engagement Analytics'].includes(page)&&<AccountTrends key={page} initial={page==='Growth Analytics'?'follower_count':'intensity'} data={data} go={onNavigate}/>}
  {['Audience Intelligence','Posting Intelligence'].includes(page)&&<Activity data={data}/>}
  {['Growth Analytics','Goal planner','Areas to Improve'].includes(page)&&<MeasurementHistory key={data.account+data.generation} data={data}/>}

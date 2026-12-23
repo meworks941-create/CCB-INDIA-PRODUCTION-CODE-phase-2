@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic'
 import {CreatorDiscovery,BrandPreview} from './creator-discovery'
 import { useActionState,useMemo,useEffect,useState } from 'react'
 import {PublicationActivity,WorkspaceGuide} from './workspace-guide'
@@ -5,7 +6,6 @@ import {DeadlineCalendar,OverviewHistory} from './deadline-calendar'
 import {ContractInsights,insightPages} from './contract-insights'
 import {ProfessionalNotes} from './professional-tools'
 import {financialPages} from '@/lib/finance/model'
-import {AuthenticatedFinance} from './authenticated-finance'
 import { commercialOverview } from '@/app/commercial/actions'
 import { AuthorizedConnections } from './authorized-connections'
 import { AuthenticatedMessaging } from './authenticated-messaging'
@@ -16,10 +16,7 @@ import { AuthenticatedNegotiations } from './authenticated-negotiations'
 import { AuthenticatedExecution } from './authenticated-execution'
 import { AuthenticatedSafety } from './authenticated-safety'
 import { AuthenticatedShortlists } from './authenticated-shortlists'
-import { AuthenticatedPlanning } from './authenticated-planning'
-import { AuthenticatedCalendar } from './authenticated-calendar'
 import { AuthenticatedPortfolio } from './authenticated-portfolio'
-import {CommercialAnalytics} from './instagram-commercial'
 import {InstagramWorkspace,instagramViews} from './instagram-workspace'
 import { BrandOverview, PageTitle } from './workspace-pages'
 import { creatorBusinessTabs } from './creator-business-workspace'
@@ -31,6 +28,11 @@ import { commercialIntelligenceTab,commercialIntelligenceTabs } from '@/lib/part
 import { isCommercialIntelligence, needsProfessionalDirectory, workspaceHref } from '@/lib/foundation/workspace-navigation'
 import { pendingSections } from '@/lib/foundation/workspace-modules'
 import type { AuthenticatedWorkspaceContext } from '@/lib/foundation/workspace-context'
+
+const AuthenticatedFinance=dynamic(()=>import('./authenticated-finance').then(m=>m.AuthenticatedFinance))
+const AuthenticatedPlanning=dynamic(()=>import('./authenticated-planning').then(m=>m.AuthenticatedPlanning))
+const AuthenticatedCalendar=dynamic(()=>import('./authenticated-calendar').then(m=>m.AuthenticatedCalendar))
+const CommercialAnalytics=dynamic(()=>import('./instagram-commercial').then(m=>m.CommercialAnalytics))
 
 const missing='This workspace data source is awaiting integration.'
 const businessAliases:Record<string,typeof creatorBusinessTabs[number]> = {
@@ -54,15 +56,19 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  useEffect(()=>{
   setOverview(null)
   if(page!=='Overview'||current.kind==='creator')return
-  let live=true,sequence=0
+  let live=true,sequence=0,pending=false,last=0
   const load=()=>{
+   if(!live||document.hidden||pending||Date.now()-last<15000)return
+   pending=true
    const request=++sequence
    failed(false)
    commercialOverview(current.participant_id).then(r=>{if(live&&request===sequence){setOverview(r.ok?r.value:null);failed(!r.ok)}}).catch(()=>{if(live&&request===sequence){setOverview(null);failed(true)}})
+    .finally(()=>{pending=false;last=Date.now()})
   }
-  load()
+  const timer=setTimeout(load,0)
   window.addEventListener('focus',load)
-  return ()=>{live=false;window.removeEventListener('focus',load)}
+  document.addEventListener('visibilitychange',load)
+  return ()=>{live=false;clearTimeout(timer);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
  },[current.participant_id,current.kind,page,attempt])
  const portfolio=['My Portfolio','Portfolio Builder','Media Kit','Sharing'].includes(page)
  const network=needsProfessionalDirectory(page)
