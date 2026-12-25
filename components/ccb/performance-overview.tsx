@@ -10,10 +10,11 @@ import {periodLabels} from '@/lib/instagram/period-display'
 import {compareFacts} from '@/lib/instagram/signals'
 import {validFact} from '@/lib/instagram/measurements'
 import {displayDate} from '@/lib/foundation/display-date'
-import {AudienceSummary,ContentSummary,PostTable} from './live-overview'
+import {CountryFlag,OverviewAudience} from './overview-audience'
 import {CreatorDesk} from './studio'
 import {Explainer,kolkataToday} from './insight-kit'
 import './performance-overview.css'
+import './overview-detail.css'
 
 type Go=(name:string)=>void
 type Stats=ReturnType<typeof overviewPerformance>
@@ -60,7 +61,7 @@ function Story({stats,days,go}:{stats:Stats;days:Period;go:Go}){
  </aside>
 }
 
-function DailyChart({history,metric,compare}:{history:History;metric:Trend;compare:boolean}){
+export function DailyChart({history,metric,compare}:{history:History;metric:Trend;compare:boolean}){
  const {points,coverage}=history
  const [index,setIndex]=useState<number>()
  const id=useId()
@@ -123,9 +124,8 @@ function Audience({live,go}:{live:Prepared;go:Go}){
   <SummaryTitle title="Audience" go={go} page="Audience Intelligence"/>
   <p><strong>{format(live.followers)}</strong> followers</p>
   {rows.length?<><div className="cp-countries">{rows.map(item=>{
-   const code=/^country:([A-Z]{2})$/.exec(item.id)?.[1]
    return <div key={item.id} title={item.label+' · '+format(item.value)+' reported'}>
-    <span>{code&&<i aria-hidden>{Array.from(code,c=>String.fromCodePoint(127397+c.charCodeAt(0))).join('')}</i>}{item.label}</span>
+    <span><CountryFlag id={item.id}/>{item.label}</span>
     <div><b style={{width:item.reportedShare*100+'%'}}/></div>
     <strong>{format(item.reportedShare*100,true)}</strong>
    </div>
@@ -158,7 +158,9 @@ function Hours({data,go}:{data:Connected;go:Go}){
     const v=rows.find(r=>r.hour===h)?.value
     return <button className="cp-hour" key={h} aria-pressed={hour===h} onPointerEnter={()=>pick(h)} onFocus={()=>pick(h)} onClick={()=>pick(h)}
      aria-label={label(h)+' · '+(v==null?'Unavailable':format(v)+' online')}
-     style={{background:v==null?'var(--cp-border)':'color-mix(in srgb, var(--cp-line) '+(12+88*v/peak)+'%, var(--cp-card))'}}/>
+     style={{background:v==null?'var(--cp-border)':'color-mix(in srgb, var(--cp-line) '+(12+88*v/peak)+'%, var(--cp-card))'}}>
+      <span aria-hidden>{String(h).padStart(2,'0')}</span>
+     </button>
    })}</div>
    <div>{[0,6,12,18].map(h=><span key={h}>{label(h)}</span>)}</div>
   </div>:<small>Hourly activity is unavailable.</small>}
@@ -219,6 +221,10 @@ export function PerformanceOverview({live,data,go,sync}:{live:Prepared;data:Conn
     </label>
     <button className="cp-compare" aria-pressed={compare&&comparable} disabled={!comparable} onClick={()=>toggle(!compare)}
      title={comparable?'Compare with previous '+days+' days':'Previous period unavailable'}><ArrowLeftRight size={20}/>Compare</button>
+    <div className="cp-shortcuts">
+     <button className="cp-link" onClick={()=>go('Content Studio')}>Content Studio <ArrowUpRight size={17}/></button>
+     <button className="cp-link" onClick={()=>go('Content Calendar')}><CalendarDays size={17}/> Calendar</button>
+    </div>
    </div>
   </div>
   <div className="cp-primary">
@@ -256,15 +262,7 @@ export function PerformanceOverview({live,data,go,sync}:{live:Prepared;data:Conn
    <Hours data={data} go={go}/>
   </div>
   <FeaturedPost data={data} go={go}/>
-  <div className="cp-shortcuts">
-   <button className="cp-link" onClick={()=>go('Content Studio')}>Content Studio <ArrowUpRight size={17}/></button>
-   <button className="cp-link" onClick={()=>go('Content Calendar')}><CalendarDays size={17}/> Calendar</button>
-  </div>
-  <details className="cp-expand">
-   <summary>Audience breakdowns and content rankings</summary>
-   <div className="ig-grid"><AudienceSummary live={live} go={go}/><ContentSummary data={data} go={go}/></div>
-   <PostTable data={data}/>
-  </details>
+  <OverviewAudience live={live} data={data} go={go}/>
   {!!dashboard.insights.length&&<details className="cp-expand">
    <summary>Key insights</summary>
    <div className="vi-advice">{dashboard.insights.map(i=><article key={i.id}><h3>{i.title}</h3><p>{i.explanation}</p><strong>{i.action}</strong>

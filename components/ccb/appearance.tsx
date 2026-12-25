@@ -45,3 +45,10 @@ export function AppearancePicker(){
  })}
  </div>
 }
+export function AppearanceToggle(){
+ const dark=useSyncExternalStore(subscribe,()=>document.documentElement.classList.contains('dark'),()=>false)
+ return <div className="pro-appearance" role="group" aria-label="Theme">
+  <button type="button" aria-label="Light theme" aria-pressed={!dark} onClick={()=>setMode('light')}><Sun size={18}/></button>
+  <button type="button" aria-label="Dark theme" aria-pressed={dark} onClick={()=>setMode('dark')}><Moon size={17}/></button>
+ </div>
+}

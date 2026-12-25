@@ -14,7 +14,7 @@ type Go=(page:string)=>void
 const number=(n:number|null|undefined)=>n==null?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2})
 const date=(s:string)=>displayDate(s,'Asia/Kolkata')
 const ticks={fill:'var(--muted-foreground)',fontSize:13}
-const postMetrics:Record<string,string>={views:'Views',reach:'Reach',total_interactions:'Interactions',likes:'Likes',comments:'Comments',shares:'Shares',saved:'Saves'}
+export const postMetrics:Record<string,string>={views:'Views',reach:'Reach',total_interactions:'Interactions',likes:'Likes',comments:'Comments',shares:'Shares',saved:'Saves'}
 export function AccountTrends({data,go,initial='views'}:{data:Connected;go:Go;initial?:Trend}){
  const [metric,select]=useState<Trend>(initial),[days,range]=useState(30),[compare,toggle]=useState(false)
  const [index,inspect]=useState<number|null>(null)

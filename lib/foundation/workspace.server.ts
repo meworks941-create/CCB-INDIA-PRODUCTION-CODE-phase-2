@@ -39,8 +39,11 @@ export async function currentWorkspace(participant?: string, kind?: string, requ
   } catch (error) {
     // Never log SQL, connection strings, claims, participant IDs or raw errors.
     const code=reason(error)
+    if(code==='auth-unreachable'||transient.includes(code)){
+      console.warn('[CCB] Workspace verification interrupted stage='+stage+' code='+code)
+      return {state:'unavailable',reconnect:true} as const
+    }
     console.error('[CCB] Workspace resolution failed stage='+stage+' code='+code)
-    if(code==='auth-unreachable'||transient.includes(code))return {state:'unavailable',reconnect:true} as const
     return {state:'unavailable'} as const
   }
 }

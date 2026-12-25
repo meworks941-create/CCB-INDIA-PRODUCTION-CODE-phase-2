@@ -1,16 +1,6 @@
 /* Only the connected Creator Overview uses this canvas. */
-.app-shell .main-area:has(.cp-overview) { background: #f6f2ff; }
-.dark .app-shell .main-area:has(.cp-overview) { background: #100e1d; }
 .app-shell .page-wrap:has(.cp-overview) { padding: 24px clamp(16px, 1.85vw, 32px) 48px; }
 .app-shell .cp-overview {
-  --cp-card: #fff;
-  --cp-border: #dfd3f2;
-  --cp-ink: #200934;
-  --cp-line: #7400fa;
-  --cp-muted: #554967;
-  --cp-tint: #efe4ff;
-  --cp-up: #008324;
-  --cp-down: #d51327;
   --cp-gap: 16px;
   container: overview / inline-size;
   display: flex;
@@ -19,16 +9,6 @@
   color: var(--cp-ink);
   line-height: 1.35;
   font-size: 16px;
-}
-.dark .app-shell .cp-overview {
-  --cp-card: #1d192f;
-  --cp-border: #41365d;
-  --cp-ink: #f8f6ff;
-  --cp-line: #bb90ff;
-  --cp-muted: #ccc2e1;
-  --cp-tint: #362459;
-  --cp-up: #5ee89b;
-  --cp-down: #ff828d;
 }
 .cp-overview :is(button, summary, select) { cursor: pointer; }
 .cp-overview button:disabled { cursor: default; opacity: .55; }
@@ -99,7 +79,9 @@
   background: var(--cp-card);
   border: 1px solid var(--cp-border);
 }
-.cp-toolbar { gap: 16px; }
+.cp-toolbar { gap: 8px 12px; flex-wrap: wrap; max-width: 100%; justify-content: flex-end; }
+.cp-toolbar .cp-shortcuts { flex-basis: 100%; }
+.cp-toolbar .cp-shortcuts button { background: transparent; padding: 0; border: 0; min-height: 30px; font-size: 14px; box-shadow: none; }
 .cp-toolbar button, .cp-toolbar .cp-select {
   color: var(--cp-ink);
   background: var(--cp-card);
@@ -267,7 +249,6 @@
 .cp-countries { display: grid; gap: 7px; font-size: 14px; font-weight: 580; }
 .cp-countries > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 4.7em; gap: 8px; align-items: center; }
 .cp-countries span { display: flex; gap: 8px; line-height: 1.15; align-items: center; overflow-wrap: anywhere; }
-.cp-countries i { font: 650 13px/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif; display: grid; place-items: center; background: var(--cp-tint); color: var(--cp-ink); border-radius: 50%; flex: 0 0 23px; height: 23px; }
 .cp-countries strong { text-align: right; }
 .cp-countries > div > div { height: 11px; background: var(--cp-tint); border-radius: 8px; overflow: hidden; }
 .cp-countries b { display: block; height: 100%; background: var(--cp-line); border-radius: 8px; }
@@ -285,10 +266,10 @@
 .cp-hours button { height: 18px; border-radius: 4px; }
 .cp-hours button[aria-pressed=true] { outline: 2px solid var(--cp-ink); outline-offset: 1px; }
 .cp-post, .cp-post h2, .cp-post h2 span { display: flex; align-items: center; }
-.cp-post { gap: clamp(10px,1.65cqi,24px); padding-block: 13px; flex-wrap: wrap; font-weight: 520; }
+.cp-post { gap: clamp(10px,1.45cqi,24px); padding-block: 11px; flex-wrap: wrap; font-weight: 520; }
 .cp-overview .cp-post h2 { gap: 15px; font-size: clamp(18px,1.62cqi,23px); }
-.cp-post h2 span { background: var(--cp-tint); border-radius: 10px; padding: 10px; }
-.cp-post > span { border-left: 1px solid var(--cp-border); padding-left: clamp(10px,1.65cqi,24px); }
+.cp-post h2 span { background: var(--cp-tint); color: var(--cp-line); border-radius: 9px; padding: 8px; }
+.cp-post > span { border-left: 1px solid var(--line); padding-left: clamp(10px,1.65cqi,24px); }
 .cp-post strong { font-weight: 770; }
 .cp-exact h2 { margin-bottom: 15px; }
 .cp-expand summary { font-weight: 650; }

@@ -1,4 +1,5 @@
 'use client'
+import {agenciesVisible} from '@/lib/release-scope'
 import {usePlan} from './subscription'
 import {profileAccess} from '@/lib/entitlements/disclosure'
 import {engine} from '@/lib/entitlements/local'
@@ -88,6 +89,7 @@ export function Connections({portfolio}:{portfolio:PortfolioProjection|null}){
     if(!candidates.has(id))candidates.set(id,{id,name:profiles.find(p=>p.id===id)?.name??'Professional account',description:'Professional relationship'})
   }
   const filtered=[...candidates.values()].filter(row=>{
+    if(!agenciesVisible&&partyFor(row.id).side==='agent')return false
     const rights=inspect(row.id)
     return tab==='Discover'?rights.visible && (actor.side !== 'agent' || discoverSide === 'all' || partyFor(row.id).side === discoverSide):tab==='Blocked accounts'?rights.unblock:rights.visible&&rights.status===tab
   })

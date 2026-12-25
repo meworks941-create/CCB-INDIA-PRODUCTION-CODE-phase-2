@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 144" fill="none">
+ <defs>
+  <linearGradient id="a" x2=".65" y2="1"><stop stop-color="#fff7bc"/><stop offset=".43" stop-color="#ffcb5b"/><stop offset=".78" stop-color="#d08114"/><stop offset="1" stop-color="#78400a"/></linearGradient>
+  <linearGradient id="b" x1="0" y1=".5" x2="1" y2=".45"><stop stop-color="#fff7cd"/><stop offset=".42" stop-color="#ffca65"/><stop offset="1" stop-color="#bc6104"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#fffce3"/><stop offset="1" stop-color="#fff0aa" stop-opacity="0"/></radialGradient>
+  <radialGradient id="shade"><stop stop-opacity=".48"/><stop offset="1" stop-opacity="0"/></radialGradient>
+  <path id="shine" d="m0-10 2 8 8 2-8 2-2 8-2-8-8-2 8-2Z" fill="url(#a)"/>
+ </defs>
+ <ellipse cx="78" cy="131" rx="55" ry="7" fill="url(#shade)"/>
+ <path d="M73 19Q77 11 81 19L97 51 133 56Q141 58 135 65L109 90 115 125Q116 133 108 130L77 113 46 130Q38 133 39 125L45 90 19 65Q13 58 21 56L57 51Z" fill="url(#a)" stroke="url(#b)" stroke-width="2"/>
+ <path d="M77 16 77 78 57 51Z M19 59 77 78 45 90Z M41 128 77 78 77 113Z M113 128 77 78 109 90Z M136 59 77 78 97 51Z" fill="url(#b)"/>
+ <path d="M77 16 77 78 97 51Z M136 59 77 78 109 90Z M77 78 45 90 41 128Z" fill="#924600" opacity=".36"/>
+ <circle cx="75" cy="73" r="28" fill="url(#glow)" opacity=".57"/>
+ <use href="#shine" x="126" y="18"/><use href="#shine" x="15" y="104"/>
+</svg>

@@ -1,4 +1,5 @@
 'use client'
+import {agenciesVisible} from '@/lib/release-scope'
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, Building2, Check, LogOut, Settings, ShieldCheck, UserRound, Users } from 'lucide-react'
@@ -48,7 +49,7 @@ export function AccountEntryRow({ title, detail, role, active, icon: Icon = User
 
 export function DemoAccountRows({ current, onSelect }: { current?: DemoAccountId; onSelect: (id: DemoAccountId) => void }) {
   return <div className="account-entry-rows" aria-label="Demonstration accounts">
-    {demonstrationAccounts.map(item => <AccountEntryRow key={item.id} title={item.title} detail={item.detail}
+    {demonstrationAccounts.filter(item=>agenciesVisible||item.id!=='agent').map(item => <AccountEntryRow key={item.id} title={item.title} detail={item.detail}
       role={item.role} active={current === item.id} icon={item.role === 'Creator' ? UserRound : item.role === 'Brand' ? Building2 : Users}
       onClick={() => onSelect(item.id)} />)}
   </div>
@@ -58,7 +59,7 @@ export function AccountAccessLinks({ includeCreator = true }: { includeCreator?:
   return <div className="account-entry-rows" aria-label="Registration and sign-in">
     {includeCreator && <AccountEntryRow href="/?sign-in=1" title="Creator sign-in" detail="Use your Creator email and password" />}
     <AccountEntryRow href="/brand-access" title="Brand access" detail="Sign in or request organization access" icon={Building2} />
-    <AccountEntryRow href="/agent-access" title="Agency access" detail="Register a demo or sign in to your agency" icon={Users} />
+    {agenciesVisible&&<AccountEntryRow href="/agent-access" title="Agency access" detail="Register a demo or sign in to your agency" icon={Users} />}
     {process.env.NODE_ENV === 'development' && <AccountEntryRow href="/demo-admin" title="Demo Admin access" detail="Development only · separate reviewer sign-in" icon={ShieldCheck} />}
   </div>
 }

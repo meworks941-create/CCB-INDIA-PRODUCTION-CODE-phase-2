@@ -1,7 +1,8 @@
 'use client'
+import {commercialAudience} from '@/lib/release-scope'
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {useSearchParams} from 'next/navigation'
-import {ArrowLeft,Ellipsis,LockKeyhole,Search,UsersRound,MessageSquare,UserPlus} from 'lucide-react'
+import {X,ArrowLeft,Ellipsis,LockKeyhole,Search,UsersRound,MessageSquare,UserPlus} from 'lucide-react'
 import type {discoverCreators,previewCreator} from '@/app/commercial/actions'
 import {changeRelationship} from '@/app/social/actions'
 import {relationshipLabels} from '@/lib/foundation/social-input'
@@ -15,15 +16,15 @@ import {SafetyReportButton} from './authenticated-safety'
 import {directoryRenewalDelay,useSocialRefresh} from './use-social-refresh'
 import {SharingPreferences} from './sharing-preferences'
 import {DirectoryHighlights,DirectoryAnalytics} from './consent-preview'
-import {CreatorCard,FullCreatorProfile} from './creator-profile'
+import {CreatorCard} from './creator-profile'
 
-type Results=Extract<Awaited<ReturnType<typeof discoverCreators>>,{ok:true}>['value']
+export type Results=Extract<Awaited<ReturnType<typeof discoverCreators>>,{ok:true}>['value']
 type Preview=Extract<Awaited<ReturnType<typeof previewCreator>>,{ok:true}>['value']
 const defaults={query:'',category:'',location:'',connected:false,order:'name',offset:0}
 
 // One in-memory response per mounted view. Only background checks for the same
 // selection may retain it. Hard invalidation cancels the in-flight generation.
-function useDirectory<T>(workspace:string,body:string){
+export function useDirectory<T>(workspace:string,body:string){
  const {version,refresh}=useSocialRefresh(workspace,undefined,0)
  const [snapshot,set]=useState<{key:string;result:T}|null>(null)
  const generation=useRef(0)
@@ -37,6 +38,7 @@ function useDirectory<T>(workspace:string,body:string){
  const fingerprint=useRef('')
  const lastRead=useRef({key:'',time:0})
  useEffect(()=>{
+  if(!body)return
   // useSocialRefresh coalesces the subsequent read. Revoke immediately here.
   const clear=()=>{fingerprint.current='';generation.current++;recovering.current=false;clearTimeout(renew.current);lastRead.current.time=0;clearTimeout(deadline.current);clearTimeout(labelDeadline.current);active.current?.abort();set(null)}
   const revoke=(event:Event)=>{if((event as CustomEvent).detail===workspace){clear();refresh()}}
@@ -75,7 +77,7 @@ function useDirectory<T>(workspace:string,body:string){
   active.current=null
  },[body,workspace])
  useEffect(()=>{
-  if(ended.current||document.hidden||active.current&&!active.current.signal.aborted)return
+  if(!body||ended.current||document.hidden||active.current&&!active.current.signal.aborted)return
   if(lastRead.current.key===body&&Date.now()-lastRead.current.time<750)return
   set(old=>old?.key===body?old:null)
   const request=++generation.current
@@ -96,7 +98,7 @@ function useDirectory<T>(workspace:string,body:string){
      if(!old||old.key!==body)return null
      const page=old.result as {rows?:CreatorProfile[];row?:CreatorProfile}|null
      if(!page)return null
-     const identity=(row:CreatorProfile)=>({...row,reported:undefined,insights:undefined,validUntil:undefined,validForMs:undefined,metrics:[],username:null})
+     const identity=(row:CreatorProfile)=>({...row,reported:undefined,insights:undefined,reviews:undefined,validUntil:undefined,validForMs:undefined,metrics:[],username:null})
      return {key:body,result:{...old.result,audienceNotice:undefined,publication:null,...(page.rows?{rows:page.rows.map(identity)}:page.row?{row:identity(page.row)}:{})}}
     })
     if(recovering.current){fail(body);return}
@@ -137,7 +139,7 @@ function useDirectory<T>(workspace:string,body:string){
      // Expired in transit. Throw away all measurements, preserving the
      // freshly authorized identities until the next read.
      if(page)delete page.audienceNotice
-     for(const row of visible){delete row.reported;delete row.insights;delete row.validUntil;delete row.validForMs}
+     for(const row of visible){delete row.reported;delete row.insights;delete row.reviews;delete row.validUntil;delete row.validForMs}
     }
     // One expiry timer for this page, independent of performance. A renewed
     // response can reuse the same rendered rows, so use its fresh deadlines
@@ -170,7 +172,7 @@ function useDirectory<T>(workspace:string,body:string){
     // Begin the regular recheck early enough for a slow connection. Preserve
     // identity on measurement expiry, but evict everything on access changes.
     const delay=directoryRenewalDelay(remaining,Date.now()-started)
-    const timeLimited=limits.size>0||!!page?.audienceNotice||visible.some(row=>row.insights)
+    const timeLimited=limits.size>0||!!page?.audienceNotice||visible.some(row=>row.insights||row.reviews?.length)
     if(delay!==null&&timeLimited)renew.current=setTimeout(refresh,delay)
     // The approval clock is independent of rendering. A fresh response with
     // unchanged fields may reset the deadline without rebuilding any cards.
@@ -180,7 +182,7 @@ function useDirectory<T>(workspace:string,body:string){
      lastRead.current.time=0
      set(old=>{
       if(!old||old.key!==body||!timeLimited)return old
-      const identity=(row:CreatorProfile)=>({...row,reported:undefined,insights:undefined,validUntil:undefined,validForMs:undefined})
+      const identity=(row:CreatorProfile)=>({...row,reported:undefined,insights:undefined,reviews:undefined,validUntil:undefined,validForMs:undefined})
       return {key:body,result:{...result,audienceNotice:undefined,...(page?.rows?{rows:page.rows.map(identity)}:page?.row?{row:identity(page.row)}:{})}}
      })
      refresh()
@@ -208,8 +210,8 @@ function useDirectory<T>(workspace:string,body:string){
   }
   queueMicrotask(load)
  },[body,version,refresh])
- return {data:snapshot?.key===body?snapshot.result:undefined,failed:error===body,
-  retry:()=>{lastRead.current.time=0;active.current?.abort();fail('');if(!error)set(null);refresh()}}
+ return {data:snapshot?.key===body?snapshot.result:undefined,failed:!!body&&error===body,
+  retry:(retain:unknown=false)=>{lastRead.current.time=0;active.current?.abort();fail('');if(!error&&retain!==true)set(null);refresh()}}
 }
 
 function Loading(){
@@ -260,6 +262,38 @@ function ProfileActions({row,workspace,reload}:{row:CreatorProfile;workspace:str
   {notice&&<p role="status">{notice}</p>}
  </div>
 }
+export function CreatorPopup({target,workspace,binding,close,onChange}:{
+ target:string;workspace:string;binding:string;close:()=>void;onChange?:()=>void
+}){
+ const dialog=useRef<HTMLDialogElement>(null)
+ const {data,failed,retry}=useDirectory<Results>(workspace,JSON.stringify({workspace,binding,target}))
+ const profile=data?.state==='profile'&&data.row?.participant_id===target?data:null
+ const row=profile?.row
+ useEffect(()=>{
+  const el=dialog.current!
+  const opener=document.activeElement
+  const previous=document.documentElement.style.overflow
+  document.documentElement.style.overflow='hidden'
+  el.showModal()
+  el.querySelector('button')?.focus({preventScroll:true})
+  return ()=>{
+   el.close()
+   document.documentElement.style.overflow=previous
+   if(opener instanceof HTMLElement&&opener.isConnected)opener.focus({preventScroll:true})
+  }
+ },[])
+ return <dialog className="cp-popup creator-directory" aria-label="Creator profile" ref={dialog}
+  onCancel={event=>{event.preventDefault();close()}}
+  onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  <div className="cp-scroll">
+   <div className="cp-close"><strong>Creator profile</strong><button type="button" aria-label="Close creator profile" onClick={close}><X size={21}/></button></div>
+   {failed&&<DirectoryState title="Unable to check profile access" retry={retry}/>}
+   {row?<DirectoryAnalytics key={target} profile={{row,publication:profile?.publication??null,omitEmptyAnalytics:true,
+    actions:<ProfileActions row={row} workspace={workspace} reload={()=>{retry(true);onChange?.()}}/>}}/>:
+    !failed&&(data?<DirectoryState title="Profile unavailable"/>:<div role="status" className="cp-loading">Loading profile…</div>)}
+  </div>
+ </dialog>
+}
 export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:string}){
  const params=useSearchParams()
  const target=params.get('creator')??undefined
@@ -272,7 +306,7 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
   const timer=setTimeout(()=>commit({term:query,start:offset}),query!==term&&query?240:0)
   return ()=>clearTimeout(timer)
  },[query,term,start,offset])
- const {data,failed,retry}=useDirectory<Results>(workspace,JSON.stringify(target!==undefined?{workspace,binding,target}:{workspace,binding,...filters,query:term,offset:query===term?offset:start}))
+ const {data,failed,retry}=useDirectory<Results>(workspace,JSON.stringify({workspace,binding,...filters,query:term,offset:query===term?offset:start}))
  const page=data?.state==='ready'?data:null
  const choices=page??{categories:[],locations:[]}
  useEffect(()=>{
@@ -282,9 +316,9 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
  const root=useRef<HTMLElement>(null)
  const focus=useRef(false)
  useEffect(()=>{
-  if(focus.current||target){root.current?.focus({preventScroll:true});if(root.current&&root.current.getBoundingClientRect().top<70)root.current.scrollIntoView({block:'start'})}
+  if(focus.current&&!target){root.current?.focus({preventScroll:true});if(root.current&&root.current.getBoundingClientRect().top<70)root.current.scrollIntoView({block:'start'})}
   focus.current=true
- },[target,offset])
+ },[offset])
  const open=useCallback((id?:string)=>{
   const url=new URL(window.location.href)
   for(const key of ['creator','term','category','location','connected','order','offset'])url.searchParams.delete(key)
@@ -303,17 +337,10 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
  const cards=useMemo(()=>page?.rows.map(r=><CreatorCard key={r.participant_id} row={r} open={()=>open(r.participant_id)}>{r.insights&&<DirectoryHighlights data={r.insights}/>}</CreatorCard>),[page,open])
  const status=failed&&!data?<DirectoryState title="Unable to check profile access" retry={retry}>Check your connection and try again.</DirectoryState>:
   !data?<Loading/>:null
- const row=data?.state==='profile'?data.row:null
- const profile=row?{row,publication:data?.state==='profile'?data.publication:null,
-  actions:<ProfileActions key={target} row={row} workspace={workspace} reload={retry}/>} :null
  const options=(list:string[],current:string)=>[...new Set([...list,current])].filter(Boolean).map(v=><option key={v}>{v}</option>)
  return <section className="creator-directory" ref={root} tabIndex={-1} aria-label={target?'Creator profile':'Discover creators'}>
   {failed&&data&&<p role="status">Unable to refresh. <button type="button" className="text-action" onClick={retry}>Retry</button></p>}
-  {target?<><button className="text-action" onClick={()=>open()}><ArrowLeft size={16}/>Back to results</button>
-   {status??(profile&&profile.row.participant_id===target?
-    profile.row.insights?<DirectoryAnalytics key={target} data={profile.row.insights} profile={profile}/>:<FullCreatorProfile {...profile}/>:
-    <DirectoryState title="Profile unavailable">This profile is no longer available to your workspace.</DirectoryState>)}
-  </>:<>
+  {target&&<CreatorPopup key={target} target={target} workspace={workspace} binding={binding} close={()=>open()} onChange={()=>retry(true)}/>}
    <div className="creator-filters">
     <label><Search size={18}/><input type="search" className="form-control" maxLength={120} aria-label="Search creators" placeholder="Search name, category or location" value={query} onChange={e=>set({query:e.target.value})}/></label>
     <select className="form-control" aria-label="Category" value={category} onChange={e=>set({category:e.target.value})}><option value="">All categories</option>{options(choices.categories,category)}</select>
@@ -328,7 +355,6 @@ export function CreatorDiscovery({workspace,binding}:{workspace:string;binding:s
    {page&&page.total>20&&<nav className="creator-tools" aria-label="Matching profiles"><button className="small-button" disabled={!offset} onClick={()=>set({offset:offset-20})}>Previous</button>
     {offset/20+1} of {Math.ceil(page.total/20)}
     <button className="small-button" disabled={!page.more} onClick={()=>set({offset:offset+20})}>Next</button></nav>}
-  </>}
  </section>
 }
 
@@ -351,7 +377,7 @@ export function BrandPreview({workspace,binding}:{workspace:string;binding:strin
  return <div className="creator-directory owner-preview">
   {failed&&<p role="status">Unable to refresh. <button type="button" className="text-action" onClick={retry}>Retry</button></p>}
   <div className="preview-caption">
-   <span><LockKeyhole size={15}/>{data.privateOnly?'Recipient analytics unavailable':'What eligible Brands and Agencies can see'}</span>
+   <span><LockKeyhole size={15}/>{data.privateOnly?'Recipient analytics unavailable':'What eligible ' + commercialAudience + ' can see'}</span>
    {data.sharing&&<a className="text-action" href={workspaceHref(workspace,'Sharing')}>Manage Analytics →</a>}
   </div>
   {data.sharing&&(!failed&&!data.privateOnly&&data.audienceNotice&&!row.insights?.audience.length?
@@ -363,7 +389,7 @@ export function BrandPreview({workspace,binding}:{workspace:string;binding:strin
      {data.audienceNotice.canExplore&&<> <a className="text-action" href={workspaceHref(workspace,'Audience Intelligence')}>Audience Intelligence →</a></>}
     </span>
    </div>:<SharingPreferences workspace={workspace} binding={binding} summary/>)}
-  {full?(row.insights?<DirectoryAnalytics privateOnly={data.privateOnly} profile={profile} data={row.insights}/>:<FullCreatorProfile {...profile}/>):
+  {full?<DirectoryAnalytics privateOnly={data.privateOnly} profile={profile}/>:
    <div className="preview-tile">{tile}</div>}
   {data.privateOnly&&row.insights?.performance.length ? <p className="measure-note">Instagram totals may include paid activity.</p>:null}
  </div>

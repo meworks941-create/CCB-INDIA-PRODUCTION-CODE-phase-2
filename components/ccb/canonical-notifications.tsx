@@ -1,6 +1,7 @@
 'use client'
 import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useRef,useState} from 'react'
+import Link from 'next/link'
 import {Bell} from 'lucide-react'
 import {categories,optionalCategories,policies,type Category} from '@/lib/notifications/policy'
 import type {Inbox,Instruction,Notice} from '@/lib/notifications/canonical'
@@ -11,7 +12,7 @@ import styles from './notifications.module.css'
 const labels:Record<Category,string>={network:'Professional network',campaign:'Campaign updates',intelligence:'Creator planning',
  contract:'Agreements and deliverables',billing:'Subscription billing',payments:'Campaign payments and refunds',security:'Account and safety'}
 
-export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string){
+export function useInbox(workspace:string,page:string,navigate:(page:string)=>void,binding:string,reviewAccess=false){
  const [access,restrict]=useState<'changed'|'expired'|'denied'|null>(null)
  const pending=useRef(false)
  const preview=page!=='Notifications'
@@ -96,6 +97,9 @@ export function useInbox(workspace:string,page:string,navigate:(page:string)=>vo
     {!preview&&<p>{policy.body}</p>}
     <small>{labels[policy.category]} · {displayDate(row.created,undefined,true)}</small>
     <div className={styles.actions}><button disabled={busy} className="small-button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');void change({cmd:'open',id:row.id,seq:row.seq})}}>Open</button>
+     {reviewAccess&&row.kind==='collaboration-completed'&&<Link className="small-button" prefetch={false}
+      onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}
+      href={'/?'+new URLSearchParams({participant:workspace,page:'Reviews',reviews:'pending'})}>Review opportunities</Link>}
      {!preview&&<button disabled={busy} className="small-button" onClick={()=>void change({cmd:row.read?'unread':'read',id:row.id,seq:row.seq})}>{row.read?'Mark unread':'Mark read'}</button>}
     </div>
    </li>

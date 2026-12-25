@@ -8,7 +8,7 @@ import {requireFeature,permits} from '@/lib/instagram/access'
 import {internalRequestIssue,internalEnabled,reportedLeaders} from '@/lib/foundation/internal-directory.server'
 import {reviewedCatalog,reportedEnabled} from '@/lib/foundation/internal-policy'
 import {issueSettings,openSettings} from '@/lib/foundation/joint-review'
-import {preferenceIntent,reportedVersion} from '@/lib/portfolio-sharing-controls'
+import {preferenceIntent,reportedVersion,distributionVersion} from '@/lib/portfolio-sharing-controls'
 
 async function context(workspace:unknown){
  const owner=requiredId(workspace)
@@ -43,23 +43,25 @@ export async function analyticsSettings(workspace:string){
    const {settings:data,pilot_settings}=(await db.query(
     'select ccb_private.f69_preferences($1) as settings'+extra,[scope.owner])).rows[0]
    let enabled=false
+   const features={reported:false,distributions:false}
    let previewAccess:Awaited<ReturnType<typeof requireFeature>>|null=null
    if(data?.enabled&&reviewedCatalog()){
     const access=await requireFeature(db,scope.owner,'Sharing').catch(()=>null)
     if(access&&permits(access,'View as Brand')&&permits(access,'Overview'))previewAccess=access
-    enabled=!!access&&access.kind==='creator'&&access.source?.owner===scope.owner&&await internalEnabled(db,access)
+    enabled=!!access&&access.kind==='creator'&&access.source?.owner===scope.owner&&await internalEnabled(db,access,false,features)
    }
    const eligible=pilot&&enabled&&previewAccess&&permits(previewAccess,'Audience Intelligence')
-   const settings=issueSettings(data,scope,enabled,started,eligible?pilot_settings:undefined)
+   const shares=!!(enabled&&features.distributions&&previewAccess&&permits(previewAccess,'Audience Intelligence'))
+   const settings=issueSettings(data,scope,enabled,started,eligible?pilot_settings:undefined,shares)
    if(previewAccess&&(settings.effective.performance||settings.effective.audience)){
     // Check the same approved projection as View as Brand. A failed evidence
     // read must never prevent the owner from withdrawing an existing grant.
     const begin=Date.now(),clock=performance.now()
     const labels=eligible&&settings.effective.audience&&settings.reportedNotice
     try{
-     const row=(await db.query("select ccb_private.f69_preview($1,'profile') as insights,statement_timestamp() as as_of"+
+     const row=(await db.query("select ccb_private."+(shares?'f71_preview':'f69_preview')+"($1,'profile') as insights,statement_timestamp() as as_of"+
       (labels?",ccb_private.f70_preview($1,'profile') as reported":''),[scope.owner])).rows[0]
-     const parsed=projectedInsights(row.insights,'profile',row.as_of,begin).insights
+     const parsed=projectedInsights(row.insights,'profile',row.as_of,begin,shares).insights
      const reported=labels&&reportedLeaders(row.reported,row.as_of,clock)
      settings.available=row.insights!=null&&!parsed?null:{
       performance:!!parsed?.performance.length&&permits(previewAccess,'Engagement Analytics')||
@@ -101,6 +103,12 @@ export async function saveAnalytics(form:FormData){
    }
    const access=await requireFeature(db,owner,'Sharing')
    if(access.kind!=='creator'||access.source?.owner!==owner||!access.source.internal||access.source.policy!=='e07.1-internal')throw Error()
+   if(intent.audience&&form.get('notice')===distributionVersion){
+    const pilot='pilot' in state?state.pilot:undefined
+    if(pilot&&!reportedEnabled(process.env))throw Object.assign(Error(),{code:'40001'})
+    return (await db.query('select ccb_private.f71_save($1,$2,$3,$4,$5,$6,$7,$8)::text as revision',
+     [...args,pilot?reportedVersion:state.notice,pilot?.issued??state.issued,pilot?.review??state.review,intent.performance,distributionVersion])).rows[0].revision
+   }
    if(intent.audience&&'pilot' in state){
     if(!reportedEnabled(process.env)||!state.pilot)throw Object.assign(Error(),{code:'40001'})
     return (await db.query('select ccb_private.f70_save($1,$2,$3,$4,$5,$6,$7,$8)::text as revision',

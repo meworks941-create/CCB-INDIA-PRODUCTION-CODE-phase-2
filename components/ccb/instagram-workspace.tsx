@@ -210,7 +210,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
    <span>{data.import?.state==='terminal-failure'?'Update failed':data.sync==='partial'?'Partial import':'Import details'}</span></>}
   </summary>
    <p>Instagram supplies account totals for up to 30 days at once. Daily charts use individual measurements. Only eligible posts from the retained period are included.</p>
-   {data.import&&<ImportProgress job={data.import} partial={data.sync==='partial'}/>}
+   {data.import&&<ImportProgress job={data.import} partial={data.sync==='partial'} concise={page==='Overview'}/>}
    <div className="campaign-card-actions">
    {page!=='Overview'&&refreshInsights}
    <button className="small-button" onClick={()=>onNavigate('Settings')}>Manage connection</button>
@@ -221,7 +221,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
   {notice&&<p role="status">{notice}</p>}
  </section>:<section className="panel studio-sync" aria-label="Instagram connection"><div className="panel-head intelligence-panel-head"><div>
  <h2 className="panel-title">{data?.state==='connected'?'Instagram · @'+data.username:'Instagram insights'}</h2>
- <p className="panel-description" aria-live="polite">{!data?loadError||'Loading account…':syncing?'Verifying account and permissions · 0% of import stages':connected?
+ <p className="panel-description" aria-live="polite">{!data?loadError||'Loading account…':syncing?(page==='Overview'?'Checking Instagram access…':'Verifying account and permissions · 0% of import stages'):connected?
  'Connected · '+(updated?'Last successful update '+displayDate(updated,'Asia/Kolkata',true):'Preparing your first insights'):
  (data.state==='expired'?'Authorization expired. ':'')+'Read-only access to your professional profile and insights.'}</p>
  {syncing&&<progress max={100} value={0} aria-label="Verifying Instagram connection"/>}
@@ -234,7 +234,7 @@ export function InstagramWorkspace({workspace,page,onNavigate}:Props){
  {connected&&data.connection&&<InstagramDisconnect disabled={pending||syncing} disconnect={disconnect}/>}
  {page==='Settings'&&data?.connection&&<button className="small-button" disabled={pending||syncing} onClick={()=>connection('erase')}>Erase imported data</button>}
  {!data&&loadError&&<button className="small-button" onClick={reload}>Retry</button>}</div></div>
- {connected&&data.import&&!syncing&&<ImportProgress job={data.import} partial={data.sync==='partial'}/>}
+ {connected&&data.import&&!syncing&&<ImportProgress job={data.import} partial={data.sync==='partial'} concise={page==='Overview'}/>}
  {notice&&data&&<p role="status">{notice}</p>}
  {page==='Settings'?<div className="studio-consent">
   <p>Disconnect stops future syncs. Erasing removes imported analytics, media details and growth baselines. Drafts and agreements remain.</p>

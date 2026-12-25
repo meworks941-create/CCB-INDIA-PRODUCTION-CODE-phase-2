@@ -11,6 +11,7 @@ import * as controls from '../lib/portfolio-sharing-controls.ts'
 const require=createRequire(import.meta.url)
 let settings
 const modules={
+ '@/lib/release-scope':await import('../lib/release-scope.ts'),
  '@/lib/foundation/display-date':await import('../lib/foundation/display-date.ts'),
  react:{...require('react'),useState:value=>[value===undefined?settings:value,()=>{}]},
  './use-social-refresh':{useSocialRefresh:()=>({version:0})},
@@ -38,7 +39,8 @@ test('Manage Analytics shows two switches and one save with no recipient or indi
   assert.doesNotMatch(html,/dialog|<select|type="hidden"|review each|approval|recipient/i)
   assert.equal(html.match(/<button /g)?.length,3)
   assert.equal(html.match(/Save Preferences/g)?.length,1)
-  assert.match(html,/eligible internal Brands and Agencies.*without a connection/)
+  assert.match(html,/eligible internal Brands.*without a connection/)
+  assert.equal(html.includes('Brands and Agencies'),modules['@/lib/release-scope'].agenciesVisible)
   assert.doesNotMatch(html,/type="checkbox"|Withdraw all|Other preferences|Clear category|Select all|Choose individual/)
   assert.doesNotMatch(html,/Partial|data-mixed|aria-checked="mixed"/)
   const expected=[performance,audience]

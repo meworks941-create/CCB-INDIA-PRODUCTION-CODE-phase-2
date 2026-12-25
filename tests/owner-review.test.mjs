@@ -248,16 +248,16 @@ test('Isolated Instagram disconnect is scoped to the selected connection and doe
  assert.deepEqual(api.calls[0].args,[w,c])
 })
 test('Isolated invitation-only registration handles all roles and never calls signUp',async()=>{
- for(const kind of ['creator','brand','agent']){
+ for(const agenciesVisible of [true,false])for(const kind of ['creator','brand','agent']){
   const auth={signInWithPassword:async()=>({data:{session:{}}})}
-  const {signIn}=isolated('app/login/actions.ts',{'next/navigation':{redirect:url=>{throw Error(url)}},'@/lib/foundation/auth.server':{serverAuth:async()=>({auth})}})
-  const page=await isolated('app/register/page.tsx',{'../login/actions':{signIn},'@/components/ccb/account-entry':{AccountAuthLayout:'main'},'@/components/ui/button':{Button:'button'}}).default({searchParams:Promise.resolve({kind})})
+  const {signIn}=isolated('app/login/actions.ts',{'@/lib/release-scope':{agenciesVisible},'next/navigation':{redirect:url=>{throw Error(url)}},'@/lib/foundation/auth.server':{serverAuth:async()=>({auth})}})
+  const page=await isolated('app/register/page.tsx',{'@/lib/release-scope':{agenciesVisible},'../login/actions':{signIn},'@/components/ccb/account-entry':{AccountAuthLayout:'main'},'@/components/ui/button':{Button:'button'}}).default({searchParams:Promise.resolve({kind})})
   assert.match(page.props.description,/invitation-only/)
   const [form,request]=page.props.children
   assert.equal(form.props.action,signIn)
   assert.match(request.props.href,/^mailto:info@ccbindia\.org\?subject=/)
   const data=new FormData()
   data.set('kind',kind);data.set('email','fixture@example.invalid');data.set('password',randomUUID())
-  await assert.rejects(form.props.action(data),e=>e.message==='/?workspace='+kind)
+  await assert.rejects(form.props.action(data),e=>e.message===(!agenciesVisible&&kind==='agent'?'/login':'/?workspace='+kind))
  }
 })

@@ -27,6 +27,7 @@ export type DirectoryPage = {
  rows:DirectorySource[]
 }
 export type CreatorProfile = NetworkPerson & {
+ reviews?:{rating:number;feedback:string;completed:string;published:true}[]
  validUntil?:number
  validForMs?:number
  reported?:import('./reported-groups').ReportedGroups

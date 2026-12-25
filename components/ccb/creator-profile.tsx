@@ -19,7 +19,7 @@ function Identity({row}:{row:IdentityRow}){
   {row.photo&&row.photo!==broken?<img className="creator-portrait" alt="" src={row.photo} loading="lazy" referrerPolicy="no-referrer" onError={()=>setBroken(row.photo!)}/>:
    <span className="creator-portrait" data-tone={tone} aria-hidden>{initials}</span>}
   <div className="creator-heading"><h2>{row.name} {row.verified&&<BadgeCheck aria-label="Verified creator" size={20}/>}</h2>
-   {row.username&&<p>@{row.username}</p>}
+   {row.username&&/^[\w.]{1,30}$/.test(row.username)&&<a className="text-action" href={'https://www.instagram.com/'+row.username+'/'} target="_blank" rel="noopener noreferrer">@{row.username}</a>}
    {row.category&&<p className="creator-category">{row.category}</p>}
    <div className="creator-facts">
     {row.state==='accepted'&&<span className="creator-connected"><UserCheck size={14}/>Connected</span>}
@@ -95,10 +95,14 @@ function Audience({metrics}:{metrics:SafeMetric[]}){
   </div>)}</div>
  </section>
 }
-function ReportedGroups({value}:{value:CreatorProfile['reported']}){
- if(!value)return null
+export function audienceHighlights(value:CreatorProfile['reported']){
+ if(!value)return {}
  const age=value.age?.replace('-','–')
  const country=value.country&&new Intl.DisplayNames('en',{type:'region',fallback:'none'}).of(value.country)
+ return {age,country}
+}
+export function ReportedGroups({value}:{value:CreatorProfile['reported']}){
+ const {age,country}=audienceHighlights(value)
  if(!age&&!country)return null
  return <section className="reported-groups" aria-label="Largest reported groups">
   <h3>Largest reported groups · last 30 days</h3>
@@ -123,21 +127,33 @@ export function CreatorCard({row,open,href,tools,children}:{row:IdentityRow;open
    open?<button type="button" className="small-button primary" onClick={open} aria-label={'View Full Profile for '+row.name}>{action}</button>:null}
  </article>
 }
-export function FullCreatorProfile({row,actions,publication,children,ownerPreview}:{row:CreatorProfile;actions?:ReactNode;publication:PortfolioProjection|null;ownerPreview?:boolean;children?:ReactNode}){
+export function FullCreatorProfile({row,actions,publication,children,ownerPreview,omitEmptyAnalytics,media,highlights,audiencePanel}:{audiencePanel?:ReactNode;media?:ReactNode;highlights?:ReactNode;omitEmptyAnalytics?:boolean;row:CreatorProfile;actions?:ReactNode;publication:PortfolioProjection|null;ownerPreview?:boolean;children?:ReactNode}){
+ const reviews=row.reviews?.filter(r=>r.published===true&&r.rating>=1&&r.rating<=5&&r.feedback.trim())
  return <section className="creator-profile" aria-label="Full creator profile">
   <article className="creator-card creator-detail">
-   <div className="creator-header"><Identity row={publication?.languages.length?{...row,languages:publication.languages}:row}/>{actions}</div>
-   {row.description&&<p className="creator-bio">{row.description}</p>}
+   {media}
+   <div className="creator-header"><div className="cp-person">
+    <Identity row={publication?.languages.length?{...row,languages:publication.languages}:row}/>
+    {row.description&&<p className="creator-bio">{row.description}</p>}
+   </div>{highlights}{actions}</div>
    <Metrics row={row} full/>
    {children!=null?<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>{children}
-   </section>:!row.reported&&!ownerPreview&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
+   </section>:!row.reported&&!ownerPreview&&!omitEmptyAnalytics&&<section className="creator-detail-analytics" aria-labelledby="directory-analytics-title">
     <h3 id="directory-analytics-title">Instagram analytics</h3>
     <p>No eligible shared measurements for this profile.</p>
    </section>}
-   <ReportedGroups value={row.reported}/>
+   {audiencePanel??<ReportedGroups value={row.reported}/>}
   </article>
-  <Audience metrics={row.metrics.filter(m=>m.distribution)}/>
+  {!audiencePanel&&<Audience metrics={row.metrics.filter(m=>m.distribution)}/>}
+  {!!reviews?.length&&<section className="cp-reviews">
+   <h3>Reviews from your Brand</h3>
+   {reviews.map((review,i)=><blockquote key={i}>
+    <span aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(review.rating)}</span>
+    <p>{review.feedback}</p>
+    <small>Verified collaboration · Completed {new Date(review.completed).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'})}</small>
+   </blockquote>)}
+  </section>}
   <PublishedContent metrics={row.metrics} publication={publication}/>
   {publication&&<section className="panel creator-publication">
    <div className="panel-head"><h2 className="panel-title">Portfolio</h2>

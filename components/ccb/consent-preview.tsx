@@ -1,10 +1,13 @@
 'use client'
+import {AudienceColumns,type AudienceGroup} from './audience-columns'
+import {Avatar,Cover} from './profile-media'
+import {profileWeeks} from '@/lib/instagram/profile-weeks'
 import {displayDate} from '@/lib/foundation/display-date'
 
 import {useId,useState} from 'react'
 import {ChartNoAxesCombined,UsersRound} from 'lucide-react'
 import type {Insights} from '@/lib/foundation/internal-insights'
-import {FullCreatorProfile,ProfileContent} from './creator-profile'
+import {FullCreatorProfile,ProfileContent,audienceHighlights} from './creator-profile'
 
 const counts=new Intl.NumberFormat('en-IN')
 const percents=new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:2})
@@ -85,23 +88,73 @@ function Performance({range,metric}:{range:WindowData;metric:Measure}){
  </section>
 }
 
-function Audience({groups,full,internal=false}:{groups:Insights['audience'];full:boolean;internal?:boolean}){
+const categories=[
+ ['','All'],['country','Countries'],['city','Cities'],['age','Age groups'],['gender','Gender']
+] as const
+const legacyDimensions={audienceAges:'age',audienceCities:'city',audienceCountries:'country'} as const
+type ProfileRow=React.ComponentProps<typeof FullCreatorProfile>['row']
+
+// Only the profile projection is eligible here. Never request the owner's
+// private breakdowns or infer percentages from the two leader labels.
+function profileGroups(data:Insights|undefined,row?:ProfileRow){
+ const groups:AudienceGroup[]=(data?.audience??[]).map(group=>({
+  dimension:group.dimension,rows:group.rows,
+  period:(group.timeframe==='last_30_days'?'Last 30 days':'This month')+(group.reported?' · Reported groups':group.date?' · '+date(group.date):'')
+ }))
+ for(const m of row?.metrics??[]){
+  if(!m.distribution?.length||!Object.hasOwn(legacyDimensions,m.id))continue
+  const dimension=legacyDimensions[m.id as keyof typeof legacyDimensions]
+  if(!groups.some(g=>g.dimension===dimension))groups.push({
+   dimension,rows:[...m.distribution],period:m.context+' · '+m.observedOn
+  })
+ }
+ return groups
+}
+
+function Audience({groups,reported}:{groups:AudienceGroup[];reported?:ProfileRow['reported']}){
  const [selected,select]=useState('')
- const group=groups.find(g=>g.dimension===selected)??groups[0]
- return <section className="panel preview-panel">
-  <div className="preview-panel-heading">
-   <h3><UsersRound size={19}/>Audience</h3>
-   {groups.length>1&&<select className="form-control" aria-label="Audience breakdown" value={group.dimension} onChange={e=>select(e.target.value)}>
-    {groups.map(g=><option value={g.dimension} key={g.dimension}>{g.label}</option>)}
-   </select>}
+ const labels=audienceHighlights(reported)
+ const available=(key:string)=>!key||groups.some(g=>g.dimension===key)||
+  (key==='age'&&!!labels.age)||(key==='country'&&!!labels.country)
+ const active=available(selected)?selected:''
+ const hasLabels=(labels.age&&!groups.some(g=>g.dimension==='age'))||
+  (labels.country&&!groups.some(g=>g.dimension==='country'))
+ return <section className={'cp-demographics'+(hasLabels?' reported-groups':'')} aria-label="Audience breakdowns">
+  <div className="cp-aud-title"><UsersRound size={19} aria-hidden/>Audience breakdowns</div>
+  <div className="cp-aud-head">
+   <h3>Audience</h3>
+   <span>Followers</span>
+   <div role="group" aria-label="Audience breakdown">
+    {categories.map(([key,label])=><button key={key} type="button" data-dimension={key}
+     aria-pressed={active===key} disabled={!available(key)} onClick={()=>select(key)}>{label}</button>)}
+   </div>
   </div>
-  <p>{groups.length===1?group.label+' · ':''}{internal?'Follower distribution':'Share of reported categories'} · {group.timeframe==='last_30_days'?'30 days':'This month'}{group.date?' · '+date(group.date):''}</p>
-  <div className="preview-bars" key={group.dimension}>
-   {group.rows.slice(0,full?undefined:5).map(d=><div key={d.label}>
-    <span>{d.label}</span><strong>{percents.format(d.share)}</strong>
-    <i><b style={{width:d.share*100+'%'}}/></i>
-   </div>)}
-  </div>
+  <AudienceColumns groups={groups} highlights={labels} focus={active}/>
+  <footer>
+   {hasLabels&&<span>Last 30 days · Instagram may omit groups.</span>}
+   {!!groups.length&&<details><summary>About these shares</summary>
+    <p>Percentages use the reported follower groups for each breakdown. Instagram may omit groups. Gold marks the largest share.</p>
+   </details>}
+  </footer>
+ </section>
+}
+
+function WeeklyViews({metric}:{metric:Measure}){
+ const [focus,inspect]=useState<number>()
+ const weeks=profileWeeks(metric.points)
+ const max=Math.max(1,...weeks.map(w=>w.value??0))
+ if(!weeks.some(w=>w.value!=null))return null
+ const point=focus===undefined?undefined:weeks[focus]
+ const caption=(w:typeof weeks[number])=>date(w.start)+' – '+date(w.end)+' · '+(w.value===null?'Not reported':counts.format(w.value)+' views')
+ return <section className="cp-weekly">
+  <h4>Views by week</h4>
+  <output>{point?caption(point):'Seven-day totals · IST'}</output>
+  <div onPointerLeave={()=>inspect(undefined)}>{weeks.map((week,i)=>
+   <button type="button" key={week.start} aria-label={caption(week)} onPointerEnter={()=>inspect(i)} onClick={()=>inspect(i)}
+    onFocus={()=>inspect(i)} onBlur={()=>inspect(undefined)}>
+    {week.value===null?<span>–</span>:<i style={{height:(week.value/max)*100+'%'}}/>}
+   </button>)}</div>
+  <small>{date(weeks[0].start)}<span>{date(weeks[weeks.length-1].end)}</span></small>
  </section>
 }
 
@@ -128,10 +181,29 @@ export function DirectoryHighlights({data,privateOnly=false}:{data:Insights;priv
   </span>)}</div>}
  </>
 }
-export function DirectoryAnalytics({data,profile,privateOnly=false}:{data:Insights;profile?:React.ComponentProps<typeof FullCreatorProfile>;privateOnly?:boolean}){
- return <div className="owner-preview directory-measurements">
-  <Measurements preview={data} full selected internal={!privateOnly} render={summary=>profile?
-   <FullCreatorProfile {...profile}>{summary}</FullCreatorProfile>:summary}/>
+type DirectoryAnalyticsProps = {privateOnly?:boolean} & (
+ {profile:React.ComponentProps<typeof FullCreatorProfile>;data?:never} |
+ {profile?:never;data:Insights}
+)
+export function DirectoryAnalytics({profile,data:standalone,privateOnly=false}:DirectoryAnalyticsProps){
+ const row=profile?.row
+ // An absent projection is meaningful, including on withdrawal or expiry.
+ // Keep the metrics bound to the same profile as its identity and labels.
+ const data=profile?profile.row.insights:standalone
+ const groups=profileGroups(data,row)
+ const audiencePanel=groups.length||row?.reported?<Audience groups={groups} reported={row?.reported}/>:null
+ const follower=data?.followers
+ const primary=data?.performance.find(r=>r.period===30)??data?.performance[0]
+ const rate=primary?.metrics.find(m=>m.key==='engagementPerReach')
+ const media=row&&<div className="cp-hero"><Cover id={row.participant_id}/><Avatar id={row.participant_id} name={row.name} src={row.photo}/></div>
+ const highlights=(follower||rate?.value!=null)?<dl className="cp-highlights">
+  {follower&&<div><dd>{counts.format(follower.value)}</dd><dt>Followers · {date(follower.date)}</dt></div>}
+  {rate?.value!=null&&<div><dd>{metricValue(rate,rate.value)}</dd><dt>Engagement rate · {primary?.period}d</dt></div>}
+ </dl>:null
+ return <div className="owner-preview directory-measurements cp-showcase">
+  {profile?<FullCreatorProfile key={profile.row.participant_id} {...profile} audiencePanel={audiencePanel} media={media} highlights={highlights}>
+   {data?<Measurements preview={data} full selected internal={!privateOnly} render={summary=>summary}/>:null}
+  </FullCreatorProfile>:data&&<><Measurements preview={data} full selected internal={!privateOnly} render={summary=>summary}/>{audiencePanel}</>}
  </div>
 }
 
@@ -141,13 +213,13 @@ function Measurements({preview,selected,full,internal=false,render}:{
  const [period,choose]=useState(30)
  const [key,select]=useState('reach')
  const range=preview?.performance.find(w=>w.period===period)??preview?.performance[0]
+ const views=range?.metrics.find(m=>m.key==='views')
  const metric=range?.metrics.find(m=>m.key===key)??range?.metrics[0]
  const audience=preview?.audience??[]
  const reel=preview?.content?.formats.find(f=>/^reels?$/i.test(f.label))
  const extra=!!(preview?.followers||preview?.growth||preview?.content)
  const summary=<>
-  {full&&(preview?.followers||preview?.growth||reel)&&<dl className="creator-numbers extra-measures">
-   {preview?.followers&&<div><dt>Followers</dt><dd>{counts.format(preview.followers.value)}</dd><small>{date(preview.followers.date)}</small></div>}
+  {full&&(preview?.growth||reel)&&<dl className="creator-numbers extra-measures">
    {preview?.growth&&<div><dt>Net follower change · 30d</dt><dd>{counts.format(preview.growth.net)}</dd>
     <small>Through {date(preview.growth.end)}{preview.growth.percent!=null?' · '+percents.format(preview.growth.percent/100):''}</small></div>}
    {reel&&<div><dt>Median Reel views</dt><dd>{counts.format(reel.value)}</dd><small>At seven days · {reel.count} posts{internal&&reel.context?' · '+reel.context:''}</small></div>}
@@ -159,12 +231,15 @@ function Measurements({preview,selected,full,internal=false,render}:{
     {preview.performance.map(w=><option value={w.period} key={w.period}>{w.period} days</option>)}
    </select>}
   </div>
+  <div className="cp-summary">
+   {views&&<WeeklyViews key={range.end+range.period} metric={views}/>}
   <div className="preview-metrics" role="group" aria-label="Choose performance chart">
    {range.metrics.map(m=><button type="button" key={m.key} aria-pressed={m===metric} onClick={()=>select(m.key)}>
     <span>{titles[m.key]}</span>
     <strong>{m.value==null?'Daily only':metricValue(m,m.value)}</strong>
     {m.delta!=null&&<small data-up={m.delta>=0}>{m.delta>0?'+':''}{m.key==='engagementPerReach'?counts.format(m.delta)+' pp':percents.format(m.delta/100)}</small>}
    </button>)}
+  </div>
   </div>
   {internal&&<div className="measure-note">{[...new Set(range.metrics.map(m=>m.scope+' · Measured '+displayDate(m.measured??'')))].map(note=><p key={note}>
    {range.metrics.some(m=>m.scope+' · Measured '+m.measured!==note)&&range.metrics.filter(m=>m.scope+' · Measured '+m.measured===note).map(m=>titles[m.key]).join(', ')+' · '}
@@ -174,10 +249,9 @@ function Measurements({preview,selected,full,internal=false,render}:{
  </>
  return <>
   {render(summary)}
-  {(range||audience.length>0)?<div className="preview-charts">
+  {range?<div className="preview-charts">
    {range&&metric&&<Performance key={metric.key+range.end+range.period} range={range} metric={metric}/>}
-   {audience.length>0&&<Audience groups={audience} full={full} internal={internal}/>}
-  </div>:selected&&!extra&&<p className="creator-private">No eligible measurements for the saved selection.</p>}
+  </div>:selected&&!extra&&!audience.length&&<p className="creator-private">No eligible measurements for the saved selection.</p>}
   {full&&preview?.content&&(!internal?<ProfileContent {...preview.content} period="Posts published in the last 30 days"/>:
    Array.from(new Set(preview.content.formats.map(f=>f.scope)),scope=>{
     const formats=preview.content!.formats.filter(f=>f.scope===scope)

@@ -10,7 +10,7 @@ export function WorkspaceFrame({side,sidebar,avatar,name,label,crumb='Workspace'
  guard?:React.MouseEventHandler<HTMLElement>
 }) {
  const icons=[House,Search,Sparkles,Bell,Sparkles]
- return <div className="app-shell" data-workspace={side}>
+ return <div className="app-shell" data-workspace={side} data-creator-overview={side==='creator'&&page==='Overview'?'':undefined}>
   <a className="skip-work" href="#workspace-main">Skip to content</a>
   {sidebar}
   <div className="main-area">

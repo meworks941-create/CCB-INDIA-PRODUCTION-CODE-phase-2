@@ -1,4 +1,5 @@
 'use server'
+import {agenciesVisible} from '@/lib/release-scope'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { isKind } from '@/lib/foundation/access'
@@ -6,7 +7,7 @@ import { serverAuth } from '@/lib/foundation/auth.server'
 
 export async function signIn(form: FormData) {
   const email = form.get('email'), password = form.get('password'), kind = form.get('kind')
-  if (!isKind(kind)) redirect('/login')
+  if (!isKind(kind)||(!agenciesVisible&&kind==='agent')) redirect('/login')
   const login = kind === 'creator' ? '/login' : '/' + kind + '-access'
   let ok = false
   let unavailable = false

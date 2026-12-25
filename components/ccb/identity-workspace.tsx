@@ -1,7 +1,9 @@
 'use client'
 
 import { InstagramNavigation } from './instagram-context'
-import { AppearancePicker } from './appearance'
+import { ProfileMediaProvider } from './profile-media'
+import './professional-workspace.css'
+import { AppearanceToggle, AppearancePicker } from './appearance'
 import { useWorkspaceDialog } from './use-workspace-dialog'
 import { memo, useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -52,7 +54,7 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     setSearch(false)
     setQuery('')
   },[page,search,current.participant_id,router,transition])
-  const notices=useInbox(current.participant_id,page,go,binding)
+  const notices=useInbox(current.participant_id,page,go,binding,current.kind!=='agent')
   // Login initially selects a role. Pin the authorized participant for reloads
   // even if membership ordering later changes.
   useEffect(()=>{
@@ -81,20 +83,21 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     <button className="global-search-trigger" type="button" aria-label="Search workspace pages" aria-expanded={search} onClick={()=>setSearch(open=>!open)}><Search aria-hidden="true"/><span>Find a page</span><kbd>Ctrl K</kbd></button>
     <Button variant="outline" size="sm" className="export-action" aria-label="Open reports" onClick={()=>go(current.kind==='creator'?'Reports':'Campaign reporting')} title="Open reports and authorized exports"><Download data-icon="inline-start"/><span className="top-action-label">Reports</span></Button>
     {current.kind!=='creator' && page!=='Campaigns' && <Button size="sm" className="header-primary-action" aria-label="Create campaign" disabled={current.member_role!=='owner'} onClick={()=>{router.push(workspaceHref(current.participant_id,'Campaigns')+'&create=1')}}><Plus data-icon="inline-start"/><span className="top-action-label">Create Campaign</span></Button>}
+    {current.kind!=='agent'&&<AppearanceToggle/>}
     {notices.bell}
     <button className="icon-button topbar-copilot" aria-label="Open workspace guide" onClick={()=>go('Copilot')}><Sparkles size={17}/></button>
     <AccountMenu name={name} role={role}>{close=><>
       {context.choices.length>1 && <section><h2>Switch workspace</h2><div className="account-entry-rows">{context.choices.map(choice=><AccountEntryRow key={choice.participant_id} href={workspaceHref(choice.participant_id)} role={choice.kind} active={choice.participant_id===current.participant_id} title={choice.display_name} detail="Open an authorized workspace"/>)}</div></section>}
       <section><h2>Appearance</h2><AppearancePicker/></section>
       <section><h2>Account</h2><div className="account-entry-rows">
-        {current.kind!=='creator'&&<AccountEntryRow title={role+' profile'} detail="Edit your professional details" href={workspaceHref(current.participant_id,'Settings')+'#professional-profile'}/>}
+        <AccountEntryRow title={role+' profile'} detail="Edit your professional details" onClick={()=>{close();go('Settings')}}/>
         <AccountEntryRow title="Settings" detail="Profile and account access" onClick={()=>{close();go('Settings')}}/>
         {current.kind==='brand' && <AccountEntryRow href={'/brand-verification?organization='+current.participant_id} title="Brand verification" detail="Manage your organization access requests" icon={ShieldCheck}/>}
         <form action={signOut} onSubmit={endDirectorySession}><button type="submit" className="account-entry-row logout-option"><span className="account-entry-icon"><LogOut size={16}/></span><span className="account-entry-copy"><strong>Sign out</strong><small>End this browser session</small></span></button></form>
       </div></section>
     </>}</AccountMenu>
   </>
-  return <WorkspaceFrame side={current.kind} avatar={name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()} name={name} label={role+' workspace'} page={page}
+  return <ProfileMediaProvider key={binding} workspace={current.participant_id} editable={current.member_role==='owner'}><WorkspaceFrame side={current.kind} avatar={name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()} name={name} label={role+' workspace'} page={page}
     open={mobile} toggle={()=>setMobile(open=>!open)} onNavigate={go} quick={quick} toolbar={toolbar}
     sidebar={<WorkspaceSidebar side={current.kind} activePage={page} brandName={name} agentDiscovery mobileOpen={mobile} onClose={()=>setMobile(false)} onNavigate={go}/>}>
     {loading&&<div className="studio-progress" role="status"><span className="sr-only">Opening page…</span></div>}
@@ -109,5 +112,5 @@ export function IdentityWorkspace({context,status,binding}:{binding:string;conte
     <InstagramNavigation key={current.participant_id} page={page}>
       <WorkspaceContent key={current.participant_id+':'+page} binding={binding} context={context} onNavigate={go}/>
     </InstagramNavigation>
-  </WorkspaceFrame>
+  </WorkspaceFrame></ProfileMediaProvider>
 }

@@ -5,7 +5,8 @@ import {compareFacts,detailAsOf,display,onlineGrid} from '@/lib/instagram/signal
 import {mediaIndex,type Fact} from '@/lib/instagram/measurements'
 import type {Connected} from '@/lib/instagram/prepare'
 import {useInstagram} from './instagram-context'
-import {formats,distribution} from '@/lib/instagram/overview'
+import {formats,distribution,buildDays,trendNames,type Trend} from '@/lib/instagram/overview'
+import {DailyChart} from './performance-overview'
 import {kolkataToday} from './insight-kit'
 import {PeriodComparison} from './period-comparison'
 import {Bars} from './live-overview'
@@ -113,7 +114,20 @@ function Distribution({data}:{data:Connected}){
  {rows.length>8&&<details><summary>All {rows.length} reported groups</summary><Bars rows={rows.map(f=>({label:f.bucket!,value:f.value,extra:key===groups[0]?'%':''}))}/></details>}</>:<p>Meta returned no eligible breakdown for this group. Try another population or grouping.</p>}
  </>
 }
-function Breakdown({facts,view}:{facts:Fact[];view:View}){
+function InsightTrend({balances,metric,days,today}:{balances:Connected['balances'];metric:Trend;days:number;today:string}){
+ const [compare,toggle]=useState(false)
+ const history=useMemo(()=>buildDays(balances,metric,days,today),[balances,metric,days,today])
+ if(history.coverage<2)return null
+ return <div className="co-history">
+  <div className="co-legend"><strong>Daily account {trendNames[metric].toLowerCase()}</strong>
+   <span>{history.coverage}/{days} days measured · IST</span>
+   {history.previous>0&&<label className="co-previous"><input type="checkbox" checked={compare} onChange={e=>toggle(e.target.checked)}/>
+    <span className="cp-prior">Previous {days} days · {history.previous} measured</span></label>}
+  </div>
+  <DailyChart key={metric+days+today} metric={metric} history={history} compare={compare&&history.previous>0}/>
+ </div>
+}
+function Breakdown({facts,view,balances}:{facts:Fact[];view:View;balances?:Connected['balances']}){
  const [days,period]=useState(30),[metric,choose]=useState('views')
  const today=detailAsOf(facts,days,kolkataToday())
  const rows=useMemo(()=>compareFacts(facts,days,today),[facts,days,today])
@@ -127,9 +141,13 @@ function Breakdown({facts,view}:{facts:Fact[];view:View}){
  const contacts=rows.filter(x=>x.dimension==='contact_button_type')
  return <>
  <div className="ig-controls">
- <select aria-label="Comparison window" value={days} onChange={e=>period(Number(e.target.value))}>
- {[7,14,30].map(d=><option key={d} value={d}>{d} days</option>)}</select>
+ {balances?<div className="co-segment" role="group" aria-label="Comparison window">
+  {[7,14,30].map(d=><button className="co-option" key={d} aria-pressed={days===d} aria-label={d+' days'} onClick={()=>period(d)}>{d}D</button>)}
+ </div>:<select aria-label="Comparison window" value={days} onChange={e=>period(Number(e.target.value))}>
+ {[7,14,30].map(d=><option key={d} value={d}>{d} days</option>)}</select>}
  {split&&<Picker label="Compare by" values={choices} selected={selected} change={choose}/>}</div>
+ {balances&&split&&(selected==='views'||selected==='reach'||selected==='total_interactions')&&
+  <InsightTrend balances={balances} metric={selected} days={days} today={today}/>}
  {bars.length?<>
  <PeriodComparison rows={bars.map(f=>({...f,label:title(f)}))} days={days} today={today}
   independent={view==='visits'||view==='people'}
@@ -150,7 +168,7 @@ export function InstagramSignals({data,page}:{data:Connected;page:string}){
  {choices.map(k=><option key={k} value={k}>{options[k]}</option>)}</select></div>
  {view==='hours'?<History facts={facts}/>:view==='demographics'?<Distribution data={data}/>:
  view==='owned'||view==='shared'?<Outcomes key={view} data={data} shared={view==='shared'}/>:
- view==='viewers'?<ViewerHistory facts={facts}/>:<Breakdown key={view} facts={facts} view={view}/>}
+ view==='viewers'?<ViewerHistory facts={facts}/>:<Breakdown key={view} facts={facts} view={view} balances={page==='Overview'?data.balances:undefined}/>}
  </section>
 }
 function ViewerHistory({facts}:{facts:Fact[]}){

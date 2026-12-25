@@ -1,5 +1,5 @@
 import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypto'
-import {categories,preferenceVersion,reportedVersion,type AnalyticsPreferences,type SharingSettings} from '../portfolio-sharing-controls.ts'
+import {categories,preferenceVersion,reportedVersion,distributionVersion,type AnalyticsPreferences,type SharingSettings} from '../portfolio-sharing-controls.ts'
 
 type Scope={subject:string;owner:string;session:string}
 type State=Omit<SharingSettings,'state'|'refreshAt'|'canSave'>&{
@@ -42,7 +42,7 @@ function aad({subject,owner,session}:Scope,version:string){
  if(!subject||!owner||!session)throw Error()
  return Buffer.from(JSON.stringify([version,subject,owner,session]))
 }
-export function issueSettings(input:unknown,scope:Scope,enabled:boolean,started=Date.now(),reported?:unknown):SharingSettings{
+export function issueSettings(input:unknown,scope:Scope,enabled:boolean,started=Date.now(),reported?:unknown,distributions=false):SharingSettings{
  const data=validate(input)
  const iv=randomBytes(12)
  const cipher=createCipheriv('aes-256-gcm',key(),iv)
@@ -51,7 +51,8 @@ export function issueSettings(input:unknown,scope:Scope,enabled:boolean,started=
  // Retain the base proof for Performance alone. Never derive the new
  // approval from a 69 proof. Only SQL can issue a usable pilot review.
  const pilot=canSave&&reported?pilotProof(reported,summary):undefined
- cipher.setAAD(aad(scope,pilot?reportedVersion:preferenceVersion))
+ const distributionNotice=canSave&&distributions?distributionVersion:undefined
+ cipher.setAAD(aad(scope,distributionNotice??(pilot?reportedVersion:preferenceVersion)))
  // SQL separately validates issued against its own clock. Bind a conservative
  // local deadline too, so a slightly faster database never blocks an immediate Save.
  const reviewedAt=Math.min(Math.floor(started/1000),Number(issued),Number(pilot?.issued??issued))
@@ -61,10 +62,10 @@ export function issueSettings(input:unknown,scope:Scope,enabled:boolean,started=
   summary.status='paused'
   summary.effective={performance:false,audience:false}
  }
- return {...summary,...(pilot?{reportedNotice:reportedVersion}:{}),canSave,state,refreshAt:(reviewedAt+270)*1000}
+ return {...summary,...(distributionNotice?{distributionNotice}:{}),...(pilot?{reportedNotice:reportedVersion}:{}),canSave,state,refreshAt:(reviewedAt+270)*1000}
 }
 export function openSettings(value:unknown,scope:Scope,version:unknown=preferenceVersion){
- if(version!==preferenceVersion&&version!==reportedVersion)throw Error()
+ if(version!==preferenceVersion&&version!==reportedVersion&&version!==distributionVersion)throw Error()
  if(typeof value!=='string'||value.length>4096||!/^[A-Za-z0-9_-]+$/.test(value))throw Error()
  const bytes=Buffer.from(value,'base64url')
  const cipher=createDecipheriv('aes-256-gcm',key(),bytes.subarray(0,12))
@@ -76,7 +77,7 @@ export function openSettings(value:unknown,scope:Scope,version:unknown=preferenc
  const age=Math.floor(Date.now()/1000)-Math.min(decoded.reviewedAt??Number(state.issued),Number(state.issued))
  if(age<0||age>=300)throw Object.assign(Error(),{code:'40001'})
  const pilot=decoded.pilot as PilotProof|undefined
- if((version===reportedVersion)!==!!pilot)throw Error()
+ if(version!==distributionVersion&&(version===reportedVersion)!==!!pilot)throw Error()
  if(pilot&&(!number(pilot.issued)||typeof pilot.review!=='string'||!/^[a-f0-9]{64}$/.test(pilot.review)))throw Error()
  return pilot?{...state,pilot}:state
 }

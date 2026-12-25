@@ -15,10 +15,12 @@ export function WorkspaceReconnect(){
    attempted.current=true
    start(()=>router.refresh())
   }
-  retry()
+  // Give a transient outage a moment to recover before the single recheck.
+  const timer=setTimeout(retry,1200)
   window.addEventListener('online',retry)
   document.addEventListener('visibilitychange',retry)
   return ()=>{
+   clearTimeout(timer)
    window.removeEventListener('online',retry)
    document.removeEventListener('visibilitychange',retry)
   }

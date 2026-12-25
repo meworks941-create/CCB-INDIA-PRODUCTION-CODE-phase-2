@@ -1,170 +1,373 @@
 'use client'
-import {displayDate} from '@/lib/foundation/display-date'
-import { SafetyReportButton } from './authenticated-safety'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {Fragment,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react'
 import {useSearchParams} from 'next/navigation'
-import {ArrowLeft,MessageCircle,Send} from 'lucide-react'
+import {ArrowLeft,ArrowUpRight,Check,ChevronDown,Copy,Ellipsis,LockKeyhole,Search,Send,Smile,SquarePen,X} from 'lucide-react'
 import {acknowledgeMessages,threadOptions,getInbox,getNetwork,getThread,sendMessage} from '@/app/social/actions'
 import {messageBody} from '@/lib/foundation/social-input'
-import {mergeMessagePages,type ConversationRow,type InboxCursor,type MessageRow,type NetworkPerson} from '@/lib/foundation/social-model'
+import {mergeMessagePages,type ConversationRow,type InboxCursor,type NetworkPerson} from '@/lib/foundation/social-model'
+import {workspaceHref} from '@/lib/foundation/workspace-navigation'
 import {messageParts,messageTextLimit,validText} from '@/lib/messaging/content'
+import {insertEmoji,messageClock,messageDate,sendAttempt,type Draft} from '@/lib/messaging/inbox'
+import type {Side} from '@/lib/connections/model'
+import {SafetyReportButton} from './authenticated-safety'
+import {Avatar} from './profile-media'
+import {MessagingProfile} from './messaging-profile'
 import {useSocialRefresh} from './use-social-refresh'
-import styles from './messaging.module.css'
+import './chat.css'
 
 type Selection={conversation?:string;relationship?:string}
 type Thread=NonNullable<Extract<Awaited<ReturnType<typeof getThread>>,{ok:true}>['value']>
-const time=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit'})
-export function AuthenticatedMessaging({workspace}:{workspace:string}){
- const relationship=useSearchParams().get('relationship')??undefined
- const [selected,setSelected]=useState<Selection|null>(relationship?{relationship}:null)
- const [query,setQuery]=useState(''),[unread,setUnread]=useState(false),[cursors,setCursors]=useState<(InboxCursor|null)[]>([null])
- const [list,setList]=useState<{key:string;error:boolean}>()
- const [inbox,setInbox]=useState<ConversationRow[]>([]),[more,setMore]=useState(false)
- const [chooser,setChooser]=useState(false),[recipients,setRecipients]=useState<NetworkPerson[]>([])
- const [recipientCursor,setRecipientCursor]=useState<(string|null)[]>([null]),[recipientMore,setRecipientMore]=useState(false)
- const [thread,setThread]=useState<Thread|null>(null),[older,setOlder]=useState<MessageRow[]>([]),[oldMore,setOldMore]=useState<boolean>()
- const [find,searchThread]=useState(''),[atEnd,follow]=useState(true)
- const [evidence,setEvidence]=useState<string[]>([])
- const [body,setBody]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false)
- const {version,connected,refresh}=useSocialRefresh(workspace)
- const history=useRef<HTMLDivElement>(null)
- const acknowledged=useRef('')
- const command=useRef<{value:string;id:string}|null>(null)
- const historyGeneration=useRef(0)
- const listKey=JSON.stringify([workspace,query,unread,chooser,chooser?recipientCursor:cursors])
- const loaded=list?.key===listKey
- const selectionKey=selected?.conversation??selected?.relationship??''
- const readKey=thread?.summary?.id
- const rows=thread?mergeMessagePages(older,thread.messages):[]
+type Props={workspace:string;binding:string;side:Side}
+const labels={creator:'Creator',brand:'Brand',agent:'Agency'}
+const filters=['All','Unread','Brands','Creators'] as const
+const emojis=Array.from('😀😄😁😂😍🥳😊😎🤝👏👍🙌🎉✨🔥💜💯✅🙏🚀💡📅📸🎬')
+const empty:Draft={text:''}
+
+function Portrait({person}:{person:{participant_id:string;name:string;kind?:Side}}){
+ return <span className="ms-avatar"><Avatar id={person.participant_id} name={person.name} brand={person.kind==='brand'}/></span>
+}
+function Picker({workspace,pick,close,version}:{workspace:string;pick:(s:Selection)=>void;close:()=>void;version:number}){
+ const panel=useRef<HTMLDialogElement>(null)
+ const [query,search]=useState(''),[cursor,page]=useState<(string|null)[]>([null])
+ const [results,set]=useState<{rows:NetworkPerson[];more:boolean}>()
+ const [error,fail]=useState(false),[attempt,retry]=useState(0)
+ useEffect(()=>{const node=panel.current!;node.showModal();return ()=>node.close()},[])
  useEffect(()=>{
   let active=true
   const timer=setTimeout(async()=>{
-   if(!active||document.hidden)return
-   const result=chooser?null:await getInbox(workspace,query,unread,cursors.at(-1)??null).catch(()=>null)
-   if(active&&!chooser){
-    setList({key:listKey,error:!result?.ok})
-    if(result?.ok){setInbox(result.value.rows);setMore(result.value.more)}
-    else{setInbox([]);setMore(false)}
-   }
-   if(active&&chooser){
-    const eligible=await getNetwork(workspace,'recipient','all',query,recipientCursor.at(-1)??null).catch(()=>null)
-    if(active){setList({key:listKey,error:!eligible?.ok});setRecipients(eligible?.ok?eligible.value.rows:[]);setRecipientMore(eligible?.ok?eligible.value.more:false)}
-   }
-  },query?180:0)
-  return()=>{active=false;clearTimeout(timer)}
- },[workspace,query,unread,cursors,version,chooser,recipientCursor,listKey])
+   if(document.hidden)return
+   const response=await getNetwork(workspace,'recipient','all',query,cursor.at(-1)??null).catch(()=>null)
+   if(active){fail(!response?.ok);set(response?.ok?response.value:undefined)}
+  },query?230:0)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[workspace,query,cursor,attempt,version])
+ return <dialog ref={panel} className="ms-picker" onCancel={close} aria-label="New message">
+  <header><h2>New message</h2><button onClick={close} aria-label="Close"><X/></button></header>
+  <label className="ms-search"><Search size={18}/><input type="search" maxLength={120} placeholder="Search connections" aria-label="Search connections" value={query} onChange={e=>{search(e.target.value);page([null]);set(undefined);fail(false)}}/></label>
+  {error?<p role="alert">Unable to load connections. <button onClick={()=>retry(n=>n+1)}>Retry</button></p>:!results?<p role="status">Loading connections…</p>:
+   results.rows.length?results.rows.map(person=><button className="ms-row" key={person.participant_id} onClick={()=>pick({relationship:person.relationship_id!})}>
+    <Portrait person={person}/><span className="ms-summary"><strong>{person.name}</strong><span>{[labels[person.kind],person.location,person.category].filter(Boolean).join(' · ')}</span></span>
+    <ArrowUpRight size={18}/></button>):<p>{query?'No matching connections.':'No eligible connected recipients.'} <a href={workspaceHref(workspace,'Connections')}>Find connections</a></p>}
+  {(cursor.length>1||results?.more)&&<nav className="ms-pages"><button disabled={cursor.length===1} onClick={()=>page(cursor.slice(0,-1))}>Previous</button>
+   <button disabled={!results?.more} onClick={()=>{if(results?.more)page([...cursor,results.rows.at(-1)!.participant_id])}}>Next</button></nav>}
+ </dialog>
+}
+function selection(params:Pick<URLSearchParams,'get'>):Selection|null{
+ const conversation=params.get('conversation'),relationship=params.get('relationship')
+ return conversation?{conversation}:relationship?{relationship}:null
+}
+export function AuthenticatedMessaging(props:Props){
+ return <Mailbox key={props.binding||props.workspace} {...props}/>
+}
+function Mailbox(props:Props){
+ const {workspace}=props
+ const params=useSearchParams()
+ const [selected,select]=useState(()=>selection(params))
+ const [filter,chooseFilter]=useState<typeof filters[number]>('All')
+ const [query,search]=useState(''),[term,commit]=useState('')
+ const [pages,page]=useState<(InboxCursor|null)[]>([null])
+ const [inbox,set]=useState<{key:string;rows:ConversationRow[];more:boolean;unread:number}>()
+ const [error,fail]=useState(false),[chooser,show]=useState(false)
+ const [drafts,save]=useState<Record<string,Draft>>({})
+ const [attempt,retry]=useState(0)
+ const {version,connected,refresh}=useSocialRefresh(workspace)
+ const cursor=pages.at(-1)??null
+ const key=JSON.stringify([term,filter,cursor])
+ const current=inbox?.key===key?inbox:null
+ const root=useRef<HTMLElement>(null)
+ const last=useRef<HTMLButtonElement|null>(null)
+ const selectedKey=selected?.conversation??selected?.relationship
  useEffect(()=>{
-  if(!selected||document.hidden)return
-  let active=true
-  const clearThread=()=>{
-   historyGeneration.current++
-   setThread(null);setOlder([]);setOldMore(undefined)
+  const back=()=>select(selection(new URLSearchParams(location.search)))
+  const wipe=()=>{save({});set(undefined);select(null);show(false)}
+  window.addEventListener('popstate',back)
+  window.addEventListener('ccb:directory-logout',wipe)
+  return ()=>{window.removeEventListener('popstate',back);window.removeEventListener('ccb:directory-logout',wipe)}
+ },[])
+ useEffect(()=>{
+  const el=root.current!,viewport=window.visualViewport
+  function size(){
+   const header=el.closest('.main-area')?.querySelector('.topbar')?.getBoundingClientRect().height??0
+   const nav=el.closest('.app-shell')?.querySelector('.mobile-nav')?.getBoundingClientRect().height??0
+   el.style.setProperty('--chat-height',Math.max(180,(viewport?.height??innerHeight)-header-nav)+'px')
   }
-  const timer=setTimeout(()=>void getThread(workspace,selected).then(result=>{
+  size()
+  viewport?.addEventListener('resize',size)
+  window.addEventListener('resize',size)
+  return ()=>{viewport?.removeEventListener('resize',size);window.removeEventListener('resize',size)}
+ },[])
+ useEffect(()=>{
+  if(term===query)return
+  const timer=setTimeout(()=>{page([null]);commit(query)},query?220:0)
+  return ()=>clearTimeout(timer)
+ },[term,query])
+ useEffect(()=>{
+  let active=true
+  const timer=setTimeout(async()=>{
+   if(document.hidden)return
+   const kind=filter==='Brands'?'brand':filter==='Creators'?'creator':'all'
+   const result=await getInbox(workspace,term,filter==='Unread',cursor,kind).catch(()=>null)
    if(!active)return
-   if(result.ok&&result.value)setThread(result.value)
-   else clearThread()
-  }).catch(()=>{if(active)clearThread()}),0)
-  return()=>{active=false;clearTimeout(timer)}
- },[workspace,selected,version])
- useEffect(()=>{
-  if(!readKey||!thread?.summary||find||!atEnd||document.visibilityState==='hidden'||!Number(thread.summary.count_unread))return
-  const through=thread.summary.last_sequence
-  const cursor=readKey+':'+through
-  if(acknowledged.current===cursor)return
-  acknowledged.current=cursor
-  void acknowledgeMessages(workspace,readKey,through).then(result=>{
-   if(result.ok)refresh()
-   else acknowledged.current=''
-  }).catch(()=>{acknowledged.current=''})
- },[workspace,readKey,thread,find,atEnd])
- useEffect(()=>{
-  const node=history.current
-  if(node&&atEnd&&!find)node.scrollTop=node.scrollHeight
- },[selectionKey,thread?.messages.at(-1)?.id,atEnd,find])
+   fail(!result?.ok)
+   if(!result?.ok){if(result?.denied){set(undefined);select(null);save({})}return}
+   const next={key,...result.value}
+   set(old=>JSON.stringify(old)===JSON.stringify(next)?old:next)
+  },0)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[workspace,version,term,filter,cursor,key,attempt])
  function choose(target:Selection|null){
-  setEvidence([]);searchThread('');follow(true)
-  historyGeneration.current++
-  acknowledged.current=''
-  setSelected(target);setThread(null);setOlder([]);setOldMore(undefined);setStatus('');setBody('');command.current=null
+  show(false)
+  const url=new URL(location.href)
+  url.searchParams.delete('relationship');url.searchParams.delete('conversation')
+  if(target?.relationship)url.searchParams.set('relationship',target.relationship)
+  if(target?.conversation)url.searchParams.set('conversation',target.conversation)
+  if(!selected&&target)window.history.pushState({...history.state},'',url)
+  else window.history.replaceState({...history.state},'',url)
+  select(target)
+  if(!target)requestAnimationFrame(()=>last.current?.focus({preventScroll:true}))
  }
- async function loadOlder(){
-  if(!selected||!rows.length)return
-  const generation=historyGeneration.current
-  const result=await getThread(workspace,selected,rows[0].sequence).catch(()=>null)
-  if(generation!==historyGeneration.current)return
-  if(result?.ok&&result.value){setOlder(previous=>[...result.value!.messages,...previous]);setOldMore(result.value.more)}
-  else {setThread(null);setOlder([]);setOldMore(undefined)}
+ function patch(pair:string,draft:Draft){save(old=>({...old,[pair]:draft}))}
+ return <section className="ms" ref={root} aria-label="Private messaging" data-conversation-open={!!selected}>
+  <aside className="ms-inbox" aria-label="Inbox">
+   <header><h2>Messages</h2><span className="ms-live" data-live={connected&&!error} role="status">{connected&&!error?'Live':error?'Offline':'Syncing'}</span>
+    <button onClick={()=>show(true)} title="New message" aria-label="New message"><SquarePen size={19}/></button></header>
+   <label className="ms-search"><Search size={19}/><input type="search" maxLength={120} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>search(e.target.value)}/></label>
+   <nav className="ms-tabs" aria-label="Filter conversations">{filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>{chooseFilter(f);page([null])}}>{f}{f==='Unread'&&!!inbox?.unread&&<span>{inbox.unread}</span>}</button>)}</nav>
+   {error&&<p role="alert">Messages unavailable. <button onClick={()=>retry(n=>n+1)}>Retry</button></p>}
+   <div className="ms-list" key={key}>
+    {!current&&!error?<p role="status">Loading messages…</p>:current?.rows.length?current.rows.map(row=>
+     <button className="ms-row" key={row.id} aria-current={selectedKey&&(selectedKey===row.id||selectedKey===row.relationship_id)?'true':undefined}
+      data-unread={Number(row.count_unread)>0} onClick={e=>{last.current=e.currentTarget;choose({conversation:row.id})}}>
+      <Portrait person={row}/><span className="ms-summary"><strong>{row.name}</strong><span>{row.own?'You: ':''}{row.preview}</span>
+       {!row.can_send&&<small><LockKeyhole size={12}/>Read-only</small>}</span>
+      <span className="ms-indicators"><time dateTime={row.latest_at}>{messageDate(row.latest_at)}</time>{Number(row.count_unread)>0&&<b>{row.count_unread}<span className="sr-only"> unread</span></b>}</span>
+     </button>):!error&&<p role="status">{term?'No matching conversations.':filter==='Unread'?'You’re all caught up.':'No conversations in this view.'}</p>}
+    {(pages.length>1||current?.more)&&<nav className="ms-pages" aria-label="Inbox pages">
+     <button disabled={pages.length===1} onClick={()=>page(pages.slice(0,-1))}>Previous</button>
+     <button disabled={!current?.more} onClick={()=>{const row=current?.rows.at(-1);if(row)page([...pages,{at:row.latest_at,id:row.id}])}}>Next</button>
+    </nav>}
+   </div>
+  </aside>
+  {selected?<Chat key={selectedKey} {...props} target={selected} version={version} drafts={drafts} patch={patch} back={()=>choose(null)} refresh={refresh}/>:
+   <div className="ms-empty"><img src="/messaging-bubbles.svg" width="258" height="207" alt=""/><h2>Your conversations</h2><p>Choose a chat or start a new one.</p><button className="ms-primary" onClick={()=>show(true)}><SquarePen size={19}/>New message</button></div>}
+  {chooser&&<Picker workspace={workspace} version={version} close={()=>show(false)} pick={choose}/>}
+ </section>
+}
+type ChatProps=Props&{target:Selection;version:number;drafts:Record<string,Draft>;patch:(pair:string,next:Draft)=>void;back:()=>void;refresh:()=>void}
+function Chat({workspace,binding,side,target,version,drafts,patch,back,refresh}:ChatProps){
+ const [thread,set]=useState<Thread|null>()
+ const [problem,fail]=useState(''),[attempt,retry]=useState(0)
+ const [status,tell]=useState(''),[emoji,toggle]=useState(false),[menu,options]=useState(false)
+ const [dialog,open]=useState<'profile'|'manage'|null>(null)
+ const [evidence,mark]=useState<string[]>([]),[find,searchThread]=useState('')
+ const [busy,lock]=useState(false),[loading,fetching]=useState(false),[atEnd,follow]=useState(true)
+ const log=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null)
+ const commands=useRef<HTMLDivElement>(null),picker=useRef<HTMLDivElement>(null)
+ const ack=useRef(''),sending=useRef(false),generation=useRef(0)
+ const stick=useRef(true),anchor=useRef<{height:number;top:number}|null>(null)
+ const summary=thread?.summary,prefs=thread?.options,person=summary??thread?.recipient
+ const pair=person?.relationship_id??''
+ const draft=drafts[pair]??empty
+ const canSend=!!person&&(!summary||summary.can_send)
+ const rows=thread?.messages
+ const visible=rows?.filter(row=>row.body.toLowerCase().includes(find.toLowerCase()))??[]
+ const latest=rows?.at(-1)?.id
+ function clear(){
+  generation.current++
+  set(null);mark([]);options(false);open(null);searchThread('');toggle(false)
  }
- const prefs=thread?.options
+ useEffect(()=>{
+  let active=true
+  const timer=setTimeout(async()=>{
+   if(document.hidden)return
+   const result=await getThread(workspace,target).catch(()=>null)
+   if(!active)return
+   if(!result?.ok){
+    if(result?.denied){clear();fail('')}
+    else fail('Could not refresh this conversation.')
+    return
+   }
+   fail('')
+   const next=result.value
+   if(!next){clear();return}
+   set(old=>{
+    if(!old?.summary||old.summary.id!==next.summary?.id)return next
+    const pages=mergeMessagePages(old.messages,next.messages)
+    const contiguous=!next.messages.length||!old.messages.length||BigInt(next.messages[0].sequence)<=BigInt(old.messages.at(-1)!.sequence)+BigInt(1)
+    const merged=contiguous?{...next,messages:pages,more:old.more&&next.more}:next
+    return JSON.stringify(old)===JSON.stringify(merged)?old:merged
+   })
+  },0)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[workspace,target,version,attempt])
+ useEffect(()=>{
+  if(!summary||find||!atEnd||document.visibilityState==='hidden'||dialog||problem||!Number(summary.count_unread))return
+  const {id,last_sequence}=summary,key=id+':'+last_sequence
+  if(ack.current===key)return
+  ack.current=key
+  void acknowledgeMessages(workspace,id,last_sequence).then(result=>{
+   if(result.ok)refresh()
+   else ack.current=''
+  }).catch(()=>{ack.current=''})
+ },[workspace,summary,atEnd,find,dialog,problem,refresh,version])
+ useLayoutEffect(()=>{
+  const node=log.current
+  if(!node)return
+  if(anchor.current){
+   node.scrollTop=anchor.current.top+node.scrollHeight-anchor.current.height
+   anchor.current=null
+  }else if(stick.current&&!find)node.scrollTop=node.scrollHeight
+ },[latest,rows?.[0]?.id,find,pair])
+ useLayoutEffect(()=>{
+  const area=input.current
+  if(!area)return
+  area.style.height='auto'
+  area.style.height=Math.min(area.scrollHeight,130)+'px'
+  if(stick.current&&log.current)log.current.scrollTop=log.current.scrollHeight
+ },[draft.text,pair,canSend])
+ useLayoutEffect(()=>{
+  const node=log.current
+  if(!node)return
+  // Keyboard, sidebar and viewport changes reflow the same message text.
+  // Keep following only when the reader was already at the end.
+  const observer=new ResizeObserver(()=>{
+   if(stick.current&&!find)node.scrollTop=node.scrollHeight
+  })
+  observer.observe(node)
+  return ()=>observer.disconnect()
+ },[pair,find])
+ useEffect(()=>{
+  if(pair&&matchMedia('(pointer:fine)').matches)input.current?.focus({preventScroll:true})
+ },[pair])
+ useEffect(()=>{
+  if(!emoji&&!menu)return
+  const outside=(e:Event)=>{
+   if(!picker.current?.contains(e.target as Node))toggle(false)
+   if(!commands.current?.contains(e.target as Node)&&!document.querySelector('[role=dialog]'))options(false)
+  }
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('[role=dialog]')){
+   if(emoji){toggle(false);input.current?.focus()}
+   if(menu){options(false);commands.current?.querySelector('button')?.focus()}
+  }}
+  window.addEventListener('pointerdown',outside);window.addEventListener('keydown',key)
+  return ()=>{window.removeEventListener('pointerdown',outside);window.removeEventListener('keydown',key)}
+ },[menu,emoji])
+ async function older(){
+  if(!rows?.length||loading)return
+  fetching(true)
+  const token=generation.current
+  const answer=await getThread(workspace,target,rows[0].sequence).catch(()=>null)
+  fetching(false)
+  if(generation.current!==token)return
+  if(!answer?.ok){if(answer?.denied)clear();else tell('Could not load earlier messages. Try again.');return}
+  const previous=answer.value
+  if(!previous){clear();return}
+  const node=log.current
+  if(node&&previous.messages.length)anchor.current={top:node.scrollTop,height:node.scrollHeight}
+  tell('')
+  set(old=>old?{...old,more:previous.more,messages:mergeMessagePages(previous.messages,old.messages)}:old)
+ }
  async function update(mute:boolean,share:boolean){
-  if(!readKey||!prefs||busy)return
-  setBusy(true)
-  const answer=await threadOptions(workspace,readKey,prefs.revision,mute,share).catch(()=>null)
-  if(answer?.ok)setThread(current=>current?.summary?.id===readKey&&current.options&&current.options.revision<=answer.value.revision?{...current,options:answer.value}:current)
-  setStatus(answer?.ok?'Conversation preferences saved.':'Could not change this setting. Refresh and try again.')
-  setBusy(false);refresh()
+  if(!summary||!prefs||busy)return
+  lock(true)
+  const answer=await threadOptions(workspace,summary.id,prefs.revision,mute,share).catch(()=>null)
+  if(answer?.ok)set(old=>old?.summary?.id===summary.id&&old.options&&old.options.revision<=answer.value.revision?{...old,options:answer.value}:old)
+  tell(answer?.ok?'Conversation preferences saved.':'Could not change this setting. Try again.')
+  lock(false);retry(n=>n+1)
  }
- const destination=thread?.summary??thread?.recipient
- const sending=!!destination&&(!thread?.summary||thread.summary.can_send)
  async function send(event:FormEvent<HTMLFormElement>){
   event.preventDefault()
-  if(!destination||!sending||busy||!validText(body))return
-  const value=messageBody(body),relationship=destination.relationship_id
-  const fingerprint=relationship+'\n'+value
-  const generation=historyGeneration.current
-  if(command.current?.value!==fingerprint)command.current={value:fingerprint,id:crypto.randomUUID()}
-  setBusy(true)
-  try{
-   const outcome=await sendMessage(workspace,relationship,value,command.current.id)
-   if(generation===historyGeneration.current){
-    if(outcome.ok){choose({conversation:outcome.value.conversationId});setStatus('Sent.')}
-    else setStatus(outcome.message)
-   }
-   refresh()
-  }catch{if(generation===historyGeneration.current)setStatus('Connection interrupted. Retry to send the same message.')}
-  finally{setBusy(false)}
+  if(!canSend||sending.current||draft.pending||!validText(draft.text)||problem)return
+  const value=messageBody(draft.text),operation=sendAttempt(draft,value)
+  sending.current=true
+  patch(pair,{text:draft.text,operation,pending:true})
+  toggle(false);tell('')
+  const result=await sendMessage(workspace,pair,value,operation.id).catch(()=>null)
+  sending.current=false
+  if(result?.ok){
+   patch(pair,empty)
+   stick.current=true;follow(true);searchThread('');refresh()
+  }else{
+   patch(pair,{text:draft.text,operation,error:result?.message??'Message not confirmed.'})
+   if(result?.denied)refresh()
+  }
+  input.current?.focus()
  }
- return <section className={styles.workspace} aria-label="Private messaging" data-conversation-open={!!selected}>
-  <aside className={styles.inbox} aria-label="Inbox">
-   <div className="conversation-heading"><h2>Messages</h2>
-    <span role="status" data-live={connected}>{connected?'Live':'Checking periodically'}</span></div>
-   <button className="small-button" aria-pressed={chooser} onClick={()=>{setChooser(!chooser);setQuery('');setRecipientCursor([null])}}>{chooser?'Back to inbox':'New message'}</button>
-   <label className={styles.search}>Search by participant<input type="search" value={query} maxLength={120} onChange={e=>{setQuery(e.target.value);setCursors([null]);setRecipientCursor([null])}}/></label>
-   {!chooser&&<label className={styles.filter}><input type="checkbox" checked={unread} onChange={e=>{setUnread(e.target.checked);setCursors([null])}}/> Unread only</label>}
-   <div className={styles.list}>
-    {!loaded?<p role="status">Loading messages…</p>:list?.error?<p role="status">Messages unavailable. <button className="text-action" onClick={refresh}>Retry</button></p>:chooser?recipients.map(row=><button key={row.participant_id} className={styles.row} onClick={()=>{choose({relationship:row.relationship_id!});setChooser(false);setQuery('')}}><span className={styles.avatar}>{row.name.slice(0,2)}</span><span className={styles.summary}><strong>{row.name}</strong><span>Connected {row.kind}</span></span></button>):
-     inbox.map(row=><button key={row.id} className={styles.row} aria-current={thread?.summary?.id===row.id?'true':undefined} onClick={()=>choose({conversation:row.id})}>
-      <span className={styles.avatar}>{row.name.slice(0,2)}</span><span className={styles.summary}><strong>{row.name}</strong><span>{row.preview}</span>{!row.can_send&&<small>Read-only</small>}</span>
-      <span className={styles.indicators}><time dateTime={row.latest_at}>{time.format(new Date(row.latest_at))}</time>{Number(row.count_unread)>0&&<span className={styles.unread}>{row.count_unread}<span className="sr-only"> unread</span></span>}</span></button>)}
-    {loaded&&!list?.error&&!(chooser?recipients:inbox).length&&<p>{chooser?'No eligible connected recipients.':'No conversations in this view.'}</p>}
+ function insert(icon:string){
+  const area=input.current
+  if(!area)return
+  const next=insertEmoji(draft.text,area.selectionStart,area.selectionEnd,icon,messageTextLimit)
+  if(!next){tell('Message length limit reached.');return}
+  patch(pair,{text:next.text});toggle(false)
+  requestAnimationFrame(()=>{area.focus();area.setSelectionRange(next.caret,next.caret)})
+ }
+ const goBack=<button type="button" className="ms-back" aria-label="Back to inbox" title="Back to inbox" onClick={back}><ArrowLeft size={20}/></button>
+ const recovery=problem&&<p role="alert">{problem} <button onClick={()=>retry(n=>n+1)}>Retry</button></p>
+ if(!person||!thread)return <div className="ms-empty">{goBack}{recovery||<p role="status">{thread===null?'You no longer have access to this conversation.':'Loading conversation…'}</p>}</div>
+ const profile=()=>{options(false);open('profile')}
+ const peerKind=person.kind
+ return <section className="ms-thread" aria-label="Conversation">
+  <header>{goBack}<Portrait person={person}/><div className="ms-name"><h2>{person.name}</h2>
+   <span>{peerKind&&<>{labels[peerKind]} · </>}{canSend?<><Check size={15}/>Connected</>:<><LockKeyhole size={14}/>Read-only</>}</span></div>
+   {peerKind!=='agent'&&<button className="ms-profile" onClick={profile}>View profile <ArrowUpRight size={17}/></button>}
+   <div ref={commands} className="ms-commands">
+    <button aria-expanded={menu} aria-label="Conversation options" onClick={()=>options(!menu)}><Ellipsis/></button>
+    {menu&&<div className="ms-menu">
+     {peerKind!=='agent'&&<><button onClick={profile}>View profile</button><button onClick={()=>{options(false);open('manage')}}>Manage connection</button></>}
+     {summary&&<label>Search loaded messages<input type="search" maxLength={120} value={find} onChange={e=>searchThread(e.target.value)}/></label>}
+     {prefs&&<><label><input type="checkbox" checked={prefs.muted} disabled={busy} onChange={e=>update(e.target.checked,prefs.share)}/> Mute new message notifications</label>
+      <label><input type="checkbox" checked={prefs.share} disabled={busy} onChange={e=>update(prefs.muted,e.target.checked)}/> Share my read position</label>
+      <small>When enabled, the other participant can see which messages you’ve read, including earlier ones.</small></>}
+     {summary&&<details><summary>Report conversation</summary><fieldset><legend>Select up to three received messages</legend>
+      {rows?.filter(m=>m.sender_participant_id!==workspace).map(m=><label key={m.id}><input type="checkbox" checked={evidence.includes(m.id)} disabled={evidence.length>=3&&!evidence.includes(m.id)}
+       onChange={e=>mark(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/>{m.body.slice(0,100)}</label>)}</fieldset>
+      {!!evidence.length&&<SafetyReportButton workspace={workspace} target={{kind:'conversation',conversation:summary.id,messages:evidence}} title="conversation"/>}</details>}
+    </div>}
    </div>
-   {((chooser?recipientCursor:cursors).length>1||(chooser?recipientMore:more))&&<nav className={styles.pages} aria-label="Inbox pages">
-    <button className="small-button" disabled={(chooser?recipientCursor:cursors).length===1} onClick={()=>chooser?setRecipientCursor(recipientCursor.slice(0,-1)):setCursors(cursors.slice(0,-1))}>Previous</button>
-    <button className="small-button" disabled={!(chooser?recipientMore:more)} onClick={()=>{const row=inbox.at(-1),recipient=recipients.at(-1);if(chooser&&recipient)setRecipientCursor([...recipientCursor,recipient.participant_id]);else if(row)setCursors([...cursors,{at:row.latest_at,id:row.id}])}}>Next</button>
-   </nav>}
-  </aside>
-  {destination?<section className={styles.thread}><header className={styles.header}><button className="small-button" onClick={()=>choose(null)}><ArrowLeft size={15}/> Inbox</button><div><h2>{destination.name}</h2><span>{sending?'Professional conversation':'Read-only conversation'}</span></div></header>
-   <div className={styles.history} onScroll={e=>{const node=e.currentTarget;follow(node.scrollHeight-node.clientHeight-node.scrollTop<40)}} ref={history} aria-label="Message history" role="log">
-    {prefs&&<details><summary>Conversation preferences</summary>
-     <label><input type="checkbox" checked={prefs.muted} disabled={busy} onChange={e=>update(e.target.checked,prefs.share)}/> Mute new message notifications</label>
-     <label><input type="checkbox" checked={prefs.share} disabled={busy} onChange={e=>update(prefs.muted,e.target.checked)}/> Share my read position</label>
-     <p>Sharing lets the other participant see which messages you have read, including earlier messages. Turn it off to stop sharing.</p></details>}
-    {thread?.summary&&<><label>Search loaded messages<input type="search" value={find} onChange={e=>searchThread(e.target.value)} maxLength={120}/></label>
-    {find&&<p role="status">{rows.filter(x=>x.body.toLowerCase().includes(find.toLowerCase())).length} matches in {rows.length} loaded messages</p>}</>}
-    {thread?.summary&&<details><summary>Report conversation</summary>
-     <fieldset><legend>Select up to three received messages</legend>
-     {rows.filter(m=>m.sender_participant_id!==workspace).map(m=><label key={m.id}><input type="checkbox" checked={evidence.includes(m.id)} disabled={evidence.length>=3&&!evidence.includes(m.id)}
-       onChange={e=>setEvidence(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/>{m.body.slice(0,100)}</label>)}</fieldset>
-     {!!evidence.length&&<SafetyReportButton workspace={workspace} target={{kind:'conversation',conversation:thread.summary.id,messages:evidence}} title="conversation"/>}</details>}
-    {(oldMore??thread?.more)&&<button className="small-button" onClick={()=>void loadOlder()}>Load older messages</button>}
-    {rows.filter(x=>x.body.toLowerCase().includes(find.toLowerCase())).map(row=><article key={row.id} className={styles.bubble} data-own={row.sender_participant_id===workspace}><p>{messageParts(row.body).map((part,index)=>part.href?<a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>:<span key={index}>{part.text}</span>)}</p><time dateTime={new Date(row.created_at).toISOString()}>{displayDate(row.created_at.toISOString(),time.resolvedOptions().timeZone)} · {time.format(new Date(row.created_at))}</time>
-    {row.sender_participant_id===workspace&&<small> · {prefs?.seen&&BigInt(prefs.seen)>=BigInt(row.sequence)?'Seen':'Sent'} </small>}
-    <button className="small-button" onClick={async()=>{try{await navigator.clipboard.writeText(row.body);setStatus('Message copied.')}catch{setStatus('Select the message text to copy it manually.')}}}>Copy message</button>{row.sender_participant_id!==workspace && thread?.summary && <SafetyReportButton workspace={workspace} target={{kind:'message',conversation:thread.summary.id,message:row.id}} title="message"/>}</article>)}
+  </header>
+  {recovery}
+  {find&&<p role="status">{visible.length} matches for “{find}” <button onClick={()=>searchThread('')}>Clear search</button></p>}
+  <div className="ms-log" ref={log} role="log" aria-label="Message history" tabIndex={0} onScroll={e=>{
+   const node=e.currentTarget
+   stick.current=node.scrollHeight-node.clientHeight-node.scrollTop<55
+   follow(stick.current)
+  }}>
+   {thread.more&&<button className="ms-older" disabled={loading} onClick={()=>void older()}>{loading?'Loading…':'Load older messages'}</button>}
+   {!rows?.length&&<p>Start the conversation with a message.</p>}
+   {visible.map((row,i)=>{
+    const own=row.sender_participant_id===workspace
+    const date=new Date(row.created_at),previous=visible[i-1]
+    const first=!previous||date.toDateString()!==new Date(previous.created_at).toDateString()
+    const group=!first&&previous.sender_participant_id===row.sender_participant_id&&date.getTime()-new Date(previous.created_at).getTime()<300000
+    return <Fragment key={row.id}>
+     {first&&<div className="ms-day">{messageDate(date,new Date(),true)}</div>}
+     <article data-own={own} data-group={group} className="ms-message">
+      {!own&&!group&&<Portrait person={person}/>}
+      <div><p>{messageParts(row.body).map((part,index)=>part.href?<a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>:<span key={index}>{part.text}</span>)}</p>
+       <footer><time dateTime={date.toISOString()}>{messageClock.format(date)}</time>
+        {own&&prefs?.seen&&BigInt(prefs.seen)>=BigInt(row.sequence)&&<small>Seen</small>}
+        <button aria-label="Copy message" title="Copy message" onClick={async()=>{try{await navigator.clipboard.writeText(row.body);tell('Message copied.')}catch{tell('Select the message text to copy it manually.')}}}><Copy size={13}/></button>
+        {!own&&summary&&<SafetyReportButton workspace={workspace} target={{kind:'message',conversation:summary.id,message:row.id}} title="message"/>}
+       </footer>
+      </div>
+     </article>
+    </Fragment>
+   })}
+  </div>
+  {!atEnd&&!find&&<button className="ms-jump" onClick={()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight}}>Latest messages <ChevronDown size={15}/></button>}
+  {status&&<p role="status">{status} <button onClick={()=>tell('')} aria-label="Dismiss"><X size={14}/></button></p>}
+  {canSend?<form className="ms-compose" onSubmit={send}>
+   {draft.error&&<p role="alert">{draft.error} <button type="submit" disabled={!!problem}>Retry</button></p>}
+   <div className="ms-entry">
+    <textarea ref={input} rows={1} aria-label="Write a message" placeholder="Write a message…" value={draft.text} readOnly={draft.pending} maxLength={messageTextLimit}
+     onChange={e=>patch(pair,{text:e.target.value})}
+     onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
+    <div ref={picker}><button type="button" disabled={draft.pending} aria-label="Insert emoji" aria-expanded={emoji} onClick={()=>toggle(!emoji)}><Smile size={22}/></button>
+     {emoji&&<div className="ms-emoji" role="group" aria-label="Emoji">{emojis.map(icon=><button key={icon} type="button" onClick={()=>insert(icon)}>{icon}</button>)}</div>}</div>
+    <button className="ms-primary" disabled={draft.pending||!!problem||!validText(draft.text)} aria-label="Send message"><Send size={21}/></button>
    </div>
-   <form className={styles.composer} onSubmit={send}>
-   {(!atEnd||find)&&<button type="button" className="small-button" onClick={()=>{searchThread('');follow(true)}}>Latest messages</button>}<label className="sr-only" htmlFor="professional-message">Message</label><textarea id="professional-message" placeholder={sending?'Write a message':'Sending is unavailable'} value={body} disabled={!sending||busy} onChange={e=>setBody(e.target.value)} maxLength={messageTextLimit}/>
-    <div className={styles.sendRow}><p role="status">{status||body.length+' / '+messageTextLimit}</p><button className="small-button primary" disabled={!sending||busy||!validText(body)}><Send size={14}/> Send</button></div></form>
-  </section>:<div className={styles.empty}>{selected&&<button className="small-button" onClick={()=>choose(null)}><ArrowLeft size={14}/> Inbox</button>}<MessageCircle size={28}/><p role="status">{selected?'This conversation is unavailable.':'Choose a conversation to see your messages.'}</p></div>}
+   {(draft.pending||draft.text.length>3700)&&<small role="status">{draft.pending?'Sending…':draft.text.length+' / '+messageTextLimit}</small>}
+  </form>:<div className="ms-readonly"><LockKeyhole size={15}/>Read-only{peerKind!=='agent'&&<button onClick={profile}>View connection options</button>}</div>}
+  {dialog&&<MessagingProfile workspace={workspace} side={side} binding={binding} id={person.participant_id} pair={pair} version={version} manage={dialog==='manage'} changed={refresh} close={()=>open(null)}/>}
  </section>
 }

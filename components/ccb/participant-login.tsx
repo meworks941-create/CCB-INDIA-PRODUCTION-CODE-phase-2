@@ -1,3 +1,4 @@
+import {agenciesVisible} from '@/lib/release-scope'
 import { AccountAuthLayout } from './account-entry'
 import { Button } from '@/components/ui/button'
 import { signIn } from '@/app/login/actions'
@@ -7,7 +8,7 @@ export function ParticipantLogin({kind,error}:{kind:ParticipantKind;error?:strin
   const role = kind==='agent'?'Agency':kind[0].toUpperCase() + kind.slice(1)
   return <AccountAuthLayout role={role} title={role + ' sign-in'}>
     <nav className="ccb-role-links" aria-label="Account type">
-      {(['creator','brand','agent'] as const).map((type,i)=><a key={type} href={['/login','/brand-access','/agent-access'][i]} aria-current={kind===type?'page':undefined}>{['Creator','Brand','Agency'][i]}</a>)}
+      {(['creator','brand','agent'] as const).filter(type=>agenciesVisible||type!=='agent').map((type,i)=><a key={type} href={['/login','/brand-access','/agent-access'][i]} aria-current={kind===type?'page':undefined}>{['Creator','Brand','Agency'][i]}</a>)}
     </nav>
     <form className="demo-login-form" action={signIn}>
       <input type="hidden" name="kind" value={kind}/>

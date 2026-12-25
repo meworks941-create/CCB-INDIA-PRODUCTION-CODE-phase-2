@@ -132,10 +132,15 @@ test('F68 limits formats to approved 168-hour cohorts and cards to Reels only',(
  assert.equal(parse({}).insights.content.formats[0].value,70.5)
  for(const patch of [{count:2},{count:3},{format:'image'},{basisHours:24},{unit:'actions'},{scope:'other'}])assert.deepEqual(parse(patch),{})
 })
+import * as imageHelpers from '../lib/profile-image.ts'
+import * as weekHelpers from '../lib/instagram/profile-weeks.ts'
 test('F68 discovery and detail markup display the approved scope and results without the paused banner',()=>{
  const require=createRequire(import.meta.url)
  const mods={'@/lib/foundation/display-date':dateFormatter,'./safe-portfolio':{SafePortfolio:()=>null}}
- for(const name of ['creator-profile','consent-preview']){
+ mods['./audience-columns.css']={}
+ mods['@/lib/profile-image']=imageHelpers
+ mods['@/lib/instagram/profile-weeks']=weekHelpers
+ for(const name of ['profile-media','audience-columns','creator-profile','consent-preview']){
   const source=readFileSync('components/ccb/'+name+'.tsx','utf8')
   const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
   const exports={}
@@ -145,11 +150,44 @@ test('F68 discovery and detail markup display the approved scope and results wit
  const {DirectoryAnalytics,DirectoryHighlights}=mods['./consent-preview']
  const {CreatorCard,FullCreatorProfile}=mods['./creator-profile']
  const data=internalInsights({performance:perf()},'profile',now).insights
- const row={name:'Unit',languages:[],metrics:[],insights:data}
+ const row={participant_id:'unit-creator',name:'Unit',languages:[],metrics:[],insights:data}
  for(const [shell,content] of [[CreatorCard,DirectoryHighlights],[FullCreatorProfile,DirectoryAnalytics]]){
   const html=renderToStaticMarkup(createElement(shell,{row},createElement(content,{data})))
   assert.match(html,/125%/)
   assert.match(html,/paid activity may be included/)
   assert.doesNotMatch(html,/paused|binding|consent|undefined|NaN|previous.*60/i)
  }
+ const detail=reviews=>renderToStaticMarkup(createElement(FullCreatorProfile,{row:{...row,reviews}}))
+ const review={rating:4,feedback:'Published feedback',completed:'2026-12-10',published:true}
+ for(const reviews of [undefined,[],[{...review,published:false}],[{...review,feedback:' '}]]){
+  assert.doesNotMatch(detail(reviews),/cp-reviews|Published feedback|Verified collaboration/)
+ }
+ assert.match(detail([review]),/4 out of 5 stars.*Published feedback.*Verified collaboration/)
+ const approved=internalInsights({audience:[distribution]},'profile',now).insights
+ const brand=renderToStaticMarkup(createElement(DirectoryAnalytics,{profile:{row:{...row,insights:approved}}}))
+ assert.match(brand,/data-leader="true".*City A.*60%.*width:60%/)
+ assert.doesNotMatch(brand,/Not reported|cp-reviews/)
+ assert.match(brand,/<h4>Gender<\/h4><small>Unavailable<\/small>/)
+ assert.equal(brand.match(/class="aud-value"/g)?.length,2)
+ const highlights=renderToStaticMarkup(createElement(DirectoryAnalytics,{profile:{row:{...row,insights:undefined,reported:{age:'25-34',country:'IN'}}}}))
+ assert.equal(highlights.match(/class="aud-column"/g)?.length,4)
+ assert.match(highlights,/Audience breakdowns.*25–34.*India/)
+ assert.doesNotMatch(highlights,/aud-value|%|Largest reported groups|No eligible shared measurements/)
+ const withdrawn=renderToStaticMarkup(createElement(DirectoryAnalytics,{profile:{row:{...row,insights:undefined,reported:undefined}}}))
+ assert.doesNotMatch(withdrawn,/Audience breakdowns|aud-column|25–34|India/)
+ // A stale standalone payload must never supply another Creator's profile.
+ const nextCreator={...row,participant_id:'other-creator',name:'Other creator',insights:undefined,reported:{country:'GB'}}
+ const other=renderToStaticMarkup(createElement(DirectoryAnalytics,{data:approved,profile:{row:nextCreator}}))
+ assert.match(other,/Other creator.*United Kingdom/)
+ assert.doesNotMatch(other,/City A|City B|aud-value|60%|40%/)
+ const refreshed=renderToStaticMarkup(createElement(DirectoryAnalytics,{profile:{row:{...nextCreator,insights:approved}}}))
+ assert.match(refreshed,/Other creator.*City A.*60%.*City B.*40%.*United Kingdom/)
+ assert.equal(refreshed.match(/aria-label="Audience breakdowns"/g)?.length,1)
+ const {AudienceColumns}=mods['./audience-columns']
+ const own=renderToStaticMarkup(createElement(AudienceColumns,{owner:true,groups:[
+  {dimension:'city',period:'Last 30 days',rows:[...distribution.cells,{label:'Unknown share',share:null}]}
+ ]}))
+ assert.equal(own.match(/class="aud-column"/g)?.length,4)
+ assert.equal(own.match(/Not reported/g)?.length,3)
+ assert.doesNotMatch(own,/Unknown share|NaN/)
 })

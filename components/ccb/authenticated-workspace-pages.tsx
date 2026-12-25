@@ -1,5 +1,7 @@
 import dynamic from 'next/dynamic'
-import {CreatorDiscovery,BrandPreview} from './creator-discovery'
+import {CreatorDiscovery,BrandPreview,CreatorPopup} from './creator-discovery'
+import {SharingPreferences} from './sharing-preferences'
+import './creator-showcase.css'
 import { useActionState,useMemo,useEffect,useState } from 'react'
 import {PublicationActivity,WorkspaceGuide} from './workspace-guide'
 import {DeadlineCalendar,OverviewHistory} from './deadline-calendar'
@@ -7,6 +9,7 @@ import {ContractInsights,insightPages} from './contract-insights'
 import {ProfessionalNotes} from './professional-tools'
 import {financialPages} from '@/lib/finance/model'
 import { commercialOverview } from '@/app/commercial/actions'
+import { ProfileMediaEditor } from './profile-media'
 import { AuthorizedConnections } from './authorized-connections'
 import { AuthenticatedMessaging } from './authenticated-messaging'
 import { AuthenticatedCampaigns } from './authenticated-campaigns'
@@ -14,6 +17,7 @@ import { AuthenticatedOpportunities } from './authenticated-opportunities'
 import { AuthenticatedApplications } from './authenticated-applications'
 import { AuthenticatedNegotiations } from './authenticated-negotiations'
 import { AuthenticatedExecution } from './authenticated-execution'
+import { PersonalReputation,WorkspaceReviews } from './workspace-reviews'
 import { AuthenticatedSafety } from './authenticated-safety'
 import { AuthenticatedShortlists } from './authenticated-shortlists'
 import { AuthenticatedPortfolio } from './authenticated-portfolio'
@@ -48,6 +52,8 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  context:AuthenticatedWorkspaceContext;onNavigate:(page:string)=>void
 }){
  const {current,page,profile}=context
+ const [focusedCreator,focusCreator]=useState('')
+ useEffect(()=>focusCreator(''),[page,current.participant_id])
  const name=profile?.display_name??current.display_name
  const now=useMemo(()=>new Date().toISOString(),[])
  const [attempt,retryOverview]=useState(0)
@@ -88,7 +94,10 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
   ['Content Studio','Drafts'].includes(page)?'brief':null
  const integrated=page==='View as Brand'||page==='Portfolio activity'||page==='Copilot'||insightPages.includes(page)||notes||page==='Notifications'||finance||compare||analytics||portfolio||network||shortlists||planning||calendar||page==='Messages'||page==='Safety reports'||campaigns||opportunities||applications||negotiations||execution&&page!=='Content Studio'
  if(page==='Overview'){
-  if(current.kind==='creator')return <InstagramWorkspace key={'InstagramWorkspace:'+current.participant_id} workspace={current.participant_id} page={page} onNavigate={onNavigate}/>
+  if(current.kind==='creator')return <>
+   <InstagramWorkspace key={'InstagramWorkspace:'+current.participant_id} workspace={current.participant_id} page={page} onNavigate={onNavigate}/>
+   <SharingPreferences key={binding} workspace={current.participant_id} binding={binding} compact/>
+  </>
   if(!overview)return <>
    <section className="panel panel-spaced studio-load" aria-busy={!overviewFailed} role="status">
     {overviewFailed?<>Workspace overview unavailable. <button className="text-action" onClick={()=>retryOverview(n=>n+1)}>Retry</button></>:'Loading workspace overview…'}
@@ -109,10 +118,23 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
  }
  const commercial=isCommercialIntelligence(current.kind,page)?commercialIntelligenceTab(page):undefined
  const creatorTab=current.kind==='creator'?(creatorBusinessTabs.find(item=>item===page)??businessAliases[page]):undefined
- const executionPanel=execution&&<AuthenticatedExecution key={'AuthenticatedExecution:'+current.participant_id} workspace={current.participant_id} side={current.kind} page={page} onNavigate={onNavigate}/>
+ const executionPanel=page==='Reviews'&&current.kind!=='agent'
+  ?<WorkspaceReviews key={current.participant_id} workspace={current.participant_id} binding={binding} side={current.kind}/>
+  :execution&&<AuthenticatedExecution key={'AuthenticatedExecution:'+current.participant_id} workspace={current.participant_id} side={current.kind} page={page} onNavigate={onNavigate}/>
  const sections=pendingSections[page]??(commercial?pendingSections[commercial]:undefined)??[{title:page}]
- return <div data-workspace-page={page} className="studio-page">
-  {page==='Messages'||page==='Notifications'?<h1 className="sr-only">{page}</h1>:<PageTitle title={titles[page]??page}/>}
+ return <div data-workspace-page={page} className="studio-page" onClick={event=>{
+  if(current.kind!=='brand'||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
+  const link=(event.target as Element).closest<HTMLAnchorElement>('a[href]')
+  if(!link||link.target||link.origin!==location.origin||link.pathname!=='/')return
+  const params=new URL(link.href).searchParams
+  const creator=params.get('creator')
+  if(creator&&params.get('participant')===current.participant_id&&params.get('page')==='Discover Creators'){
+   event.preventDefault()
+   focusCreator(creator)
+  }
+ }}>
+  {focusedCreator&&current.kind==='brand'&&<CreatorPopup key={binding+focusedCreator} workspace={current.participant_id} binding={binding} target={focusedCreator} close={()=>focusCreator('')}/>}
+  {page==='Connections'||(page==='Reviews'&&current.kind!=='agent')?null:page==='Messages'||page==='Notifications'?<h1 className="sr-only">{page}</h1>:<PageTitle title={titles[page]??page}/>}
   {commercial && <WorkspaceTabs label="Commercial intelligence" items={commercialIntelligenceTabs} active={commercial} currentLabel={page!==commercial?page:undefined} onSelect={tab=>onNavigate(tab==='Creator matching'?'Recommended Creators':tab)}/>}
   {creatorTab && <WorkspaceTabs label="Creator professional toolkit" items={creatorBusinessTabs} active={creatorTab} currentLabel={page!==creatorTab?page:undefined} onSelect={onNavigate}/>}
   {page==='Settings' && <ProfessionalSettings key={profile?.revision} context={context}/>}
@@ -140,8 +162,8 @@ export function AuthenticatedWorkspacePages({context,onNavigate,binding}:{
   {campaigns && <AuthenticatedCampaigns key={'AuthenticatedCampaigns:'+current.participant_id} workspace={current.participant_id} name={name} side={current.kind as 'brand'|'agent'} canEdit={current.member_role==='owner'}/>}
   {page==='View as Brand'&&current.kind==='creator'&&<BrandPreview workspace={current.participant_id} binding={binding}/>}
   {page==='Discover Creators'&&current.kind!=='creator'&&<CreatorDiscovery workspace={current.participant_id} binding={binding}/>}
-  {network && page!=='Discover Creators' && <AuthorizedConnections workspace={current.participant_id} side={current.kind} page={page}/>}
-  {page==='Messages' && <AuthenticatedMessaging workspace={current.participant_id}/>}
+  {network && page!=='Discover Creators' && <AuthorizedConnections binding={binding} workspace={current.participant_id} side={current.kind} page={page}/>}
+  {page==='Messages' && <AuthenticatedMessaging binding={binding} side={current.kind} workspace={current.participant_id}/>}
   {finance&&<AuthenticatedFinance key={'AuthenticatedFinance:'+current.participant_id+page} workspace={current.participant_id} page={page}/>} 
   {page==='Access requests' && <section className="panel">{current.kind==='brand'?<a className="text-action" href={'/brand-verification?organization='+current.participant_id}>Open your access requests</a>:<><p>Verification requests are available to Brand organizations. Manage professional invitations in Connections.</p><button className="small-button" onClick={()=>onNavigate('Connections')}>Open connections</button></>}</section>}
   {page!=='Settings' && page!=='Access requests' && !integrated && <div className="authenticated-panels">{sections.map(section=>
@@ -172,6 +194,8 @@ function ProfessionalSettings({context}:{context:AuthenticatedWorkspaceContext})
    </section>
   </section>
   <section id="professional-profile" className="panel authenticated-profile"><div className="panel-head"><h2 className="panel-title">{current.kind==='creator'?'Professional':current.kind==='brand'?'Brand':'Agency'} profile</h2></div>
+   {profile&&current.kind!=='agent'&&<ProfileMediaEditor owner={current.member_role==='owner'} name={fields.name||current.display_name} brand={current.kind==='brand'}/>}
+   {current.kind!=='agent'&&<PersonalReputation key={current.participant_id} workspace={current.participant_id}/>}
    {profile?<form className="demo-login-form" action={submit} aria-busy={pending}>
     <input type="hidden" name="participant" value={current.participant_id}/><input type="hidden" name="revision" value={profile.revision}/>
     {([['name','Display name',140],['category','Professional category',100],['location','Location',200],['url','Professional link',512]] as const).map(([name,label,max])=>

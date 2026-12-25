@@ -23,6 +23,12 @@ for(const key of ['creator-profile','consent-preview','creator-discovery','use-s
 function compile(path){return ts.transpileModule(get(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText}
 for(const key of ['portfolio-disclosure','portfolio-sharing-controls','foundation/social-model','foundation/display-date'])mods['@/lib/'+key]=compile('lib/'+key+'.ts')
 mods['./growth/contracts.ts']=''
+mods['@/lib/release-scope']=compile('lib/release-scope.ts')
+mods['@/lib/profile-image']=compile('lib/profile-image.ts')
+mods['./profile-media']=compile('components/ccb/profile-media.tsx')
+mods['./audience-columns']=compile('components/ccb/audience-columns.tsx')
+mods['./audience-columns.css']=''
+mods['@/lib/instagram/profile-weeks']=compile('lib/instagram/profile-weeks.ts')
 mods['./visual-insights.css']=''
 mods['@/lib/foundation/social-input']='exports.relationshipLabels={request:"Connect",remove:"Remove",block:"Block"}'
 mods['@/lib/foundation/workspace-navigation']='exports.workspaceHref=()=>"#"'
@@ -30,7 +36,9 @@ mods['./authenticated-shortlists']='exports.SaveCreator=()=>null'
 mods['./authenticated-invitation']='exports.InviteToCampaign=()=>null'
 mods['./authenticated-safety']='exports.SafetyReportButton=()=>null'
 mods['./authenticated-messaging']=compile('components/ccb/authenticated-messaging.tsx')
-mods['./messaging.module.css']='exports.default={}'
+mods['./chat.css']=''
+mods['./messaging-profile']='exports.MessagingProfile=()=>null'
+mods['@/lib/messaging/inbox']=compile('lib/messaging/inbox.ts')
 mods['@/lib/messaging/content']=''
 mods['@/app/social/actions']='exports.getInbox=()=>new Promise(resolve=>window.finishInbox=resolve)'
 mods['@/components/ui/button']='exports.Button="button"'
@@ -171,8 +179,8 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
  await check('document.querySelector(".preview-plot output").textContent.includes("82.35%")')
  await shot(role+'-profile')
  for(const [dimension,label] of [['city','City B'],['country','Country B'],['age','35–44']]){
-  await js('(()=>{const select=document.querySelector("[aria-label=\\\"Audience breakdown\\\"]");select.value="'+dimension+'";select.dispatchEvent(new Event("change",{bubbles:true}));return true})()')
-  await check('document.querySelector(".preview-charts").innerText.includes("'+label+'")')
+  await js('document.querySelector(".cp-demographics button[data-dimension='+dimension+']").click();true')
+  await check('document.querySelector(".cp-demographics").innerText.includes("'+label+'")&&document.querySelectorAll(".cp-demographics .aud-column").length===1')
  }
  await click('.preview-panel button','Compare periods')
  await check('!document.querySelector(".preview-point")&&document.body.innerText.includes("Daily trend")')
@@ -277,9 +285,11 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
     (who==='creator'?'preview()':'display("'+who+'","performance")')+';true')
    await check('!!document.querySelector(".creator-tile")&&'+values)
    await check(group+'.innerText.includes("Instagram may omit groups.")&&!'+group+'.innerText.includes("%")')
-   await check(notice+'==='+String(who==='creator'))
+   await check('document.body.innerText.includes("Audience highlights are shared. Full distributions are unavailable.")==='+String(who==='creator'))
+   await check('!'+notice)
    await click('.creator-card button','View Full Profile')
    await check('!!document.querySelector(".creator-detail")&&'+values+'&&document.body.innerText.includes("125%")')
+   await check('document.querySelectorAll(".creator-detail .cp-demographics").length===1&&document.querySelectorAll(".creator-detail .aud-column").length===4&&!document.querySelector(".creator-detail .aud-value")')
    await width(390);await noOverflow();await width(1440)
   }
  }
@@ -407,7 +417,7 @@ await verifyBrandBrowser('F05-69',async({send,js,check,width,noOverflow,click})=
   await check('document.body.innerText.includes("Messages unavailable")&&!document.body.innerText.includes("No conversations")')
   await click('aside button','Retry')
   await new Promise(r=>setTimeout(r,350))
-  await js('window.finishInbox({ok:true,value:{rows:[{id:"fixture",name:"Fixture",latest_at:new Date().toISOString()}],more:false}});true')
+  await js('window.finishInbox({ok:true,value:{rows:[{id:"fixture",participant_id:"fixture",name:"Fixture",latest_at:new Date().toISOString()}],more:false}});true')
   await check('document.body.innerText.includes("Fixture")')
   await js('window.finishInbox=null;window.dispatchEvent(new Event("online"));true')
   await check('!!window.finishInbox&&document.body.innerText.includes("Fixture")&&!document.body.innerText.includes("No conversations")')

@@ -34,10 +34,10 @@ export function allowedDecisions(side:Side,state:FollowerRequest['decision']):De
 }
 export type ConversationRow = {
  id:string;relationship_id:string;participant_id:string;name:string;kind:Side;latest_at:string;last_sequence:string
- count_unread:string;preview:string;can_send:boolean
+ count_unread:string;preview:string;can_send:boolean;own?:boolean
 }
 export type MessageRow={id:string;sequence:string;sender_participant_id:string;body:string;created_at:Date}
-export type Recipient={relationship_id:string;participant_id:string;name:string;conversation_id:string|null}
+export type Recipient={relationship_id:string;participant_id:string;name:string;conversation_id:string|null;kind?:Side}
 export type InboxCursor={at:string;id:string}
 
 export function relationshipActions(row:NetworkPerson,actor:string):Action[] {

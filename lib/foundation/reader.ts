@@ -1,3 +1,4 @@
+import {agenciesVisible} from '../release-scope.ts'
 import pg from 'pg'
 import { postgresOptions } from './postgres.ts'
 import { chooseWorkspace, isUuid, pageSize, type Workspace } from './access.ts'
@@ -49,7 +50,7 @@ export async function workspaceContext(db: pg.PoolClient, participant?: string, 
   if (participant !== undefined && !isUuid(participant)) return null
   // Fetch the mapping and bounded choices in one statement. The account
   // predicate and list function still execute under the same scoped RLS role.
-  const sql = 'select participant_id,kind,display_name,member_role,eligible from ccb_api.list_my_workspaces() where eligible'
+  const sql = 'select participant_id,kind,display_name,member_role,eligible from ccb_api.list_my_workspaces() where eligible'+(agenciesVisible?'':" and kind::text <> 'agent'")
   const {rows}=await db.query<Workspace & {account_id:string}>(`
     select a.id as account_id, w.* from ccb_core.app_accounts a
     cross join (${sql} order by kind,participant_id limit $1) w

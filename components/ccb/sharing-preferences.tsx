@@ -1,7 +1,8 @@
 'use client'
+import {commercialAudience} from '@/lib/release-scope'
 import {displayDate} from '@/lib/foundation/display-date'
 import {useEffect,useRef,useState} from 'react'
-import {Shield,LoaderCircle} from 'lucide-react'
+import {Shield,LoaderCircle,Eye,EyeOff} from 'lucide-react'
 import {categories,sharingStatus,preferenceVersion,primarySharing,type Category,type AnalyticsPreferences,type SharingSettings} from '@/lib/portfolio-sharing-controls'
 import {analyticsSettings,saveAnalytics} from '@/app/social/analytics-preferences'
 import {invalidateDirectory,privateChoice} from './internal-sharing'
@@ -29,7 +30,7 @@ async function bounded<T>(pending:Promise<T>,ms:number){
  }finally{clearTimeout(timer)}
 }
 
-export function SharingPreferences({workspace,binding=workspace,summary=false}:{workspace:string;binding?:string;summary?:boolean}){
+export function SharingPreferences({workspace,binding=workspace,summary=false,compact=false}:{workspace:string;binding?:string;summary?:boolean;compact?:boolean}){
  const [data,set]=useState<SharingSettings>()
  const [draft,edit]=useState<Partial<AnalyticsPreferences>>({})
  const [message,tell]=useState('')
@@ -133,7 +134,7 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
     // submits the pair, including an intentional all-off selection.
     const form=new FormData()
     const intent=remove??(choices.performance||choices.audience?'save':'all')
-    form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',snapshot.reportedNotice??preferenceVersion);form.set('workspace',workspace)
+    form.set('intent',intent);form.set('state',snapshot.state);form.set('notice',snapshot.distributionNotice??snapshot.reportedNotice??preferenceVersion);form.set('workspace',workspace)
     if(intent==='save')for(const key of categories)form.set(key,choices[key]?'on':'off')
     const result=await bounded(saveAnalytics(form),25000).catch(()=>null)
     if(owner!==session.current)return
@@ -182,27 +183,33 @@ export function SharingPreferences({workspace,binding=workspace,summary=false}:{
   {data?categories.map((key,i)=><span key={key}>{primarySharing[i].name} · {sharingStatus(data,key)}</span>):
     message?<>{message} <button type="button" className="text-action" onClick={()=>{tell('');refresh(n=>n+1)}}>Retry</button></>:'Checking sharing…'}
  </div>
- return <section className="panel consent-card" aria-labelledby="sharing-heading">
-  <header><h2 id="sharing-heading"><Shield aria-hidden="true" size={21}/>Analytics sharing</h2></header>
-  <p>Share selected insights on cards and profiles with eligible internal Brands and Agencies for 30 days, even without a connection. Totals may include paid activity. Turning off takes effect immediately.</p>
+ return <section className={compact?'cp-sharing consent-card':'panel consent-card'} aria-labelledby="sharing-heading">
+  <header className={compact?'sr-only':undefined}><h2 id="sharing-heading"><Shield aria-hidden="true" size={21}/>Analytics sharing</h2></header>
+  {!compact&&<p>Share selected insights on cards and profiles with eligible internal {commercialAudience} for 30 days, even without a connection. Totals may include paid activity. Turning off takes effect immediately.</p>}
   <form onSubmit={event=>{event.preventDefault();if(data)void persist();else {tell('');refresh(n=>n+1)}}} aria-busy={busy}>
    <div className="vi-groups">{categories.map((key,index)=>{
     const {name,description}=primarySharing[index]
     const removing=withdrawing.includes(key)
     const enabled=!removing&&(choices?.[key]??unverified?.[key]??false)
-    return <div key={key} className="vi-category">
+    const visible=enabled&&data?.effective[key]&&data.available?.[key]&&!!data.expires&&Date.parse(data.expires)>Date.now()
+    return <div key={key} className="vi-category" data-visible={!!visible}>
      <div className="vi-control"><strong>{name}</strong>
-      <span id={'description-'+key}>{key==='audience'&&data?.reportedNotice?
-       'My Audience lets eligible internal Brands and Agencies, even without a connection, see eligible breakdowns. When Instagram reports only some groups, they may see the largest reported adult age group or country by name. These appear on cards and profiles until your sharing period ends, up to 30 days. You can turn sharing off immediately.':description}</span>
-      <small>{!data?message?'Unverified':'Checking…':removing?'Turning off…':enabled!==data.proposed[key]?(enabled?'On · private':'Off'):sharingStatus(data,key)}</small>
+      {compact&&<span>{key==='performance'?'Reach, Views, Likes, Comments, Shares, Saves':'Age, Gender, City, Country'}</span>}
+      <span className={compact?'sr-only':undefined} id={'description-'+key}>{key==='audience'&&data?.reportedNotice?
+       'My Audience lets eligible internal ' + commercialAudience + ', even without a connection, see eligible breakdowns. When Instagram reports only some groups, they may see the largest reported adult age group or country by name. These appear on cards and profiles until your sharing period ends, up to 30 days. You can turn sharing off immediately.':description}</span>
+      <small>{compact&&(visible?<Eye size={15}/>:<EyeOff size={15}/>)}{!data?message?'Unverified':'Checking…':removing?'Turning off…':enabled!==data.proposed[key]?(enabled?'On · private':'Off'):compact&&visible?'Sharing eligible insights':sharingStatus(data,key)}</small>
      </div>
      <button type="button" role="switch" disabled={removing||busy&&!withdrawing.length||!data||!enabled&&!data.canSave} aria-checked={enabled}
       aria-label={name} aria-describedby={'description-'+key} onClick={()=>toggle(key)}/>
     </div>
    })}</div>
+   {compact&&choices&&(choices.audience||choices.performance)&&<p className="cp-notice">Save to share eligible insights with internal {commercialAudience} for up to 30 days, even without a connection. Turning off takes effect immediately. {choices.performance&&'Totals can include paid activity and take priority over individual interactions. '}{choices.audience&&!data?.distributionNotice&&'Only eligible breakdowns or largest reported age and country labels can appear. Gender is unavailable.'}</p>}
+   {data?.distributionNotice&&choices?.audience&&<p className="cp-notice" id="reported-disclosure">
+    Saving My Audience shares percentages for all reported follower groups by age, gender, city and country, including small groups, on your full profile with eligible internal Brands. Brands can view these without connecting. Sharing lasts up to 30 days. Turn off My Audience to stop sharing.
+   </p>}
    <div className="preference-footer">
     <span role="status">{busy?'Checking preferences…':message||(data&&choices?description(data,choices):'Loading preferences…')}</span>
-    <button type="submit" className="small-button primary" disabled={busy||(!data?!message:!data.canSave&&!!(choices?.performance||choices?.audience))}>
+    <button type="submit" aria-describedby={choices?.audience&&data?.distributionNotice?'reported-disclosure':undefined} className="small-button primary" disabled={busy||(!data?!message:!data.canSave&&!!(choices?.performance||choices?.audience))}>
      {busy&&<LoaderCircle className="animate-spin" size={16} aria-hidden="true"/>}{!data&&message?'Reload settings':'Save Preferences'}</button>
    </div>
   </form>

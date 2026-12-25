@@ -1,3 +1,4 @@
+import {commercialAudience} from '@/lib/release-scope'
 import {ArrowUpRight,CalendarDays,Compass,FileText,Handshake,Wallet,PanelsTopLeft,ChartNoAxesCombined,Users} from 'lucide-react'
 
 type Go=(page:string)=>void
@@ -54,7 +55,7 @@ const help:Record<string,string>={
  'Collaborations':'Follow offers, agreed terms and deliverables in one place.',
  'Earnings':'Track what was agreed and what has actually settled.',
  'Campaign Payments':'Review payment activity and outstanding commitments.',
- 'Sharing':'Manage analytics for eligible Brands and Agencies.',
+ 'Sharing':'Manage analytics for eligible ' + commercialAudience + '.',
  'Settings':'Manage appearance, your professional profile and account access.',
  'Applications':'Review proposed fees and campaign requirements before deciding.',
  'My Applications':'Follow your submissions and review status changes.',

@@ -9,6 +9,10 @@ export const releaseScope = Object.freeze({
 // Keep first-party CCB results and private Creator measurements available.
 export const commercialInstagramDisclosure:boolean=false
 
+// Restore Agency entry points and search together. Membership rules stay in force.
+export const agenciesVisible:boolean=false
+export const commercialAudience=agenciesVisible?'Brands and Agencies':'Brands'
+
 const advertisingPages = new Set(['Meta ads', 'Partnership ads', 'Partnership ads & actions'])
 
 export function isReleasedWorkspacePage(page: string) {

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 208">
+<defs>
+<radialGradient id="a" cx=".54" cy=".6" r=".65"><stop stop-color="#7937ce"/><stop offset=".6" stop-color="#6622b6"/><stop offset=".84" stop-color="#ac60ed"/><stop offset=".96" stop-color="#edd2ff"/><stop offset="1" stop-color="#963ed7"/></radialGradient>
+<radialGradient id="b" cx=".45" cy=".46" r=".6"><stop stop-color="#714589"/><stop offset=".7" stop-color="#ae81c9"/><stop offset=".94" stop-color="#eedaff"/><stop offset="1" stop-color="#c48de3"/></radialGradient>
+<radialGradient id="d" cx=".35" cy=".25" r=".8"><stop stop-color="white"/><stop offset="1" stop-color="#cba6f3"/></radialGradient>
+<path id="star" fill="#ffc658" stroke="#ffe597" stroke-width="2" d="M0-13 Q2-2 12 0 Q2 2 0 13 Q-2 2-12 0 Q-2-2 0-13"/>
+</defs>
+<path fill="url(#b)" d="M214 163 218 188Q218 193 213 190L191 177C74 194 75 65 172 66C240 67 265 129 214 163Z"/>
+<path fill="url(#a)" d="M50 134 44 163Q44 169 50 165L77 146C136 161 191 125 191 78C191 36 153 7 105 7C14 7-12 96 50 134Z"/>
+<g fill="url(#d)"><circle cx="70" cy="78" r="8"/><circle cx="103" cy="78" r="8"/><circle cx="136" cy="78" r="8"/></g>
+<use href="#star" x="211" y="18"/><use href="#star" x="21" y="177"/></svg>

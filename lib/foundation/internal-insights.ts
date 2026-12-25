@@ -1,4 +1,6 @@
 import {change,rate} from '../engagement/statistics.ts'
+import {categoryIdentity,type Dimension} from '../audience/contracts.ts'
+import {proportions,total} from '../audience/statistics.ts'
 import {periodLabels} from '../instagram/period-display.ts'
 import type {SharingPreview} from '../instagram/sharing-preview.ts'
 
@@ -14,7 +16,7 @@ type Observation={id:Metric;days:number;value:number;period:'current'|'previous'
 type Measure=SharingPreview['performance'][number]['metrics'][number]
 export type Insights={
  performance:{period:number;end:string;current:string;prior:string;metrics:(Measure&{scope?:string;measured?:string})[]}[]
- audience:SharingPreview['audience']
+ audience:(Omit<SharingPreview['audience'][number],'dimension'|'label'>&{dimension:Dimension;label:string;reported?:boolean})[]
  followers?:{value:number;date:string}
  content?:{formats:{label:string;value:number;count:number;scope?:string;context?:string}[];posts:{label:string;value:number}[]}
  growth?:SharingPreview['growth']
@@ -172,9 +174,51 @@ export function jointInsights(raw:unknown,surface:'card'|'profile',now=Date.now(
 
 // f69_project timestamps the envelope at statement start. Use that same clock
 // for validation, then charge query time against the remaining lifetime.
-export function projectedInsights(raw:unknown,surface:'card'|'profile',asOf:Date,started:number){
+// The 71 envelope is only accepted from the profile reader. Apply the same
+// label normalization and reported shares as Creator Overview on the server.
+// No source counts or database metadata are included in the client model.
+function profile71(raw:Record<string,unknown>,now:number):{insights?:Insights;validUntil?:number}{
+ if(!exact(raw,['policy','base','groups','validUntil'])||raw.policy!=='reported-followers-71.1'||
+    !stamp(raw.validUntil,now+31000,1)||Date.parse(raw.validUntil)<=now||
+    !Array.isArray(raw.groups)||!raw.groups.length||raw.groups.length>4)return {}
+ const base=jointInsights(raw.base,'profile',now)
+ if(raw.base!==null&&!base.insights)return {}
+ const insights:Insights=base.insights??{performance:[],audience:[]}
+ const allowed={...dimensions,audienceGender:['gender','Gender']} as const
+ const seen=new Set<string>()
+ for(const g of raw.groups){
+  if(!exact(g,['id','unit','timeframe','collectedAt','cells'])||typeof g.id!=='string'||
+     !Object.hasOwn(allowed,g.id)||seen.has(g.id)||g.unit!=='reported_count'||
+     g.timeframe!=='last_30_days'||!stamp(g.collectedAt,now,7)||
+     !Array.isArray(g.cells)||g.cells.length<2||g.cells.length>300)return {}
+  seen.add(g.id)
+  const [dimension,label]=allowed[g.id as keyof typeof allowed]
+  const labels=new Set<string>(),values:number[]=[],names:string[]=[]
+  for(const cell of g.cells){
+   if(!exact(cell,['value','label'])||!int(cell.value)||typeof cell.label!=='string'||
+      /[\x00-\x1f\x7f]|https?:|www\.|\/\//i.test(cell.label))return {}
+   const item=categoryIdentity(dimension,cell.label)
+   if(!item?.recognized||labels.has(item.id.toLowerCase()))return {}
+   labels.add(item.id.toLowerCase())
+   names.push(item.label)
+   values.push(cell.value)
+  }
+  const sum=total(values)
+  if(!Number.isSafeInteger(sum)||sum<100||values.filter(v=>v>0).length<2)return {}
+  const shares=proportions(values)
+  if(!shares)return {}
+  const rows=names.map((name,i)=>({label:name,share:shares[i]}))
+  rows.sort((a,b)=>dimension==='age'?a.label.localeCompare(b.label,'en',{numeric:true}):b.share-a.share)
+  if(!insights.audience.some(group=>group.dimension===dimension))
+   insights.audience.push({dimension,label,rows,reported:true,timeframe:'last_30_days',date:localDate(g.collectedAt)})
+ }
+ return {insights,validUntil:Math.min(Date.parse(raw.validUntil),base.validUntil??Infinity,now+30000)}
+}
+
+export function projectedInsights(raw:unknown,surface:'card'|'profile',asOf:Date,started:number,allowReported=false){
  if(!(asOf instanceof Date)||!Number.isFinite(asOf.getTime()))return {}
- const {insights,validUntil}=jointInsights(raw,surface,asOf.getTime())
+ const {insights,validUntil}=allowReported&&surface==='profile'&&object(raw)&&raw.policy==='reported-followers-71.1'
+  ?profile71(raw,asOf.getTime()):jointInsights(raw,surface,asOf.getTime())
  if(!insights||!validUntil)return {}
  const validForMs=validUntil-asOf.getTime()
  const deadline=started+validForMs

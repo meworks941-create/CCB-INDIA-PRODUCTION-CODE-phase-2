@@ -19,6 +19,8 @@ import { projectExecutionUnits,type ExecutionHeader } from '@/lib/collaborations
 import { executionReference,type ExecutionAction } from '@/lib/collaborations/execution'
 import type { CollaborationDeliverable } from '@/lib/collaborations/contracts'
 import { validFeedback } from '@/lib/reputation/model'
+import { projectReviews,reviewQuery,type ReviewRecord } from '@/lib/reputation/workspace'
+import { agenciesVisible } from '@/lib/release-scope'
 import { eligibleCategories,normalizeTarget,validExplanation,type Target,type Category,type Action,type Status } from '@/lib/moderation/model'
 
 async function command<T>(run:(subject:string)=>Promise<T>) {
@@ -28,6 +30,7 @@ async function command<T>(run:(subject:string)=>Promise<T>) {
   catch(e) {
     const code=(e as {code?:string}).code
     return {ok:false as const,message:code==='42501'?'Your workspace does not have access to this action.':
+      code==='REVIEW_EXISTS'?'A review has already been submitted for this collaboration.':
       code==='P0001'?'The campaign changed or this transition is unavailable. Refresh and review its current state.':
       'The request could not be completed. Check your entries and try again.'}
   }
@@ -242,10 +245,23 @@ export async function collaborationFeedback(workspace:string,coll:string){
   return command(subject=>withWorkspaceReader(workspacePool(),subject,async db=>(await db.query<{id:string;rating:number;feedback:string;own:boolean;published:boolean}>(
     'select * from ccb_private.p08_feedback($1,$2)',[requiredId(workspace),requiredId(coll)])).rows))
 }
+export async function workspaceReviews(workspace:string){
+  return command(subject=>withWorkspaceReader(workspacePool(),subject,async db=>{
+    const id=requiredId(workspace)
+    const access=await requireFeature(db,id,'Reviews')
+    const rows=await db.query<ReviewRecord>(reviewQuery,[id])
+    return projectReviews(rows.rows,id,access.kind==='creator'||!!access.source?.manage,agenciesVisible)
+  }))
+}
 export async function reviewWork(workspace:string,coll:string,input:{rating:number;text:string},operation:string){
   return command(subject=>identityTransaction(subject,async db=>{
     if(!validFeedback(input))throw Error()
-    await db.query('select ccb_private.p08_review($1,$2,$3,$4,$5)',[requiredId(workspace),requiredId(coll),input.rating,input.text,requiredId(operation)])
+    try{
+      await db.query('select ccb_private.p08_review($1,$2,$3,$4,$5)',[requiredId(workspace),requiredId(coll),input.rating,input.text,requiredId(operation)])
+    }catch(e){
+      if((e as {code?:string}).code==='23505')throw Object.assign(Error(),{code:'REVIEW_EXISTS'})
+      throw e
+    }
   }))
 }
 
@@ -270,15 +286,15 @@ async function browse(db:PoolClient,id:string,term:string,offset:number,category
 
 // Both profile paths use the same membership-bound projection. The database
 // evaluates active status, blocks and relationships inside the definer function.
-async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,internal=false,pilot=false){
- const record=internal?await readInternalProfile(db,viewer,owner,pilot):(await db.query<{profile:DirectorySource|null}>(
+async function readProfile(db:PoolClient,viewer:string,owner:string,kind:string,internal=false,pilot=false,distributions=false){
+ const record=internal?await readInternalProfile(db,viewer,owner,pilot,distributions):(await db.query<{profile:DirectorySource|null}>(
   'select ccb_private.f05_profile($1,$2) as profile',[viewer,owner])).rows[0]
  const {profile}=record
  if(!profile||profile.participant_id!==owner)return null
  const row=creatorProfile(profile,kind,new Date().toISOString().slice(0,10))
  if(!row)return null
  if(internal&&'projection' in record)Object.assign(row,record.projection)
- const publication=kind==='brand'?await profilePublication(db,viewer,owner):null
+ const publication=kind==='brand'?await profilePublication(db,viewer,owner,row):null
  return {row,publication}
 }
 
@@ -309,7 +325,7 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
  return directoryCommand(workspace,binding,async subject=>{
   const id=requiredId(workspace)
   let projection=false
-  const features={reported:false}
+  const features={reported:false,distributions:false}
   const read=(tryInternal:boolean,includePilot=true)=>withWorkspaceReader(workspacePool(),subject,async db=>{
    const access=await requireFeature(db,id,'Discover Creators')
    if(!['brand','agent'].includes(access.kind))throw Error()
@@ -320,7 +336,7 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
    const pilot=includePilot&&features.reported
    projection=internal
    if(target!==undefined){
-    const profile=await readProfile(db,id,requiredId(target),access.kind,internal,pilot)
+    const profile=await readProfile(db,id,requiredId(target),access.kind,internal,pilot,includePilot&&features.distributions&&access.kind==='brand')
     return {state:'profile' as const,row:profile?.row??null,publication:profile?.publication??null}
    }
    const batch=await browse(db,id,query,offset,category,location,connected,order)
@@ -333,7 +349,7 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
   try{return await read(true)}
   catch(error){
    if(transient.includes(reason(error)))throw error
-   if(features.reported&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
+   if((features.reported||features.distributions)&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
    if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
    console.warn('[CCB] Directory projection unavailable code='+reason(error))
@@ -342,9 +358,21 @@ export async function discoverCreators(workspace:string,query:string,offset:numb
  })
 }
 
-async function profilePublication(db:PoolClient,id:string,owner:string){
- const publication=(await db.query<PortfolioSource>(
-  'select * from ccb_private.p03_portfolio_projection($1,$2,$3)',[id,owner,id===owner?'not-connected':null])).rows[0]
+async function profilePublication(db:PoolClient,id:string,owner:string,row:NonNullable<ReturnType<typeof creatorProfile>>){
+ // The viewer may see its own published reviews of this creator only.
+ // P08 also checks membership, release time and moderation for every result.
+ // Never project a participant's private history into the generic owner preview.
+ const publication=(await db.query<PortfolioSource & {reviews?:typeof row.reviews}>(`
+  select p.*,r.reviews from (select jsonb_agg(jsonb_build_object(
+    'rating',f.rating,'feedback',f.feedback,'completed',c.completed_at,'published',true)
+    order by c.completed_at desc,c.id) reviews
+   from ccb_private.collaborations c
+   cross join lateral ccb_private.p08_feedback($1,c.id) f
+   where $1<>$2 and c.commercial_owner_participant_id=$1 and c.creator_participant_id=$2
+    and c.source_kind='platform' and c.lifecycle='completed' and c.scope_confirmed
+    and c.completed_at is not null and f.own and f.published and f.rating between 1 and 5) r
+  left join lateral ccb_private.p03_portfolio_projection($1,$2,$3) p on true`,[id,owner,id===owner?'not-connected':null])).rows[0]
+ if(id!==owner&&publication?.reviews?.length)row.reviews=publication.reviews
  // A portfolio is optional. The profile's authorized metrics are rendered separately.
  return publication?.viewer_kind==='brand'&&publication.snapshot.owner===owner?safePortfolioProjection(publication):null
 }
@@ -354,7 +382,7 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
   if(surface!=='card'&&surface!=='profile')throw Error()
   const id=requiredId(workspace)
   let projection=false
-  const features={reported:false}
+  const features={reported:false,distributions:false}
   const read=(project:boolean,includePilot=true)=>withWorkspaceReader(workspacePool(),subject,async db=>{
    const access=await requireFeature(db,id,'View as Brand')
    if(access.kind!=='creator'||access.source&&access.source.owner!==id)throw Error()
@@ -368,18 +396,19 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
    if(active){
     const started=Date.now(),clock=performance.now()
     const pilot=includePilot&&features.reported&&permits(access,'Audience Intelligence')
+    const shares=includePilot&&features.distributions&&surface==='profile'&&permits(access,'Audience Intelligence')
     const extra=pilot?',ccb_private.f70_preview($1,$2) as reported':''
     // Only the owner can request this preview. Confirm an omitted dimension
     // against the same database snapshot, never against a saved switch alone.
     const answer=await db.query(`with projected as materialized (
-     select ccb_private.f69_preview($1,$2) as insights
+     select ccb_private.${shares?'f71_preview':'f69_preview'}($1,$2) as insights
     )
     select insights,statement_timestamp() as as_of,
-     case when insights is null or not (insights->'data' ? 'audience')
+     case when insights is null or not (insights ? 'groups' or insights->'data' ? 'audience')
        then ccb_private.f69_preferences($1) end as settings${extra}
     from projected`,[id,surface])
     const {insights:raw,as_of,settings}=answer.rows[0]??{}
-    const {insights,validUntil,validForMs}=projectedInsights(raw,surface,as_of,started)
+    const {insights,validUntil,validForMs}=projectedInsights(raw,surface,as_of,started,shares)
     if(insights){
      if(!permits(access,'Engagement Analytics'))insights.performance=[]
      if(!permits(access,'Content Analytics'))delete insights.content
@@ -390,7 +419,7 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
      const reported=reportedLeaders(answer.rows[0]?.reported,as_of,clock)
      if(reported)result.row.reported=reported
     }
-    const omitted=raw===null||insights&&!Object.hasOwn(raw.data,'audience')
+    const omitted=raw===null||insights&&!('groups' in raw)&&!Object.hasOwn(raw.data,'audience')
     if(omitted&&as_of instanceof Date&&settings?.notice===preferenceVersion&&settings.enabled===true&&
      settings.proposed?.audience===true&&settings.authorized?.audience===true&&
      settings.effective?.audience===true&&settings.audienceConflict===false&&
@@ -408,7 +437,7 @@ export async function previewCreator(workspace:string,surface:'card'|'profile'='
   })
   try{return await read(true)}catch(error){
    if(transient.includes(reason(error)))throw error
-   if(features.reported&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
+   if((features.reported||features.distributions)&&['42883','42P01','42501','3F000'].includes((error as {code?:string}).code??''))return read(true,false)
    if(!projection&&!['42883','42P01','42501','57014','3F000'].includes((error as {code?:string}).code??'')&&
     !(error instanceof Error&&/query read timeout/i.test(error.message)))throw error
    return read(false)
